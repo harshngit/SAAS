@@ -1300,12 +1300,14 @@ export default function CustomerForm({
               <Button type="button" variant="secondary" onClick={goToPreviousSection} disabled={saving || isFirstSection}>
                 Back
               </Button>
+              {/* The keys matter: without them React turns the clicked "Next" node into the submit button during the
+                  same click, and the browser then submits the form on arriving at the last tab. */}
               {isLastSection ? (
-                <Button type="submit" loading={saving} disabled={!hasChanges}>
+                <Button key="save" type="submit" loading={saving} disabled={!hasChanges}>
                   {customer ? 'Save Changes' : 'Add New Customer'}
                 </Button>
               ) : (
-                <Button type="button" onClick={goToNextSection} disabled={saving}>
+                <Button key="next" type="button" onClick={goToNextSection} disabled={saving}>
                   Next
                 </Button>
               )}
