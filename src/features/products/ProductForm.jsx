@@ -1,6 +1,6 @@
 import NumericInput from '../../components/ui/NumericInput'
 import { isUuidLike, readableClassification } from '../../utils/productVariants'
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BadgeInfo,
   Barcode,
@@ -1994,12 +1994,14 @@ export default function ProductForm({
             <Button type="button" variant="secondary" onClick={goToPreviousSection} disabled={saving || isFirstSection}>
               Back
             </Button>
+            {/* The keys matter: without them React turns the clicked "Next" node into the submit button during the
+                same click, and the browser then submits the form on arriving at the last tab. */}
             {isLastSection ? (
-              <Button type="submit" loading={saving} disabled={!hasChanges || anyUploading}>
+              <Button key="save" type="submit" loading={saving} disabled={!hasChanges || anyUploading}>
                 {product ? 'Save Changes' : 'Add Product'}
               </Button>
             ) : (
-              <Button type="button" onClick={goToNextSection} disabled={saving}>
+              <Button key="next" type="button" onClick={goToNextSection} disabled={saving}>
                 Next
               </Button>
             )}
