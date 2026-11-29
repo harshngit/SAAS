@@ -52,9 +52,9 @@ const demoSuppliers = [
 ]
 
 const demoPurchases = [
-  { id: 'demo-purchase-rel-001', invoiceNumber: 'REL-2026-001', supplierId: 'demo-supplier-reliance', supplierName: 'Reliance Industries', purchaseDate: '2026-08-08', invoiceDate: '2026-08-08', warehouseId: 'Mumbai Central', total: 185000, receivingStatus: 'Received', paymentStatus: 'Partially Paid', purchaseStatus: 'Received' },
-  { id: 'demo-purchase-cst-001', invoiceNumber: 'CST-2026-014', supplierId: 'demo-supplier-coastal', supplierName: 'Coastal Beverages Distribution', purchaseDate: '2026-08-18', invoiceDate: '2026-08-18', warehouseId: 'Kochi Main', total: 92000, receivingStatus: 'Received', paymentStatus: 'Paid', purchaseStatus: 'Received' },
-  { id: 'demo-purchase-apx-001', invoiceNumber: 'APX-2026-006', supplierId: 'demo-supplier-apex', supplierName: 'Apex Electricals', purchaseDate: '2026-08-25', invoiceDate: '2026-08-25', warehouseId: 'Delhi North', total: 45000, receivingStatus: 'Pending', paymentStatus: 'Unpaid', purchaseStatus: 'Pending' },
+  { id: 'demo-purchase-rel-001', invoiceNumber: 'REL-2026-001', supplierId: 'demo-supplier-reliance', supplierName: 'Reliance Industries', purchaseDate: '2026-08-08', invoiceDate: '2026-08-08', warehouseName: 'Mumbai Central', total: 185000, receivingStatus: 'Received', paymentStatus: 'Partially Paid', purchaseStatus: 'Received' },
+  { id: 'demo-purchase-cst-001', invoiceNumber: 'CST-2026-014', supplierId: 'demo-supplier-coastal', supplierName: 'Coastal Beverages Distribution', purchaseDate: '2026-08-18', invoiceDate: '2026-08-18', warehouseName: 'Kochi Main', total: 92000, receivingStatus: 'Received', paymentStatus: 'Paid', purchaseStatus: 'Received' },
+  { id: 'demo-purchase-apx-001', invoiceNumber: 'APX-2026-006', supplierId: 'demo-supplier-apex', supplierName: 'Apex Electricals', purchaseDate: '2026-08-25', invoiceDate: '2026-08-25', warehouseName: 'Delhi North', total: 45000, receivingStatus: 'Pending', paymentStatus: 'Unpaid', purchaseStatus: 'Pending' },
 ]
 
 const demoPayments = [
