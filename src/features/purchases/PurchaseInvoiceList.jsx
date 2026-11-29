@@ -1,7 +1,7 @@
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
 import { ListOverview, ListSummary, ListStatCard as StatCard } from '../../components/ui/ListPresentation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ClipboardList, Edit, Eye, IndianRupee, PackageSearch, Plus, RotateCw, Search, Trash2 } from 'lucide-react'
 import ActionMenu from '../../components/ui/ActionMenu'
 import Badge from '../../components/ui/Badge'
@@ -20,6 +20,7 @@ import { DEMO_MODE } from '../../config/demoMode'
 import { deletePurchase, listPurchases } from '../../api/purchases'
 import { deriveReceivingStatus, derivePaymentStatus, derivePurchaseOutstanding, derivePurchaseStatus, getPurchaseActions } from './purchaseHelpers'
 import { DEMO_PURCHASES_ENABLED, demoPurchasesResolved, isDemoPurchase } from './purchaseDemoData'
+import { purchasesViewQuery, readPurchasesView, rememberPurchasesView } from './purchaseListView'
 
 function formatDate(value) {
   if (!value) return '—'
@@ -62,15 +63,18 @@ export default function PurchaseInvoiceList() {
   const [isLoading, setIsLoading] = useState(true)
   const [listError, setListError] = useState('')
 
-  const [search, setSearch] = useState('')
-  const [supplierFilter, setSupplierFilter] = useState('all')
-  const [purchaseStatusFilter, setPurchaseStatusFilter] = useState('all')
-  const [receivingStatusFilter, setReceivingStatusFilter] = useState('all')
-  const [paymentStatusFilter, setPaymentStatusFilter] = useState('all')
-  const [sortFilter, setSortFilter] = useState('recent')
-  const [datePreset, setDatePreset] = useState('all')
-  const [customFrom, setCustomFrom] = useState('')
-  const [customTo, setCustomTo] = useState('')
+  // The view starts from the URL and is written back to it, so opening a purchase and returning keeps it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [initialView] = useState(() => readPurchasesView(searchParams))
+  const [search, setSearch] = useState(initialView.search)
+  const [supplierFilter, setSupplierFilter] = useState(initialView.supplierFilter)
+  const [purchaseStatusFilter, setPurchaseStatusFilter] = useState(initialView.purchaseStatusFilter)
+  const [receivingStatusFilter, setReceivingStatusFilter] = useState(initialView.receivingStatusFilter)
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState(initialView.paymentStatusFilter)
+  const [sortFilter, setSortFilter] = useState(initialView.sortFilter)
+  const [datePreset, setDatePreset] = useState(initialView.datePreset)
+  const [customFrom, setCustomFrom] = useState(initialView.customFrom)
+  const [customTo, setCustomTo] = useState(initialView.customTo)
   const { dateFrom, dateTo } = useMemo(() => resolveDateRange(datePreset, customFrom, customTo), [datePreset, customFrom, customTo])
   const appliedFilters = { supplierFilter, purchaseStatusFilter, receivingStatusFilter, paymentStatusFilter, sortFilter, datePreset, customFrom, customTo }
   const defaultFilters = { supplierFilter: 'all', purchaseStatusFilter: 'all', receivingStatusFilter: 'all', paymentStatusFilter: 'all', sortFilter: 'recent', datePreset: 'all', customFrom: '', customTo: '' }
@@ -87,7 +91,7 @@ export default function PurchaseInvoiceList() {
   // Column-header sorting (backend sort_by/sort_order, GET /purchases supports it) takes
   // priority over the existing Recent/Oldest toolbar control once a header is clicked; clearing
   // it (3rd click) falls back to that existing date-based default - see filteredPurchases below.
-  const { sortBy: headerSortBy, sortOrder: headerSortOrder, toggleSort, sortParams } = useSortState()
+  const { sortBy: headerSortBy, sortOrder: headerSortOrder, toggleSort, sortParams } = useSortState(initialView)
 
   const handleSort = (field) => {
     toggleSort(field)
@@ -169,9 +173,23 @@ export default function PurchaseInvoiceList() {
   // The list is loaded whole (every page of GET /purchases, 100 per request) because the status filters are derived
   // in the browser; it is shown 10 / 25 / 50 / 100 at a time. Any filter, search or sort change goes back to page 1.
   const pager = usePageSlice(filteredPurchases, {
-    initialPageSize: 25,
+    initialPageSize: initialView.pageSize,
+    initialPage: initialView.page,
     resetKey: [search, supplierFilter, purchaseStatusFilter, receivingStatusFilter, paymentStatusFilter, sortFilter, datePreset, customFrom, customTo, headerSortBy, headerSortOrder].join('|'),
   })
+
+  const viewQuery = purchasesViewQuery({
+    search, supplierFilter, purchaseStatusFilter, receivingStatusFilter, paymentStatusFilter, sortFilter, datePreset, customFrom, customTo,
+    sortBy: headerSortBy,
+    sortOrder: headerSortOrder,
+    // Until the rows are in, the page can't be checked against them: keep the one asked for.
+    page: isLoading || listError ? pager.requestedPage : pager.page,
+    pageSize: pager.pageSize,
+  })
+  useEffect(() => {
+    rememberPurchasesView(basePath, viewQuery)
+    if (searchParams.toString() !== viewQuery) setSearchParams(viewQuery, { replace: true })
+  }, [basePath, viewQuery, searchParams, setSearchParams])
 
   const stats = useMemo(() => {
     const totalValue = summaryPurchases.reduce((sum, purchase) => sum + (purchase.total || 0), 0)

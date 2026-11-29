@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Ta
 import { useToast } from '../../components/ui/toastContext'
 import { usePermission } from '../../auth/usePermission'
 import { useWarehouseName } from '../../hooks/useWarehouseName'
+import { purchasesListPath } from './purchaseListView'
 import { formatCurrency } from '../../utils/format'
 import { money } from '../../utils/gstCalc'
 import {
@@ -454,7 +455,7 @@ export default function PurchaseInvoiceDetail() {
     if (isDemo) {
       endActing()
       setDeleteOpen(false)
-      navigate(basePath)
+      navigate(purchasesListPath(basePath))
       return
     }
 
@@ -465,7 +466,7 @@ export default function PurchaseInvoiceDetail() {
       setDeleteOpen(false)
       return
     }
-    navigate(basePath)
+    navigate(purchasesListPath(basePath))
   }
 
   const handleUploadDocument = async (event) => {
@@ -503,7 +504,7 @@ export default function PurchaseInvoiceDetail() {
           icon={PackageSearch}
           title="Purchase not found"
           description={loadError || 'This purchase may have been removed.'}
-          action={{ label: 'Back to Purchases', onClick: () => navigate(basePath) }}
+          action={{ label: 'Back to Purchases', onClick: () => navigate(purchasesListPath(basePath)) }}
         />
       </Card>
     )
@@ -513,7 +514,7 @@ export default function PurchaseInvoiceDetail() {
     <div className="space-y-5 pb-24">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="secondary" size="sm" onClick={() => navigate(basePath)}>
+          <Button variant="secondary" size="sm" onClick={() => navigate(purchasesListPath(basePath))}>
             <ArrowLeft className="size-4" aria-hidden="true" />
             Back
           </Button>

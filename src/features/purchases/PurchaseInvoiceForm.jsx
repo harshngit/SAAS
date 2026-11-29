@@ -27,6 +27,7 @@ import { formatCurrency } from '../../utils/format'
 import { money } from '../../utils/gstCalc'
 import { computeFinancialYear, PURCHASE_TYPE_OPTIONS } from './purchaseHelpers'
 import { createDemoPurchase, getDemoPurchase, isDemoPurchase, patchDemoPurchase } from './purchaseDemoData'
+import { purchasesListPath } from './purchaseListView'
 
 const demoModeOn = DEMO_MODE && !DEMO_EMPTY
 
@@ -418,7 +419,7 @@ export default function PurchaseInvoiceForm() {
     return (
       <div className="rounded-2xl border border-neutral-100 bg-surface py-16 text-center">
         <p className="text-sm text-red-600">{loadError}</p>
-        <Button type="button" variant="outline" className="mt-4" onClick={() => navigate(basePath)}>
+        <Button type="button" variant="outline" className="mt-4" onClick={() => navigate(purchasesListPath(basePath))}>
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to Purchases
         </Button>
@@ -430,7 +431,7 @@ export default function PurchaseInvoiceForm() {
     <div className="space-y-5 pb-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <button type="button" onClick={() => navigate(basePath)} className="flex items-center gap-1.5 text-sm text-neutral-500 transition-colors hover:text-primary-700">
+          <button type="button" onClick={() => navigate(purchasesListPath(basePath))} className="flex items-center gap-1.5 text-sm text-neutral-500 transition-colors hover:text-primary-700">
             <ArrowLeft className="size-4" aria-hidden="true" />
             Back to Purchases
           </button>
@@ -648,7 +649,7 @@ export default function PurchaseInvoiceForm() {
         </div>
 
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => navigate(basePath)}>Cancel</Button>
+          <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => navigate(purchasesListPath(basePath))}>Cancel</Button>
           <Button type="submit" loading={isSubmitting}>
             <Save className="size-4" aria-hidden="true" />
             {isEditing ? 'Save Changes' : 'Create Purchase'}

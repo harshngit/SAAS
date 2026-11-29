@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Select from './Select'
 
@@ -58,17 +58,24 @@ export default function PaginationFooter({
 //   const { rows, page, pageSize, setPage, setPageSize } = usePageSlice(filteredRows, { resetKey })
 // `resetKey` changes whenever a filter / search / sort changes: the list goes back to page 1 (and a page
 // beyond the last one - e.g. after the data shrinks - is clamped). Changing rows-per-page also returns to page 1.
-export function usePageSlice(items, { initialPageSize = 10, resetKey = '' } = {}) {
-  const [page, setPageState] = useState(1)
+// `initialPage` restores a saved page; `requestedPage` is that page before clamping (while rows are still loading).
+export function usePageSlice(items, { initialPageSize = 10, initialPage = 1, resetKey = '' } = {}) {
+  const [page, setPageState] = useState(initialPage)
   const [pageSize, setPageSizeState] = useState(initialPageSize)
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize))
 
-  useEffect(() => { setPageState(1) }, [resetKey])
+  // Only a CHANGE of the key goes back to page 1, so a restored page survives the first render.
+  const lastResetKey = useRef(resetKey)
+  useEffect(() => {
+    if (lastResetKey.current === resetKey) return
+    lastResetKey.current = resetKey
+    setPageState(1)
+  }, [resetKey])
 
   const current = Math.min(page, totalPages)
   const rows = useMemo(() => items.slice((current - 1) * pageSize, current * pageSize), [items, current, pageSize])
   const setPage = (next) => setPageState(Math.min(Math.max(1, next), totalPages))
   const setPageSize = (next) => { setPageSizeState(next); setPageState(1) }
 
-  return { rows, page: current, pageSize, total: items.length, setPage, setPageSize }
+  return { rows, page: current, requestedPage: page, pageSize, total: items.length, setPage, setPageSize }
 }

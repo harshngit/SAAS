@@ -9,8 +9,9 @@ const NEXT_ORDER = { asc: 'desc', desc: null }
 // `sortParams` is the exact { sort_by, sort_order } shape ready to spread into a backend list
 // request - it's an EMPTY object while unsorted, so an unsorted table never sends a stale/empty
 // sort_by param to the API (the list simply falls back to the backend's own default order).
-export function useSortState() {
-  const [sort, setSort] = useState({ sortBy: null, sortOrder: 'asc' })
+// `initial` ({ sortBy, sortOrder }) restores a sort the screen saved, e.g. in its URL.
+export function useSortState(initial) {
+  const [sort, setSort] = useState(() => ({ sortBy: initial?.sortBy || null, sortOrder: initial?.sortOrder || 'asc' }))
 
   const toggleSort = useCallback((field) => {
     setSort((current) => {
