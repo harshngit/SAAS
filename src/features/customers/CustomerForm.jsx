@@ -21,9 +21,9 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import { ROLES } from '../../auth/roles'
-import { deleteCustomerDocument, listCustomerDocuments, updateCustomer } from '../../api/customers'
+import { deleteCustomerDocument, listCustomerDocuments } from '../../api/customers'
 import { deleteFile, getFileUrl, uploadFile, uploadFiles as uploadGenericFiles } from '../../api/files'
-import { isRefusedSave, useStagedUploads } from '../../hooks/useStagedUploads'
+import { useStagedUploads } from '../../hooks/useStagedUploads'
 import { formatCurrency } from '../../utils/format'
 import MapPickerModal from '../../components/ui/MapPickerModal'
 import { parseMapsCoordinates } from '../../api/customers'
@@ -297,6 +297,9 @@ function findSectionForApiError(message) {
   return findSectionForFormField(backendFieldToFormField[matchedKey])
 }
 
+// What a document field says it holds.
+const documentFieldText = (field, docs) => (field === 'otherDocuments' ? `${docs.length} file(s)` : docs[docs.length - 1]?.name || 'Uploaded file')
+
 function normalizeComparableForm(data = {}) {
   return Object.keys(baseFields).reduce((result, key) => {
     const value = data[key]
@@ -513,7 +516,7 @@ function DocumentThumbnail({ preview }) {
 // Same card layout as Company Settings' Documents tab (thumbnail box + Preview/Upload/Remove),
 // kept visually consistent across the app - just fed from this form's own richer preview data
 // (real image/PDF thumbnails, and a horizontal strip for the "other documents" multi-file slot).
-function CustomerUploadField({ field, value, previews, onChange, onRemove, error, uploading = false }) {
+function CustomerUploadField({ field, value, previews, onChange, onRemove, error, uploading = false, unsaved = false }) {
   const hasValue = Boolean(value)
   const primaryPreview = previews?.[0]
   const extraPreviews = previews?.slice(1) || []
@@ -528,8 +531,8 @@ function CustomerUploadField({ field, value, previews, onChange, onRemove, error
               {field.label}
               {field.required && <span className="text-red-500"> *</span>}
             </p>
-            <Badge variant={uploading ? 'info' : hasValue ? 'success' : 'neutral'}>
-              {uploading ? 'Uploading…' : hasValue ? 'Uploaded' : 'Not uploaded'}
+            <Badge variant={uploading ? 'info' : unsaved ? 'warning' : hasValue ? 'success' : 'neutral'}>
+              {uploading ? 'Uploading…' : unsaved ? 'Not saved yet' : hasValue ? 'Uploaded' : 'Not uploaded'}
             </Badge>
           </div>
           {field.description && <p className="mt-0.5 text-xs text-neutral-500">{field.description}</p>}
@@ -612,8 +615,10 @@ export default function CustomerForm({
   // Files THIS form uploaded and no save has taken yet (see useStagedUploads). Remove, replacing a file and leaving the
   // form without saving delete them; a file already on a saved customer is never touched.
   const uploads = useStagedUploads()
-  // Which of them sit in which document field of a new customer, so replacing or removing a field drops its own.
+  // Which of them are waiting in which document field, so replacing or removing a field drops its own.
   const stagedFileIdsRef = useRef({})
+  // The documents already on the customer being edited, per field: what a field shows again when its waiting upload is removed.
+  const savedDocumentsRef = useRef({})
   const [uploadingField, setUploadingField] = useState('')
   const [documentsError, setDocumentsError] = useState('')
   const [profileImageUploading, setProfileImageUploading] = useState(false)
@@ -677,6 +682,7 @@ export default function CustomerForm({
     if (!isOpen || !customer?.id) return
 
     let isMounted = true
+    savedDocumentsRef.current = {}
 
     async function loadDocuments() {
       const result = await listCustomerDocuments(customer.id)
@@ -692,22 +698,19 @@ export default function CustomerForm({
 
       if (Object.keys(grouped).length === 0) return
 
+      savedDocumentsRef.current = Object.fromEntries(
+        Object.entries(grouped).map(([field, docs]) => [field, docs.map((doc) => ({ id: doc.id, name: doc.name, type: doc.content_type, url: doc.url }))]),
+      )
+      // A field that already holds an upload waiting for Save keeps showing that upload.
+      const shown = Object.entries(savedDocumentsRef.current).filter(([field]) => !stagedFileIdsRef.current[field])
+
       setUploadPreviews((current) => {
-        const next = { ...current }
-        Object.entries(grouped).forEach(([field, docs]) => {
-          next[field] = docs.map((doc) => ({ id: doc.id, name: doc.name, type: doc.content_type, url: doc.url }))
-        })
+        const next = { ...current, ...Object.fromEntries(shown) }
         uploadPreviewsRef.current = next
         return next
       })
 
-      setFormData((current) => {
-        const next = { ...current }
-        Object.entries(grouped).forEach(([field, docs]) => {
-          next[field] = field === 'otherDocuments' ? `${docs.length} file(s)` : docs[docs.length - 1].name
-        })
-        return next
-      })
+      setFormData((current) => ({ ...current, ...Object.fromEntries(shown.map(([field, docs]) => [field, documentFieldText(field, docs)])) }))
     }
 
     loadDocuments()
@@ -735,126 +738,99 @@ export default function CustomerForm({
   // Files are uploaded one by one: when a later one fails, the ones that did go up are not used.
   const dropUnused = (files = []) => files.forEach((file) => { if (file.file_id) deleteFile(file.file_id) })
 
+  const toUploadPreviews = (uploadedFiles, selectedFiles) => uploadedFiles.map((file, index) => ({
+    name: file.name || selectedFiles[index]?.name || 'Uploaded file',
+    type: file.content_type || selectedFiles[index]?.type || '',
+    url: file.url,
+  }))
+
+  // Editing a saved customer: the file goes up now, but only Save attaches it. Until then its id waits in this form, and
+  // leaving the form deletes it. A new single document replaces the waiting one; "other documents" collect, and the API
+  // adds them to the ones already saved.
+  const stageForSavedCustomer = async (name, selectedFiles) => {
+    setDocumentsError('')
+    setUploadingField(name)
+    const result = await uploadGenericFiles(selectedFiles)
+    setUploadingField('')
+
+    if (!result.success) {
+      dropUnused(result.uploadedFiles)
+      setDocumentsError(result.error)
+      return
+    }
+
+    result.files.forEach(uploads.remember)
+    const multiple = name === 'otherDocuments'
+    if (!multiple) discardStagedFiles(name)
+    const fileIds = result.files.map((file) => file.file_id).filter(Boolean)
+    const staged = multiple ? [...(stagedFileIdsRef.current[name] || []), ...fileIds] : fileIds[0] || ''
+    stagedFileIdsRef.current[name] = staged
+
+    const kept = multiple ? uploadPreviewsRef.current[name] || [] : []
+    const shown = [...kept, ...toUploadPreviews(result.files, selectedFiles)]
+    uploadPreviewsRef.current = { ...uploadPreviewsRef.current, [name]: shown }
+    setUploadPreviews(uploadPreviewsRef.current)
+    setUploadedFileUrls((current) => ({ ...current, [name]: staged }))
+    updateField(name, documentFieldText(name, shown))
+  }
+
   const handleUploadChange = async (name, files) => {
     const selectedFiles = Array.from(files || [])
     if (selectedFiles.length === 0) return
 
-    const customerId = customer?.id
+    if (customer?.id) {
+      await stageForSavedCustomer(name, selectedFiles)
+      return
+    }
 
     // No customer to attach documents to yet (still creating) — upload via the generic
     // endpoint and keep the file_id staged until the customer is actually saved.
-    if (!customerId) {
-      const fileNames = selectedFiles.map((file) => file.name).join(', ')
+    const fileNames = selectedFiles.map((file) => file.name).join(', ')
 
-      setDocumentsError('')
-      setUploadingField(name)
-      setUploadPreviews((current) => {
-        revokeUploadPreviewUrls(current[name])
-        const nextPreviews = { ...current, [name]: selectedFiles.map(createUploadPreview) }
-        uploadPreviewsRef.current = nextPreviews
-        return nextPreviews
-      })
-      updateField(name, fileNames)
-
-      const result = await uploadGenericFiles(selectedFiles)
-      setUploadingField('')
-
-      if (!result.success) {
-        dropUnused(result.uploadedFiles)
-        // The field is emptied below, so its earlier upload goes too.
-        discardStagedFiles(name)
-        setDocumentsError(result.error)
-        setUploadedFileUrls((current) => {
-          const { [name]: removed, ...remaining } = current
-          void removed
-          return remaining
-        })
-        updateField(name, '')
-        return
-      }
-
-      result.files.forEach(uploads.remember)
-      discardStagedFiles(name)
-      const fileIds = result.files.map((file) => file.file_id).filter(Boolean)
-      stagedFileIdsRef.current[name] = name === 'otherDocuments' ? fileIds : fileIds[0]
-
-      setUploadPreviews((current) => {
-        revokeUploadPreviewUrls(current[name])
-        const nextPreviews = {
-          ...current,
-          [name]: result.files.map((file, index) => ({
-            name: file.name || selectedFiles[index]?.name || 'Uploaded file',
-            type: file.content_type || selectedFiles[index]?.type || '',
-            url: file.url,
-          })),
-        }
-        uploadPreviewsRef.current = nextPreviews
-        return nextPreviews
-      })
-      // The customer doesn't exist yet - stage the file_id (not the url) so the eventual
-      // POST /customers create call can attach it via the profile's documents section.
-      setUploadedFileUrls((current) => ({
-        ...current,
-        [name]: name === 'otherDocuments' ? fileIds : fileIds[0] || '',
-      }))
-      return
-    }
-
-    // Editing an existing customer: upload via the generic file endpoint (same one create-mode
-    // already uses), then attach the returned file_id with a customer PATCH - the documented
-    // DocumentsSection workflow (upload once with POST /files/upload, attach the file_id
-    // anywhere) rather than a document-type-specific upload endpoint.
     setDocumentsError('')
     setUploadingField(name)
-
-    const uploadResult = await uploadGenericFiles(selectedFiles)
-
-    if (!uploadResult.success) {
-      dropUnused(uploadResult.uploadedFiles)
-      setUploadingField('')
-      setDocumentsError(uploadResult.error)
-      return
-    }
-
-    const newFileIds = uploadResult.files.map((file) => file.file_id).filter(Boolean)
-    const existingOtherIds = name === 'otherDocuments'
-      ? (uploadPreviews[name] || []).map((doc) => doc.id).filter(Boolean)
-      : []
-    const patchValue = name === 'otherDocuments' ? [...existingOtherIds, ...newFileIds] : newFileIds[0] || ''
-
-    const payload = { ...formDataRef.current, [name]: patchValue }
-    // Left the form meanwhile: a new customer image that was not saved is deleted by then, so it must not be sent.
-    if (!uploads.isOpen()) delete payload.profileImage
-    // This PATCH saves the form as it stands, including a newly uploaded customer image.
-    const sent = uploads.take(payload)
-    const attachResult = await updateCustomer(customerId, payload)
-    setUploadingField('')
-
-    if (!attachResult.success) {
-      const rejected = isRefusedSave(attachResult.status)
-      uploads.settle(sent, { rejected })
-      // Refused = the new document is attached to nothing. After a timeout or server error it may be, so it stays.
-      if (rejected) dropUnused(uploadResult.files)
-      setDocumentsError(attachResult.error)
-      return
-    }
-
-    const newDocs = uploadResult.files.map((file, index) => ({
-      id: name === 'otherDocuments' ? newFileIds[index] : newFileIds[0],
-      name: file.name || selectedFiles[index]?.name || 'Uploaded file',
-      type: file.content_type || selectedFiles[index]?.type || '',
-      url: file.url,
-    }))
-    const existingDocs = name === 'otherDocuments' ? (uploadPreviews[name] || []) : []
-    const allDocs = [...existingDocs, ...newDocs]
-
     setUploadPreviews((current) => {
       revokeUploadPreviewUrls(current[name])
-      const nextPreviews = { ...current, [name]: allDocs }
+      const nextPreviews = { ...current, [name]: selectedFiles.map(createUploadPreview) }
       uploadPreviewsRef.current = nextPreviews
       return nextPreviews
     })
-    updateField(name, name === 'otherDocuments' ? `${allDocs.length} file(s)` : newDocs[0].name || 'Uploaded')
+    updateField(name, fileNames)
+
+    const result = await uploadGenericFiles(selectedFiles)
+    setUploadingField('')
+
+    if (!result.success) {
+      dropUnused(result.uploadedFiles)
+      // The field is emptied below, so its earlier upload goes too.
+      discardStagedFiles(name)
+      setDocumentsError(result.error)
+      setUploadedFileUrls((current) => {
+        const { [name]: removed, ...remaining } = current
+        void removed
+        return remaining
+      })
+      updateField(name, '')
+      return
+    }
+
+    result.files.forEach(uploads.remember)
+    discardStagedFiles(name)
+    const fileIds = result.files.map((file) => file.file_id).filter(Boolean)
+    stagedFileIdsRef.current[name] = name === 'otherDocuments' ? fileIds : fileIds[0]
+
+    setUploadPreviews((current) => {
+      revokeUploadPreviewUrls(current[name])
+      const nextPreviews = { ...current, [name]: toUploadPreviews(result.files, selectedFiles) }
+      uploadPreviewsRef.current = nextPreviews
+      return nextPreviews
+    })
+    // The customer doesn't exist yet - stage the file_id (not the url) so the eventual
+    // POST /customers create call can attach it via the profile's documents section.
+    setUploadedFileUrls((current) => ({
+      ...current,
+      [name]: name === 'otherDocuments' ? fileIds : fileIds[0] || '',
+    }))
   }
 
   const handleUploadRemove = async (name) => {
@@ -875,6 +851,23 @@ export default function CustomerForm({
         return remaining
       })
       updateField(name, '')
+      return
+    }
+
+    // An upload still waiting for Save: only that goes, and what is saved on the customer shows again.
+    if (stagedFileIdsRef.current[name]) {
+      discardStagedFiles(name)
+      const saved = savedDocumentsRef.current[name]
+      const { [name]: removed, ...remaining } = uploadPreviewsRef.current
+      revokeUploadPreviewUrls(removed)
+      uploadPreviewsRef.current = saved ? { ...remaining, [name]: saved } : remaining
+      setUploadPreviews(uploadPreviewsRef.current)
+      setUploadedFileUrls((current) => {
+        const { [name]: dropped, ...others } = current
+        void dropped
+        return others
+      })
+      updateField(name, saved ? documentFieldText(name, saved) : '')
       return
     }
 
@@ -900,6 +893,7 @@ export default function CustomerForm({
       return
     }
 
+    delete savedDocumentsRef.current[name]
     setUploadPreviews((current) => {
       revokeUploadPreviewUrls(current[name])
       const { [name]: removed, ...remaining } = current
@@ -910,7 +904,8 @@ export default function CustomerForm({
     updateField(name, '')
   }
 
-  const hasChanges = !customer || JSON.stringify(normalizeComparableForm(formData)) !== JSON.stringify(normalizeComparableForm(initialFormData))
+  // A waiting upload counts as a change even when its file name matches the saved one.
+  const hasChanges = !customer || Object.keys(uploadedFileUrls).length > 0 || JSON.stringify(normalizeComparableForm(formData)) !== JSON.stringify(normalizeComparableForm(initialFormData))
 
   const updateField = (field, value) => {
     setFormData((current) => {
@@ -1193,6 +1188,7 @@ export default function CustomerForm({
           onRemove={() => handleUploadRemove(field.name)}
           error={errors[field.name]}
           uploading={uploadingField === field.name}
+          unsaved={Boolean(customer?.id && uploadedFileUrls[field.name])}
         />
       )
     }

@@ -735,6 +735,10 @@ export default function CustomerDetail() {
     }))
     setIsSaving(false)
     setIsFormOpen(false)
+    // The save may have attached documents: the Documents tab lists them from this call.
+    listCustomerDocuments(customer.id).then((documentsResult) => {
+      if (documentsResult.success) setDocuments(documentsResult.documents)
+    })
   }
 
   const handleToggleStatus = async () => {

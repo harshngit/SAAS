@@ -25,7 +25,6 @@ function createStagedUploads() {
 
   return {
     discard,
-    isOpen: () => formOpen,
     discardAll: () => discard(...staged.keys()),
     // Call with every successful upload. One that finishes after the form was closed has nowhere to go.
     remember(file) {
