@@ -310,28 +310,6 @@ export async function listPurchases(params = {}) {
   }
 }
 
-// Purchases filtered by supplier - used by the Supplier Detail Purchases tab. Same canonical
-// route + normalizer as listPurchases.
-export async function listSupplierPurchases(supplierId) {
-  try {
-    const { data } = await apiClient.get('/purchases', {
-      headers: authHeader(),
-      params: supplierId ? { supplier_id: supplierId } : {},
-    })
-
-    const purchases = Array.isArray(data) ? data : data?.purchases || data?.items || []
-    return { success: true, purchases: purchases.map(normalizePurchase) }
-  } catch (error) {
-    const errorData = error.response?.data
-    const message = formatApiError(
-      errorData?.detail || errorData?.message || errorData?.error || errorData,
-      'Unable to load purchases for this supplier. Please try again.',
-    )
-
-    return { success: false, error: message }
-  }
-}
-
 export async function getPurchase(purchaseId) {
   try {
     const { data } = await apiClient.get(`/purchases/${encodeURIComponent(purchaseId)}`, {

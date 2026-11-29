@@ -1,5 +1,5 @@
 import { ListHeader, ListDataTable as DataTable } from '../../components/ui/ListPresentation'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { IndianRupee } from 'lucide-react'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
@@ -9,7 +9,9 @@ import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import Modal from '../../components/ui/Modal'
 import Select from '../../components/ui/Select'
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
-import { listPurchases, PURCHASE_PAYMENT_STATUS_OPTIONS, PURCHASE_STATUS_OPTIONS, updatePurchasePaymentStatus } from '../../api/purchases'
+import { PURCHASE_PAYMENT_STATUS_OPTIONS, PURCHASE_STATUS_OPTIONS, updatePurchasePaymentStatus } from '../../api/purchases'
+import LoadMorePurchases from '../purchases/LoadMorePurchases'
+import { usePurchasePages } from '../purchases/usePurchasePages'
 import { formatCurrency } from '../../utils/format'
 import { isWithinDateRange, resolveDateRange } from '../../utils/dateRange'
 import { uniqueOptions } from '../../utils/filterOptions'
@@ -18,9 +20,11 @@ const statusVariant = { pending: 'warning', approved: 'success', cancelled: 'dan
 const paymentStatusVariant = { unpaid: 'danger', partial: 'warning', paid: 'success' }
 
 export default function PurchaseInvoices() {
-  const [invoices, setInvoices] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [listError, setListError] = useState('')
+  // All purchases, 100 at a time (see usePurchasePages).
+  const purchasePages = usePurchasePages()
+  const invoices = purchasePages.rows
+  const isLoading = purchasePages.loading
+  const listError = invoices.length === 0 ? purchasePages.error : ''
 
   const [paymentTarget, setPaymentTarget] = useState(null)
   const [paymentStatus, setPaymentStatus] = useState('unpaid')
@@ -46,27 +50,6 @@ export default function PurchaseInvoices() {
     setCustomTo(next.customTo)
   }
 
-  const loadInvoices = useCallback(async () => {
-    setIsLoading(true)
-    setListError('')
-
-    const result = await listPurchases()
-
-    if (!result.success) {
-      setInvoices([])
-      setListError(result.error)
-      setIsLoading(false)
-      return
-    }
-
-    setInvoices(result.purchases)
-    setIsLoading(false)
-  }, [])
-
-  useEffect(() => {
-    loadInvoices()
-  }, [loadInvoices])
-
   const openPaymentModal = (invoice) => {
     setPaymentError('')
     setPaymentStatus(invoice.paymentStatus || 'unpaid')
@@ -91,9 +74,11 @@ export default function PurchaseInvoices() {
       return
     }
 
+    // Refresh just that row, so the pages already loaded stay on screen; reload only if the row cannot be read.
+    const refreshed = await purchasePages.refreshRow(paymentTarget.id)
     setIsUpdatingPayment(false)
     setPaymentTarget(null)
-    loadInvoices()
+    if (!refreshed.success) purchasePages.reload()
   }
 
   const supplierOptions = useMemo(() => uniqueOptions(invoices, 'supplierName', 'All suppliers'), [invoices])
@@ -152,7 +137,7 @@ export default function PurchaseInvoices() {
         <Card>
           <div className="p-6 text-center">
             <p className="text-sm text-red-600">{listError}</p>
-            <Button type="button" variant="outline" className="mt-4" onClick={loadInvoices}>Retry</Button>
+            <Button type="button" variant="outline" className="mt-4" onClick={purchasePages.reload}>Retry</Button>
           </div>
         </Card>
       ) : isLoading ? (
@@ -207,6 +192,7 @@ export default function PurchaseInvoices() {
               { label: 'Update Payment Status', icon: IndianRupee, onClick: () => openPaymentModal(row) },
             ]}
           />
+          <LoadMorePurchases pages={purchasePages} note="Search and filters cover the loaded ones." className="border-t border-neutral-100 px-5 py-4" />
         </Card>
       )}
 

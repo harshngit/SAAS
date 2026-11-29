@@ -25,7 +25,8 @@ import {
 import { getBrandCategories, linkBrandCategory, listBrands, unlinkBrandCategory } from '../../api/brands'
 import { listCategories } from '../../api/categories'
 import { listProducts } from '../../api/products'
-import { listSupplierPurchases } from '../../api/purchases'
+import LoadMorePurchases from '../purchases/LoadMorePurchases'
+import { usePurchasePages } from '../purchases/usePurchasePages'
 import { formatCurrency } from '../../utils/format'
 import { useToast } from '../../components/ui/toastContext'
 import { formatPaymentTerms, normalizeApiSupplier, supplierFormFallback } from './supplierUtils'
@@ -142,9 +143,16 @@ export default function SupplierDetail() {
   const [isAddingCategory, setIsAddingCategory] = useState(false)
   const [addCategoryError, setAddCategoryError] = useState('')
   const [removeCategoryBusyId, setRemoveCategoryBusyId] = useState('')
-  const [purchases, setPurchases] = useState([])
-  const [isLoadingPurchases, setIsLoadingPurchases] = useState(true)
-  const [purchasesError, setPurchasesError] = useState('')
+  // Real mode: all of this supplier's purchases, 100 at a time (see usePurchasePages).
+  const purchasePages = usePurchasePages({ supplierId: id, enabled: !DEMO_MODE && !useDemoSuppliers })
+  const purchases = useMemo(
+    () => (useDemoSuppliers ? getDemoSupplierPurchases(id) : purchasePages.rows),
+    [useDemoSuppliers, id, purchasePages.rows],
+  )
+  const purchaseCount = useDemoSuppliers ? purchases.length : Math.max(purchasePages.total, purchases.length)
+  const isLoadingPurchases = purchasePages.loading
+  // A failed "Load more" is reported under the table; only a failed first load replaces it.
+  const purchasesError = purchases.length === 0 ? purchasePages.error : ''
   const [quickViewInvoiceId, setQuickViewInvoiceId] = useState(null)
   const [paymentsRefresh, setPaymentsRefresh] = useState(0)
   const [recordDrawerOpen, setRecordDrawerOpen] = useState(false)
@@ -233,21 +241,17 @@ export default function SupplierDetail() {
 
   const loadRelatedData = async () => {
     setIsLoadingProducts(true)
-    setIsLoadingPurchases(true)
     setIsLoadingBrands(true)
-    setPurchasesError('')
 
     if (DEMO_MODE && !useDemoSuppliers) {
       setProducts([])
       setProductLinks(null)
-      setPurchases([])
       // No demo data exists for this brand-new catalog hierarchy (never fabricated) - the tab
       // just shows its own empty state below, same as a fresh org with nothing linked yet.
       setSupplierBrandLinks(null)
       setAllBrands([])
       setAllCategories([])
       setIsLoadingProducts(false)
-      setIsLoadingPurchases(false)
       setIsLoadingBrands(false)
       return
     }
@@ -255,34 +259,28 @@ export default function SupplierDetail() {
     if (useDemoSuppliers) {
       setProducts(demoProducts)
       setProductLinks(null)
-      setPurchases(getDemoSupplierPurchases(id))
       setSupplierBrandLinks(null)
       setAllBrands([])
       setAllCategories([])
       setIsLoadingProducts(false)
-      setIsLoadingPurchases(false)
       setIsLoadingBrands(false)
       return
     }
 
-    const [productsResult, purchasesResult, linksResult, brandLinksResult, brandsResult, categoriesResult] = await Promise.all([
+    const [productsResult, linksResult, brandLinksResult, brandsResult, categoriesResult] = await Promise.all([
       listProducts(),
-      listSupplierPurchases(id),
       getSupplierProductLinks(id),
       getSupplierBrands(id),
       listBrands(),
       listCategories(),
     ])
     if (productsResult.success) setProducts(productsResult.products.map((product) => normalizeApiProduct(product)))
-    if (purchasesResult.success) setPurchases(purchasesResult.purchases)
-    else setPurchasesError(purchasesResult.error)
     // Real Supplier <-> Product M2M list. `null` means "not loaded / demo"; [] is a real empty.
     setProductLinks(linksResult.success ? linksResult.links : [])
     setSupplierBrandLinks(brandLinksResult.success ? brandLinksResult.links : [])
     setAllBrands(brandsResult.success ? brandsResult.brands : [])
     setAllCategories(categoriesResult.success ? categoriesResult.categories : [])
     setIsLoadingProducts(false)
-    setIsLoadingPurchases(false)
     setIsLoadingBrands(false)
   }
 
@@ -986,7 +984,7 @@ export default function SupplierDetail() {
         <TabsContent value="purchases" className="mt-4">
           <Card
             title="Purchase History"
-            subtitle={purchases.length > 0 ? `${purchases.length} purchase order${purchases.length === 1 ? '' : 's'} on file for this supplier.` : 'Purchases loaded for this supplier.'}
+            subtitle={purchaseCount > 0 ? `${purchaseCount} purchase order${purchaseCount === 1 ? '' : 's'} on file for this supplier.` : 'Purchases loaded for this supplier.'}
             className="p-0"
             bodyClassName="p-0"
           >
@@ -995,6 +993,7 @@ export default function SupplierDetail() {
             ) : (
               <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead><tr className="border-b border-neutral-100 bg-neutral-50/80 text-[0.68rem] font-semibold text-neutral-400"><th className="px-5 py-3">Purchase #</th><th className="px-5 py-3">Date</th><th className="px-5 py-3">Warehouse</th><th className="px-5 py-3">Total</th><th className="px-5 py-3">Receiving Status</th><th className="px-5 py-3">Payment Status</th><th className="px-5 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-neutral-50">{purchases.map((purchase) => <tr key={purchase.id} className="hover:bg-primary-50/35"><td className="px-5 py-3.5 font-medium text-neutral-900">{displayValue(purchase.purchaseNumber || purchase.invoiceNumber)}</td><td className="px-5 py-3.5 text-neutral-600">{formatDate(purchase.purchaseDate || purchase.invoiceDate)}</td><td className="px-5 py-3.5 text-neutral-600">{displayValue(purchase.warehouseId)}</td><td className="px-5 py-3.5 font-medium text-neutral-900">{formatCurrency(purchase.total)}</td><td className="px-5 py-3.5"><Badge variant="neutral">{displayValue(purchase.receivingStatus || purchase.purchaseStatus)}</Badge></td><td className="px-5 py-3.5"><Badge variant="neutral">{displayValue(purchase.paymentStatus)}</Badge></td><td className="px-5 py-3.5 text-right"><Button type="button" variant="ghost" size="sm" onClick={() => navigate('/admin/purchases')}><Eye className="size-4" aria-hidden="true" /> View Purchase</Button></td></tr>)}</tbody></table></div>
             )}
+            <LoadMorePurchases pages={purchasePages} className="border-t border-neutral-100 px-5 py-4" />
           </Card>
         </TabsContent>
 

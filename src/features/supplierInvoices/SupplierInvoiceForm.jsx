@@ -19,7 +19,9 @@ import { demoSuppliers } from '../suppliers/supplierDemoData'
 import { getDemoSupplierSnapshot, getDemoPurchase, getDemoPurchasesForSupplier } from '../purchases/purchaseDemoData'
 import { getDemoGrns } from '../purchases/purchaseGrnDemoData'
 import { listSuppliers } from '../../api/suppliers'
-import { listSupplierPurchases, getPurchase } from '../../api/purchases'
+import { getPurchase } from '../../api/purchases'
+import LoadMorePurchases from '../purchases/LoadMorePurchases'
+import { usePurchasePages } from '../purchases/usePurchasePages'
 import {
   createSupplierInvoice,
   getSupplierInvoice,
@@ -104,7 +106,14 @@ export default function SupplierInvoiceForm() {
 
   // Real-mode reference data
   const [realSuppliers, setRealSuppliers] = useState([])
-  const [realPurchases, setRealPurchases] = useState([])
+  // The selected supplier's purchases, 100 at a time (see usePurchasePages).
+  const purchasePages = usePurchasePages({ supplierId: form.supplierId, enabled: !DEMO_MODE && Boolean(form.supplierId) })
+  const realPurchases = useMemo(
+    () => purchasePages.rows.filter((p) => BILLABLE_PURCHASE_STATUSES.has(String(p.status).toLowerCase())),
+    [purchasePages.rows],
+  )
+  // The purchase a saved invoice is linked to, so it shows even when it is not among the loaded ones.
+  const [linkedPurchase, setLinkedPurchase] = useState(null)
   const [realSnapshot, setRealSnapshot] = useState(null)
 
   // ---- load reference data / existing invoice -----------------------------
@@ -171,12 +180,7 @@ export default function SupplierInvoiceForm() {
             remainingInvoiceableQty: item.remainingInvoiceableQty,
           })),
         })
-        if (inv.supplierId) {
-          const purchasesResult = await listSupplierPurchases(inv.supplierId)
-          if (active && purchasesResult.success) {
-            setRealPurchases(purchasesResult.purchases.filter((p) => BILLABLE_PURCHASE_STATUSES.has(String(p.status).toLowerCase())))
-          }
-        }
+        if (inv.purchaseId) setLinkedPurchase({ id: inv.purchaseId, label: inv.purchaseNumber || 'Linked purchase' })
       }
       if (active) setIsLoading(false)
     }
@@ -211,11 +215,15 @@ export default function SupplierInvoiceForm() {
     const list = DEMO_MODE
       ? demoPurchases
       : realPurchases
-    return [
-      { value: '', label: form.supplierId ? 'Select purchase (optional)' : 'Select a supplier first' },
-      ...list.map((p) => ({ value: p.id, label: p.purchaseNumber || p.invoiceNumber })),
-    ]
-  }, [demoPurchases, realPurchases, form.supplierId])
+    const emptyLabel = !form.supplierId
+      ? 'Select a supplier first'
+      : purchasePages.loading ? 'Loading purchases...' : 'Select purchase (optional)'
+    const options = list.map((p) => ({ value: p.id, label: p.purchaseNumber || p.invoiceNumber, searchText: p.invoiceNumber }))
+    if (linkedPurchase && linkedPurchase.id === form.purchaseId && !options.some((option) => option.value === linkedPurchase.id)) {
+      options.unshift({ value: linkedPurchase.id, label: linkedPurchase.label })
+    }
+    return [{ value: '', label: emptyLabel }, ...options]
+  }, [demoPurchases, realPurchases, form.supplierId, form.purchaseId, purchasePages.loading, linkedPurchase])
 
   const totals = useMemo(() => computeInvoiceTotals(form.items, form.charges), [form.items, form.charges])
   const outstanding = Math.max(totals.invoiceTotal - safeNumber(form.amountPaid), 0)
@@ -246,20 +254,14 @@ export default function SupplierInvoiceForm() {
       items: current.items.map((item, itemIndex) => (itemIndex === index ? { ...item, [field]: value } : item)),
     }))
 
-  const handleSupplierChange = async (supplierId) => {
+  const handleSupplierChange = (supplierId) => {
     update({ supplierId, purchaseId: '', items: [emptyItem()] })
     if (DEMO_MODE) {
       const snap = getDemoSupplierSnapshot(supplierId)
       update({ supplierId, purchaseId: '', currency: snap?.purchaseCurrency ? snap.purchaseCurrency.split(' ')[0] : 'INR', items: [emptyItem()] })
       return
     }
-    setRealPurchases([])
     setRealSnapshot(null)
-    if (!supplierId) return
-    const result = await listSupplierPurchases(supplierId)
-    if (result.success) {
-      setRealPurchases(result.purchases.filter((p) => BILLABLE_PURCHASE_STATUSES.has(String(p.status).toLowerCase())))
-    }
   }
 
   const prefillFromPurchase = (purchase) => {
@@ -445,13 +447,24 @@ export default function SupplierInvoiceForm() {
             <Input label="Supplier Invoice Number" required value={form.supplierInvoiceNumber} onChange={(event) => update({ supplierInvoiceNumber: event.target.value })} placeholder="Vendor's invoice number" />
             <Input label="Invoice Date" type="date" required value={form.invoiceDate} onChange={(event) => update({ invoiceDate: event.target.value })} />
             <Input label="Due Date" type="date" value={form.dueDate} onChange={(event) => update({ dueDate: event.target.value })} />
-            <Select
-              label="Purchase Reference"
-              options={purchaseOptions}
-              value={form.purchaseId}
-              onChange={(event) => handlePurchaseChange(event.target.value)}
-              disabled={!form.supplierId}
-            />
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Select
+                label="Purchase Reference"
+                options={purchaseOptions}
+                value={form.purchaseId}
+                onChange={(event) => handlePurchaseChange(event.target.value)}
+                disabled={!form.supplierId}
+                placeholder="Search purchase number"
+                searchable
+              />
+              {purchasePages.error && !purchasePages.hasMore && (
+                <p role="alert" className="text-xs text-red-600">
+                  {purchasePages.error}{' '}
+                  <button type="button" onClick={purchasePages.reload} className="font-medium underline">Retry</button>
+                </p>
+              )}
+              <LoadMorePurchases pages={purchasePages} note="Only confirmed or closed ones can be selected." />
+            </div>
             <Input as="textarea" label="Notes" className="sm:col-span-2 lg:col-span-3" value={form.notes} onChange={(event) => update({ notes: event.target.value })} />
           </div>
           <p className="mt-3 rounded-xl bg-neutral-50 px-4 py-2.5 text-xs text-neutral-500">
