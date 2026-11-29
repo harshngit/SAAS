@@ -15,12 +15,8 @@ import { listCustomers } from '../../api/customers'
 import { listSuppliers } from '../../api/suppliers'
 import { listProducts } from '../../api/products'
 import { listWarehouses } from '../../api/warehouses'
-import { listUsers } from '../../api/users'
 import { getExpenseCategories } from '../../api/expenses'
-import { listCategories } from '../../api/categories'
-import { listBrands } from '../../api/brands'
-import { normalizeApiUser } from '../users/userRoleUtils'
-import { ROLES } from '../../auth/roles'
+import { listBrandOptions, listCategoryOptions, listUserOptions } from '../../api/filterOptions'
 import { usePermission } from '../../auth/usePermission'
 import { useEntitlements } from '../../entitlements/EntitlementsContext'
 import { REPORT_TYPE_TO_ENTITLEMENT_KEY } from '../../entitlements/entitlementKeys'
@@ -113,7 +109,7 @@ export default function FinancialReports({
 
     async function loadOptions() {
       const [warehouses, users, categories, brands, expenseCategories] = await Promise.all([
-        listWarehouses(), listUsers(), listCategories(), listBrands(), getExpenseCategories(),
+        listWarehouses(), listUserOptions(), listCategoryOptions(), listBrandOptions(), getExpenseCategories(),
       ])
       if (!isMounted) return
 
@@ -121,11 +117,10 @@ export default function FinancialReports({
 
       setEntityOptions({
         warehouse: warehouses.success ? warehouses.warehouses.map(mapOption) : [],
-        salesperson: users.success
-          ? users.users.map(normalizeApiUser).filter((user) => user.role === ROLES.SALES_OFFICER || user.role === ROLES.ADMIN).map((user) => ({ value: user.id, label: user.name }))
-          : [],
-        category: categories.success ? categories.categories.map(mapOption) : [],
-        brand: brands.success ? brands.brands.map(mapOption) : [],
+        // The picker carries no role, so every user of the firm can be picked as salesperson.
+        salesperson: users.options.map(mapOption),
+        category: categories.options.map(mapOption),
+        brand: brands.options.map(mapOption),
         expenseCategory: expenseCategories.success
           ? expenseCategories.categories.map((entry) => (typeof entry === 'string' ? { value: entry, label: entry } : { value: entry.id || entry.name, label: entry.name || String(entry) }))
           : [],
