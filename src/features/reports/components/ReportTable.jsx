@@ -90,7 +90,9 @@ function sortRows(rows, sort, columns) {
 export default function ReportTable({ columns, rows, getRowKey, sortable = false, resolveRowId, onExportRow }) {
   const [sort, setSort] = useState({ key: null, direction: 'asc' })
   const [exportingRow, setExportingRow] = useState(null) // { key, format } while a row export is in flight
-  const resolveRowKey = getRowKey || ((row, index) => row.id || row.reference || index)
+  // Several rows can share one reference (stock movements of one order, P&L lines of one invoice), so a row
+  // without its own id is keyed by reference AND position.
+  const resolveRowKey = getRowKey || ((row, index) => row.id || `${row.reference || 'row'}-${index}`)
   const sortedRows = useMemo(() => (sortable ? sortRows(rows, sort, columns) : rows), [sortable, rows, sort, columns])
 
   const hasRowExport = typeof resolveRowId === 'function' && typeof onExportRow === 'function'
