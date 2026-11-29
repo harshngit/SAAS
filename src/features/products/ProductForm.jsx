@@ -27,7 +27,7 @@ import { useFormFieldSettings } from '../../fieldSettings/useFormFieldSettings'
 import { listSuppliers } from '../../api/suppliers'
 import { mapProductBackendField } from '../../api/products'
 import { getAcceptedTypesLabel, getUploadFileError, PRODUCT_FIELD_FILE_KIND } from '../../utils/uploadFileRules'
-import { getFileUrl, uploadFile } from '../../api/files'
+import { deleteFile, getFileUrl, toStoredFilePath, uploadFile } from '../../api/files'
 import { listWarehouses } from '../../api/warehouses'
 
 const MAX_TOTAL_IMAGES = 5
@@ -492,6 +492,9 @@ export default function ProductForm({
   // Opening Stock on a NEW product goes into the default warehouse (backend rule) - named next to the field so
   // nobody has to guess where the stock lands. `loaded` is false until the warehouse list has answered.
   const [defaultWarehouse, setDefaultWarehouse] = useState({ loaded: false, name: '' })
+  // Files THIS form uploaded and no save has taken yet ("/files/{id}" -> file_id). Only these may be deleted by a
+  // Remove button; a file that came with the saved product is never touched.
+  const stagedUploadsRef = useRef(new Map())
 
   useEffect(() => {
     if (!isOpen || product) return undefined
@@ -571,6 +574,7 @@ export default function ProductForm({
     setActiveSection(productSections[0].id)
     setErrors({})
     setImageError('')
+    stagedUploadsRef.current.clear()
   }, [product, isOpen])
 
   useEffect(() => {
@@ -705,6 +709,28 @@ export default function ProductForm({
     setErrors((current) => ({ ...current, [field]: '' }))
   }
 
+  const rememberUpload = (file) => {
+    const path = toStoredFilePath(file?.path || file?.url)
+    if (path && file?.file_id) stagedUploadsRef.current.set(path, file.file_id)
+  }
+
+  // DELETE /files/{id} for removed values this form uploaded. Best effort: a 403 / 404 is not the person's problem,
+  // so nothing is shown (deleteFile never throws).
+  const discardUploads = (...values) => {
+    values.forEach((value) => {
+      const path = toStoredFilePath(value)
+      const fileId = path && stagedUploadsRef.current.get(path)
+      if (!fileId) return
+      stagedUploadsRef.current.delete(path)
+      deleteFile(fileId)
+    })
+  }
+
+  const removeFileField = (field) => {
+    discardUploads(formData[field])
+    updateField(field, '')
+  }
+
   // Uploads immediately via the universal file endpoint (no product id required) and stores
   // the real URL, so it's part of the form payload the same way coverImage/images already are -
   // no more filename-only fields that quietly never reach the backend.
@@ -729,6 +755,7 @@ export default function ProductForm({
       return
     }
 
+    rememberUpload(result.file)
     updateField(field, result.file.url)
   }
 
@@ -773,6 +800,7 @@ export default function ProductForm({
       return
     }
 
+    rememberUpload(result.file)
     updateVariant(index, 'imageUrl', result.file.url)
   }
 
@@ -894,6 +922,7 @@ export default function ProductForm({
       setErrors((current) => ({ ...current, coverImage: result.error }))
       return
     }
+    rememberUpload(result.file)
     updateField('coverImage', result.file.path)
   }
 
@@ -925,6 +954,7 @@ export default function ProductForm({
     const results = await Promise.all(filesToUpload.map((file) => uploadFile(file)))
     setUploadingFields((current) => ({ ...current, images: false }))
 
+    results.filter((result) => result.success).forEach((result) => rememberUpload(result.file))
     const nextPaths = results.filter((result) => result.success).map((result) => result.file.path)
     const failure = results.find((result) => !result.success)
 
@@ -937,6 +967,7 @@ export default function ProductForm({
   }
 
   const removeImage = (index) => {
+    discardUploads(formData.images[index])
     updateField('images', formData.images.filter((_, imageIndex) => imageIndex !== index))
   }
 
@@ -982,7 +1013,13 @@ export default function ProductForm({
 
     const totalVariantInventory = syncedData.variants.reduce((sum, variant) => sum + getVariantInventoryNumber(variant, 'openingStock'), 0)
 
-    onSave({
+    // Files named in this save may end up on the product, so Remove must not delete them from here on. Only a
+    // definite rejection by the server (4xx) hands them back; a timeout or server error keeps them safe.
+    const sentText = JSON.stringify(syncedData)
+    const sent = [...stagedUploadsRef.current].filter(([, fileId]) => sentText.includes(fileId))
+    sent.forEach(([path]) => stagedUploadsRef.current.delete(path))
+
+    Promise.resolve(onSave({
       ...syncedData,
       sku: syncedData.productCode.trim(),
       name: syncedData.name.trim(),
@@ -1014,6 +1051,8 @@ export default function ProductForm({
           reorderQuantity: variant.inventory.reorderQuantity,
         },
       })),
+    })).then((outcome) => {
+      if (outcome?.rejected) sent.forEach(([path, fileId]) => stagedUploadsRef.current.set(path, fileId))
     })
   }
 
@@ -1085,6 +1124,7 @@ export default function ProductForm({
   }
 
   const removeVariant = (index) => {
+    discardUploads(formData.variants[index]?.imageUrl)
     const nextVariantCount = formData.variants.length - 1
     setFormData((current) => ({
       ...current,
@@ -1523,6 +1563,7 @@ export default function ProductForm({
                                   title="Remove variant image"
                                   onClick={(event) => {
                                     event.preventDefault()
+                                    discardUploads(variant.imageUrl)
                                     updateVariant(index, 'imageUrl', '')
                                   }}
                                   className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-surface text-red-600 shadow-sm ring-1 ring-neutral-200"
@@ -1645,7 +1686,7 @@ export default function ProductForm({
           value={formData[field.name]}
           isUploading={Boolean(uploadingFields[field.name])}
           onFileSelected={(file) => handleDocumentUpload(field.name, file)}
-          onRemove={() => updateField(field.name, '')}
+          onRemove={() => removeFileField(field.name)}
         />
       )
     }
@@ -1688,7 +1729,7 @@ export default function ProductForm({
                 size="sm"
                 className="h-8 w-24 rounded-full px-3 text-xs"
                 disabled={!formData[field.name]}
-                onClick={() => updateField(field.name, '')}
+                onClick={() => removeFileField(field.name)}
               >
                 <Trash2 className="size-3.5" aria-hidden="true" />
                 Remove
@@ -1736,7 +1777,7 @@ export default function ProductForm({
                 size="sm"
                 className="h-10 w-28 rounded-full px-3 text-sm"
                 disabled={!formData.videoUrl}
-                onClick={() => updateField('videoUrl', '')}
+                onClick={() => removeFileField('videoUrl')}
               >
                 <Trash2 className="size-4" aria-hidden="true" />
                 Remove
@@ -1785,7 +1826,7 @@ export default function ProductForm({
                 Upload
                 <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" className="sr-only" onChange={handleCoverImageChange} />
               </label>
-              <Button type="button" variant="outline" size="sm" className="h-8 w-24 rounded-full px-3 text-xs" disabled={!formData.coverImage} onClick={() => updateField('coverImage', '')}>
+              <Button type="button" variant="outline" size="sm" className="h-8 w-24 rounded-full px-3 text-xs" disabled={!formData.coverImage} onClick={() => removeFileField('coverImage')}>
                 <Trash2 className="size-3.5" aria-hidden="true" />
                 Remove
               </Button>
@@ -1847,7 +1888,7 @@ export default function ProductForm({
                 Add
                 <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" multiple className="sr-only" onChange={handleAdditionalImagesChange} />
               </label>
-              <Button type="button" variant="outline" size="sm" className="h-8 w-24 rounded-full px-3 text-xs" disabled={formData.images.length === 0} onClick={() => updateField('images', [])}>
+              <Button type="button" variant="outline" size="sm" className="h-8 w-24 rounded-full px-3 text-xs" disabled={formData.images.length === 0} onClick={() => { discardUploads(...formData.images); updateField('images', []) }}>
                 <Trash2 className="size-3.5" aria-hidden="true" />
                 Remove
               </Button>

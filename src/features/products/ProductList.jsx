@@ -312,7 +312,8 @@ export default function ProductList() {
       setFormError(result.error)
       setFormErrorFields(result.errorFields || [])
       setFormFieldErrors(result.fieldErrors || {})
-      return
+      // 4xx = nothing was saved: the form may delete its own uploads again.
+      return { rejected: result.status >= 400 && result.status < 500 }
     }
 
     if (attachmentError) {

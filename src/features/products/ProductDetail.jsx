@@ -216,7 +216,8 @@ export default function ProductDetail() {
     if (!result.success) {
       setFormError(result.error)
       setFormFieldErrors(result.fieldErrors || {})
-      return
+      // 4xx = nothing was saved: the form may delete its own uploads again.
+      return { rejected: result.status >= 400 && result.status < 500 }
     }
 
     setProduct(normalizeApiProduct(result.product, productData))
