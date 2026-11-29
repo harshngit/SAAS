@@ -109,6 +109,7 @@ export default function ProductDetail() {
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [formErrorFields, setFormErrorFields] = useState([])
   const [formFieldErrors, setFormFieldErrors] = useState({})
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false)
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
@@ -207,6 +208,7 @@ export default function ProductDetail() {
   const handleSaveProduct = async (productData) => {
     setIsSaving(true)
     setFormError('')
+    setFormErrorFields([])
     setFormFieldErrors({})
 
     const result = await updateProduct(product.id, productData)
@@ -215,6 +217,7 @@ export default function ProductDetail() {
 
     if (!result.success) {
       setFormError(result.error)
+      setFormErrorFields(result.errorFields || [])
       setFormFieldErrors(result.fieldErrors || {})
       // 4xx = nothing was saved: the form may delete its own uploads again.
       return { rejected: result.status >= 400 && result.status < 500 }
@@ -301,12 +304,15 @@ export default function ProductDetail() {
         onClose={() => {
           if (isSaving) return
           setFormError('')
+          setFormErrorFields([])
+          setFormFieldErrors({})
           setIsFormOpen(false)
         }}
         product={product}
         onSave={handleSaveProduct}
         saving={isSaving}
         formError={formError}
+        formErrorFields={formErrorFields}
         formFieldErrors={formFieldErrors}
       />
     )
