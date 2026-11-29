@@ -393,10 +393,13 @@ export default function PurchaseInvoiceList() {
                   })}
                 </tbody>
               </table>
-              <PaginationFooter page={pager.page} pageSize={pager.pageSize} total={pager.total} onPageChange={pager.setPage} onPageSizeChange={pager.setPageSize} />
             </>
           )}
         </div>
+        {/* Outside the horizontally scrolling area, so the footer stays put when the wide table is scrolled. */}
+        {!listError && !isLoading && filteredPurchases.length > 0 && (
+          <PaginationFooter page={pager.page} pageSize={pager.pageSize} total={pager.total} onPageChange={pager.setPage} onPageSizeChange={pager.setPageSize} />
+        )}
       </Card>
 
       <Modal
