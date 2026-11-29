@@ -38,6 +38,7 @@ import {
 import { formatCurrency } from '../../utils/format'
 import { formatVariantCurrency, normalizeApiProduct } from './productUtils'
 import ProductForm from './ProductForm'
+import { isRefusedSave } from '../../hooks/useStagedUploads'
 
 function formatDateLabel(value) {
   if (!value) return '—'
@@ -220,7 +221,7 @@ export default function ProductDetail() {
       setFormErrorFields(result.errorFields || [])
       setFormFieldErrors(result.fieldErrors || {})
       // 4xx = nothing was saved: the form may delete its own uploads again.
-      return { rejected: result.status >= 400 && result.status < 500 }
+      return { rejected: isRefusedSave(result.status) }
     }
 
     setProduct(normalizeApiProduct(result.product, productData))

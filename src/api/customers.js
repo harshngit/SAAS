@@ -379,7 +379,7 @@ export async function createCustomer(payload) {
       'Unable to create customer. Please try again.',
     )
 
-    return { success: false, error: message }
+    return { success: false, error: message, status: error.response?.status }
   }
 }
 
@@ -397,7 +397,7 @@ export async function updateCustomer(customerId, payload) {
       'Unable to update customer. Please try again.',
     )
 
-    return { success: false, error: message }
+    return { success: false, error: message, status: error.response?.status }
   }
 }
 

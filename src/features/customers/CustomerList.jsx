@@ -45,6 +45,7 @@ import { useAuthStore } from '../../store/authStore'
 import { formatCurrency } from '../../utils/format'
 import { resolveCustomerGst } from '../../utils/customer'
 import CustomerForm from './CustomerForm'
+import { isRefusedSave } from '../../hooks/useStagedUploads'
 import { customerCategoryOptions } from './customerConstants'
 import { getSystemRoleFromRoleName } from '../users/userRoleUtils'
 
@@ -379,7 +380,7 @@ export default function CustomerList() {
     if (duplicatePhone) {
       setFormError('Phone number already exists for another customer.')
       setIsSaving(false)
-      return
+      return { rejected: true }
     }
 
     if (editingCustomer) {
@@ -391,7 +392,7 @@ export default function CustomerList() {
       if (!updateResult.success) {
         setFormError(updateResult.error)
         setIsSaving(false)
-        return
+        return { rejected: isRefusedSave(updateResult.status) }
       }
 
       updateCustomers((current) =>
@@ -415,7 +416,7 @@ export default function CustomerList() {
     if (!createResult.success) {
       setFormError(createResult.error)
       setIsSaving(false)
-      return
+      return { rejected: isRefusedSave(createResult.status) }
     }
 
     updateCustomers((current) => [

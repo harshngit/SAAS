@@ -9,6 +9,7 @@ import { ROLES } from '../../auth/roles'
 import { getSystemRoleFromRoleName } from '../users/userRoleUtils'
 import { useAuthStore } from '../../store/authStore'
 import CustomerForm from './CustomerForm'
+import { isRefusedSave } from '../../hooks/useStagedUploads'
 import { UsersRound } from 'lucide-react'
 
 const normalizeUser = (user) => ({
@@ -111,7 +112,7 @@ export default function CustomerEdit() {
     if (!result.success) {
       setFormError(result.error)
       setIsSaving(false)
-      return
+      return { rejected: isRefusedSave(result.status) }
     }
 
     setIsSaving(false)

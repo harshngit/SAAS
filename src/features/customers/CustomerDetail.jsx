@@ -69,6 +69,7 @@ import { getSystemRoleFromRoleName } from '../users/userRoleUtils'
 import { formatCurrency } from '../../utils/format'
 import { resolveCustomerGst } from '../../utils/customer'
 import CustomerForm from './CustomerForm'
+import { isRefusedSave } from '../../hooks/useStagedUploads'
 import RecordPaymentDrawer from './RecordPaymentDrawer'
 import { customerBasePathByRole } from './customerConstants'
 
@@ -724,7 +725,7 @@ export default function CustomerDetail() {
     if (!result.success) {
       setFormError(result.error)
       setIsSaving(false)
-      return
+      return { rejected: isRefusedSave(result.status) }
     }
 
     setCustomer((current) => normalizeCustomer({

@@ -1,6 +1,7 @@
 import { SkeletonValue } from '../../components/ui/Skeleton'
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
 import { useToast } from '../../components/ui/toastContext'
+import { isRefusedSave } from '../../hooks/useStagedUploads'
 import { loadSummaryRows } from '../../utils/listSummary'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -313,7 +314,7 @@ export default function ProductList() {
       setFormErrorFields(result.errorFields || [])
       setFormFieldErrors(result.fieldErrors || {})
       // 4xx = nothing was saved: the form may delete its own uploads again.
-      return { rejected: result.status >= 400 && result.status < 500 }
+      return { rejected: isRefusedSave(result.status) }
     }
 
     if (attachmentError) {

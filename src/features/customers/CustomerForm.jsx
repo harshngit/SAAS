@@ -23,6 +23,7 @@ import Select from '../../components/ui/Select'
 import { ROLES } from '../../auth/roles'
 import { deleteCustomerDocument, listCustomerDocuments, updateCustomer } from '../../api/customers'
 import { deleteFile, getFileUrl, uploadFile, uploadFiles as uploadGenericFiles } from '../../api/files'
+import { isRefusedSave, useStagedUploads } from '../../hooks/useStagedUploads'
 import { formatCurrency } from '../../utils/format'
 import MapPickerModal from '../../components/ui/MapPickerModal'
 import { parseMapsCoordinates } from '../../api/customers'
@@ -608,9 +609,10 @@ export default function CustomerForm({
   const [uploadPreviews, setUploadPreviews] = useState({})
   const [uploadedFileUrls, setUploadedFileUrls] = useState({})
   const uploadPreviewsRef = useRef({})
-  // Tracks file_ids from POST /files/upload that aren't attached to a saved customer yet
-  // (create mode, before the record exists) - so a discarded/replaced upload can be cleaned
-  // up with DELETE /files/{file_id} instead of leaking an orphaned file.
+  // Files THIS form uploaded and no save has taken yet (see useStagedUploads). Remove, replacing a file and leaving the
+  // form without saving delete them; a file already on a saved customer is never touched.
+  const uploads = useStagedUploads()
+  // Which of them sit in which document field of a new customer, so replacing or removing a field drops its own.
   const stagedFileIdsRef = useRef({})
   const [uploadingField, setUploadingField] = useState('')
   const [documentsError, setDocumentsError] = useState('')
@@ -618,6 +620,9 @@ export default function CustomerForm({
   const [profileImageError, setProfileImageError] = useState('')
   const [mapPickerOpen, setMapPickerOpen] = useState(false)
   const [mapPickerStart, setMapPickerStart] = useState(null)
+  // The values on screen now, for upload handlers that finish later.
+  const formDataRef = useRef(formData)
+  useEffect(() => { formDataRef.current = formData }, [formData])
 
   const salesOfficerOptions = useMemo(
     () => salesOfficers.map((user) => ({ value: user.id, label: user.name })),
@@ -639,6 +644,8 @@ export default function CustomerForm({
   }
 
   useEffect(() => {
+    // A reset form (or a closed one) no longer shows what was uploaded before.
+    uploads.discardAll()
     if (!isOpen) return
 
     const nextFormData = hydrateCustomer(customer || initialCustomer || {}, isSalesOfficer, currentUser, salesOfficerOptions)
@@ -657,7 +664,7 @@ export default function CustomerForm({
     stagedFileIdsRef.current = {}
     setProfileImageError('')
     setProfileImageUploading(false)
-  }, [customer, currentUser, initialCustomer, isOpen, isSalesOfficer, salesOfficerOptions])
+  }, [customer, currentUser, initialCustomer, isOpen, isSalesOfficer, salesOfficerOptions, uploads])
 
   useEffect(() => {
     if (!formError) return
@@ -716,18 +723,17 @@ export default function CustomerForm({
     }
   }, [])
 
-  // Best-effort: discard a previously staged (uploaded but never attached) file. Failures are
-  // swallowed - a leftover unattached upload isn't worth surfacing an error for.
+  // Discard the earlier upload of a field (never a file a save has taken).
   const discardStagedFiles = (name) => {
     const staged = stagedFileIdsRef.current[name]
     if (!staged) return
 
-    const ids = Array.isArray(staged) ? staged : [staged]
-    ids.forEach((fileId) => {
-      if (fileId) deleteFile(fileId)
-    })
+    uploads.discard(...(Array.isArray(staged) ? staged : [staged]).filter(Boolean))
     delete stagedFileIdsRef.current[name]
   }
+
+  // Files are uploaded one by one: when a later one fails, the ones that did go up are not used.
+  const dropUnused = (files = []) => files.forEach((file) => { if (file.file_id) deleteFile(file.file_id) })
 
   const handleUploadChange = async (name, files) => {
     const selectedFiles = Array.from(files || [])
@@ -754,6 +760,9 @@ export default function CustomerForm({
       setUploadingField('')
 
       if (!result.success) {
+        dropUnused(result.uploadedFiles)
+        // The field is emptied below, so its earlier upload goes too.
+        discardStagedFiles(name)
         setDocumentsError(result.error)
         setUploadedFileUrls((current) => {
           const { [name]: removed, ...remaining } = current
@@ -764,6 +773,7 @@ export default function CustomerForm({
         return
       }
 
+      result.files.forEach(uploads.remember)
       discardStagedFiles(name)
       const fileIds = result.files.map((file) => file.file_id).filter(Boolean)
       stagedFileIdsRef.current[name] = name === 'otherDocuments' ? fileIds : fileIds[0]
@@ -800,6 +810,7 @@ export default function CustomerForm({
     const uploadResult = await uploadGenericFiles(selectedFiles)
 
     if (!uploadResult.success) {
+      dropUnused(uploadResult.uploadedFiles)
       setUploadingField('')
       setDocumentsError(uploadResult.error)
       return
@@ -811,10 +822,19 @@ export default function CustomerForm({
       : []
     const patchValue = name === 'otherDocuments' ? [...existingOtherIds, ...newFileIds] : newFileIds[0] || ''
 
-    const attachResult = await updateCustomer(customerId, { ...formData, [name]: patchValue })
+    const payload = { ...formDataRef.current, [name]: patchValue }
+    // Left the form meanwhile: a new customer image that was not saved is deleted by then, so it must not be sent.
+    if (!uploads.isOpen()) delete payload.profileImage
+    // This PATCH saves the form as it stands, including a newly uploaded customer image.
+    const sent = uploads.take(payload)
+    const attachResult = await updateCustomer(customerId, payload)
     setUploadingField('')
 
     if (!attachResult.success) {
+      const rejected = isRefusedSave(attachResult.status)
+      uploads.settle(sent, { rejected })
+      // Refused = the new document is attached to nothing. After a timeout or server error it may be, so it stays.
+      if (rejected) dropUnused(uploadResult.files)
       setDocumentsError(attachResult.error)
       return
     }
@@ -890,15 +910,6 @@ export default function CustomerForm({
     updateField(name, '')
   }
 
-  // Closing/cancelling a create-in-progress form shouldn't leave orphaned uploads behind on
-  // the server - discard anything staged but never attached to a saved customer.
-  const handleCancel = () => {
-    if (!customer?.id) {
-      Object.keys(stagedFileIdsRef.current).forEach(discardStagedFiles)
-    }
-    onClose()
-  }
-
   const hasChanges = !customer || JSON.stringify(normalizeComparableForm(formData)) !== JSON.stringify(normalizeComparableForm(initialFormData))
 
   const updateField = (field, value) => {
@@ -956,6 +967,8 @@ export default function CustomerForm({
       return
     }
 
+    uploads.remember(result.file)
+    uploads.discard(formDataRef.current.profileImage)
     updateField('profileImage', result.file.file_id || result.file.url || '')
   }
 
@@ -1006,14 +1019,14 @@ export default function CustomerForm({
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    if (!hasChanges) return
+    if (!hasChanges || saving) return
     if (uploadingField) {
       setSubmitError('Please wait for the file upload to finish before saving.')
       return
     }
     if (!validate()) return
 
-    onSave({
+    const payload = {
       ...formData,
       ...uploadedFileUrls,
       name: formData.customerName.trim(),
@@ -1027,7 +1040,11 @@ export default function CustomerForm({
       creditLimit: Number(formData.creditLimit) || 0,
       notes: formData.notes.trim(),
       isActive: formData.status !== 'inactive' && formData.status !== 'blacklisted',
-    })
+    }
+
+    // Files named in this save may end up on the customer; only a definite rejection hands them back.
+    const sent = uploads.take(payload)
+    Promise.resolve(onSave(payload)).then((outcome) => uploads.settle(sent, outcome))
   }
 
   const openMapPicker = () => {
@@ -1158,6 +1175,7 @@ export default function CustomerForm({
           error={profileImageError}
           onSelect={handleProfileImageChange}
           onRemove={() => {
+            uploads.discard(formData.profileImage)
             updateField('profileImage', '')
             setProfileImageError('')
           }}
@@ -1246,7 +1264,7 @@ export default function CustomerForm({
                   variant="outline"
                   size="sm"
                   className="border-primary-700 text-primary-700 hover:border-primary-700 hover:bg-primary-50 hover:text-primary-700"
-                  onClick={handleCancel}
+                  onClick={onClose}
                 >
                   Back to Customers
                 </Button>
