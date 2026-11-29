@@ -403,8 +403,12 @@ export default function CreateSalesOrder({ restrictToVehicleStock = false }) {
 
   // Intra-state (CGST + SGST) / inter-state (IGST) / unknown, from the seller's and the customer's GSTIN state
   // codes. Only decides whether the summary shows the split; the GST total never depends on it.
+  // GET /organizations/me is Admin-only (403 for every other role), so only an Admin asks for it; for the rest the
+  // split stays "unknown", exactly as it did when the request was refused.
+  const canReadOrganization = currentUser?.role === ROLES.ADMIN
   const [sellerGstin, setSellerGstin] = useState('')
   useEffect(() => {
+    if (!canReadOrganization) return undefined
     let isMounted = true
     getCurrentOrganizationState().then((result) => {
       if (isMounted && result.success) setSellerGstin(result.organization?.gst_number || result.organization?.gstin_pan || '')
@@ -412,7 +416,7 @@ export default function CreateSalesOrder({ restrictToVehicleStock = false }) {
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [canReadOrganization])
   const supplyType = supplyTypeFromGstins(sellerGstin, selectedCustomer?.gst_number || selectedCustomer?.gstNumber)
 
   // Customer profile photo — same file-id resolution chain the Customers list uses.
