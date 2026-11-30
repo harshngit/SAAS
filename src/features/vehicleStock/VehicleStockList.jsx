@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Download, RotateCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Plus, RotateCw } from 'lucide-react'
 import { format, isSameDay, isValid, parseISO } from 'date-fns'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
@@ -12,6 +12,9 @@ import Select from '../../components/ui/Select'
 import SortableHeaderCell from '../../components/ui/SortableHeaderCell'
 import { useSortState } from '../../hooks/useSortState'
 import { getVehicleStockHistory, getVehicleStockToday } from '../../api/vehicleStock'
+import { usePermission } from '../../auth/usePermission'
+import EditLoadModal from './EditLoadModal'
+import VehicleLoadingModal from './VehicleLoadingModal'
 import { DEMO_EMPTY, DEMO_MODE } from '../../config/demoMode'
 import { demoVehicleSessionResolved } from '../orders/orderDemoData'
 import { resolveDateRange } from '../../utils/dateRange'
@@ -102,7 +105,7 @@ function QtyCell({ value, strong = false }) {
   return <span className={`tabular-nums ${strong ? 'font-semibold text-neutral-900' : ''}`}>{Number(value) || 0}</span>
 }
 
-function StockTable({ rows, onOpen, showLoadedOn = false, dateColumn = false, sort }) {
+function StockTable({ rows, onOpen, onEditLoad, showLoadedOn = false, dateColumn = false, dateLabel = 'Date', sort }) {
   const { sortBy, sortOrder, onSort } = sort || {}
   const headerClass = 'whitespace-nowrap px-4 py-3'
   const numberHeader = `${headerClass} text-right`
@@ -111,7 +114,7 @@ function StockTable({ rows, onOpen, showLoadedOn = false, dateColumn = false, so
     <table className="w-full min-w-4xl text-left text-sm">
       <thead>
         <tr className="text-[0.68rem] font-semibold text-neutral-400">
-          {dateColumn && <SortableHeaderCell label="Date" sortKey="date" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} className={headerClass} />}
+          {dateColumn && <SortableHeaderCell label={dateLabel} sortKey="date" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} className={headerClass} />}
           {sort
             ? <SortableHeaderCell label="Vehicle No" sortKey="vehicle_number" sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} className={headerClass} />
             : <th className={headerClass}>Vehicle No</th>}
@@ -151,9 +154,18 @@ function StockTable({ rows, onOpen, showLoadedOn = false, dateColumn = false, so
               <td className="px-4 py-3.5 text-right"><QtyCell value={row.availableUnits} strong /></td>
               <td className="px-4 py-3.5"><StatusBadge status={row.status} /></td>
               <td className="px-4 py-3.5 text-right" onClick={(event) => event.stopPropagation()}>
-                <Button type="button" variant="outline" size="sm" className="h-8 rounded-xl px-3" onClick={() => onOpen(row)}>
-                  Detail View
-                </Button>
+                <div className="flex items-center justify-end gap-2">
+                  <Button type="button" variant="outline" size="sm" className="h-8 rounded-xl px-3" onClick={() => onOpen(row)}>
+                    Detail View
+                  </Button>
+                  {/* Only an ACTIVE run can be edited; a closed / historical run stays view-only. The backend still refuses
+                      a closed Day-End (409), which the Edit Load form shows as a friendly message. */}
+                  {onEditLoad && row.status === 'active' && (
+                    <Button type="button" variant="outline" size="sm" className="h-8 rounded-xl px-3" onClick={() => onEditLoad(row)}>
+                      Edit Load
+                    </Button>
+                  )}
+                </div>
               </td>
             </tr>
           )
@@ -197,6 +209,11 @@ const TABLE_COLUMNS = ['Vehicle No', 'Driver Name', 'Order Units', 'Loaded Units
 export default function VehicleStockList() {
   const navigate = useNavigate()
   const openDetail = useCallback((row) => navigate(`${basePath}/${encodeURIComponent(row.id)}`), [navigate])
+  const { can } = usePermission()
+  const canLoad = !DEMO_ENABLED && can('vehicle_stock', 'create')
+  const canEditLoad = !DEMO_ENABLED && can('vehicle_stock', 'edit')
+  const [isLoadingFormOpen, setIsLoadingFormOpen] = useState(false)
+  const [editLoadId, setEditLoadId] = useState('')
 
   // ---- Today's Vehicle Load Information
   const [todayRows, setTodayRows] = useState([])
@@ -357,15 +374,23 @@ export default function VehicleStockList() {
 
       <Card className="p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-4 py-4">
-          <h2 className="text-xl font-semibold tracking-tight text-neutral-900">Today&apos;s Vehicle Load Information</h2>
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-neutral-900">Active &amp; Today&apos;s Vehicle Loads</h2>
+            <p className="mt-0.5 text-xs text-neutral-400">Runs started today, plus earlier runs that are still active.</p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" className="h-9 rounded-2xl px-3.5" onClick={loadToday} disabled={todayLoading}>
               <RotateCw className="size-4" aria-hidden="true" />
               Refresh
             </Button>
-            {/* Vehicle master data (Add Vehicle) lives in Vehicle Management, not here. A "+ Vehicle Loading" action
-                is not offered: the only loading workflow (/delivery/vehicle-loading) is the Delivery Partner's own, and
-                an Admin cannot open it. */}
+            {/* Vehicle master data (Add Vehicle) lives in Vehicle Management, not here. "+ Vehicle Loading" is the Admin's own
+                manual loading form (POST /vehicle-stock/loading); /delivery/vehicle-loading stays the Delivery Partner's page. */}
+            {canLoad && (
+              <Button type="button" size="sm" className="h-9 rounded-2xl px-3.5" onClick={() => setIsLoadingFormOpen(true)}>
+                <Plus className="size-4" aria-hidden="true" />
+                Vehicle Loading
+              </Button>
+            )}
           </div>
         </div>
         <div className="overflow-x-auto bg-neutral-50/35 py-4">
@@ -374,10 +399,10 @@ export default function VehicleStockList() {
             error={todayError}
             onRetry={loadToday}
             isEmpty={todayRows.length === 0}
-            emptyText="No vehicle loads for today."
-            columns={TABLE_COLUMNS}
+            emptyText="No active or today's vehicle loads."
+            columns={['Loaded On', ...TABLE_COLUMNS]}
           >
-            <StockTable rows={todayRows} onOpen={openDetail} showLoadedOn />
+            <StockTable rows={todayRows} onOpen={openDetail} onEditLoad={canEditLoad ? (row) => setEditLoadId(row.id) : undefined} dateColumn dateLabel="Loaded On" />
           </TableState>
         </div>
       </Card>
@@ -430,7 +455,7 @@ export default function VehicleStockList() {
             emptyText={hasHistoryFilters ? 'No vehicle loads match these filters.' : 'No vehicle load history yet.'}
             columns={['Date', ...TABLE_COLUMNS]}
           >
-            <StockTable rows={historyRows} onOpen={openDetail} dateColumn sort={{ sortBy, sortOrder, onSort: handleSort }} />
+            <StockTable rows={historyRows} onOpen={openDetail} onEditLoad={canEditLoad ? (row) => setEditLoadId(row.id) : undefined} dateColumn sort={{ sortBy, sortOrder, onSort: handleSort }} />
           </TableState>
         </div>
 
@@ -474,6 +499,21 @@ export default function VehicleStockList() {
           </div>
         </div>
       </Card>
+
+      {canLoad && (
+        <VehicleLoadingModal
+          isOpen={isLoadingFormOpen}
+          onClose={() => setIsLoadingFormOpen(false)}
+          onSaved={() => { setIsLoadingFormOpen(false); loadToday(); loadHistory() }}
+        />
+      )}
+      {canEditLoad && editLoadId && (
+        <EditLoadModal
+          sessionId={editLoadId}
+          onClose={() => setEditLoadId('')}
+          onSaved={() => { setEditLoadId(''); loadToday(); loadHistory() }}
+        />
+      )}
     </div>
   )
 }

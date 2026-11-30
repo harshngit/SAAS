@@ -6,6 +6,8 @@ import Card from '../../components/ui/Card'
 import EmptyState from '../../components/ui/EmptyState'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import { getVehicleStockSession } from '../../api/vehicleStock'
+import { usePermission } from '../../auth/usePermission'
+import EditLoadModal from './EditLoadModal'
 import { DEMO_EMPTY, DEMO_MODE } from '../../config/demoMode'
 import { demoVehicleSessionResolved } from '../orders/orderDemoData'
 import { ItemDetailModal, VehicleSessionPanel } from './VehicleStockOverview'
@@ -21,6 +23,9 @@ export default function VehicleStockDetail() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedItem, setSelectedItem] = useState(null)
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const { can } = usePermission()
+  const canEditLoad = !(DEMO_MODE && !DEMO_EMPTY) && can('vehicle_stock', 'edit')
 
   const load = useCallback(async () => {
     setIsLoading(true)
@@ -59,6 +64,11 @@ export default function VehicleStockDetail() {
           <h1 className="text-xl font-semibold tracking-tight text-neutral-900">Vehicle Load Detail</h1>
           <p className="mt-1 text-xs text-neutral-400">Stock loaded on this vehicle for the selected run.</p>
         </div>
+        {canEditLoad && session?.status === 'active' && (
+          <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => setIsEditOpen(true)}>
+            Edit Load
+          </Button>
+        )}
       </div>
 
       {isLoading ? (
@@ -89,6 +99,9 @@ export default function VehicleStockDetail() {
       )}
 
       <ItemDetailModal item={selectedItem} onClose={() => setSelectedItem(null)} />
+      {canEditLoad && isEditOpen && (
+        <EditLoadModal sessionId={id} onClose={() => setIsEditOpen(false)} onSaved={() => { setIsEditOpen(false); load() }} />
+      )}
     </div>
   )
 }

@@ -147,6 +147,42 @@ function normalizeSession(session) {
   }
 }
 
+// ---- Admin Vehicle Loading / Edit Load errors ------------------------------------------------
+// The backend answers a coded 409 as detail = { code, message, ...extra } (DAY_END_CLOSED,
+// LOADING_SESSION_CLOSED, LOAD_BELOW_COMMITTED + minimum_quantity, TRACKED_PRODUCT_REDUCTION); a plain
+// 400 (insufficient stock, partner already has an active run, ...) carries a readable string. Both
+// are turned into one { message, code, status, ... } so a screen never shows a raw dict or "Something went wrong".
+export function readVehicleLoadError(error, { action = 'edit', fallback = 'Unable to save the vehicle load. Please try again.' } = {}) {
+  if (!error?.response) return { message: 'Server did not respond. Please retry or contact support.', code: '', status: null }
+  const status = error.response.status
+  const data = error.response.data
+  const detail = data?.detail ?? data?.message ?? data?.error ?? data
+  const object = detail && typeof detail === 'object' && !Array.isArray(detail) ? detail : null
+  let code = typeof object?.code === 'string' ? object.code : ''
+  if (!code && typeof detail === 'string') code = (detail.match(/DAY_END_CLOSED|LOADING_SESSION_CLOSED|LOAD_BELOW_COMMITTED|TRACKED_PRODUCT_REDUCTION/) || [''])[0]
+  const backendText = typeof object?.message === 'string' ? object.message : ''
+  const minimum = Number(object?.minimum_quantity)
+  const base = { code, status, productId: object?.product_id || '', variantId: object?.variant_id || '' }
+
+  if (code === 'DAY_END_CLOSED') {
+    return { ...base, message: action === 'create'
+      ? "A vehicle load cannot be started because this Delivery Partner's Day-End has already been submitted or approved."
+      : 'Vehicle load cannot be changed because Day-End has already been submitted or approved.' }
+  }
+  if (code === 'LOADING_SESSION_CLOSED') return { ...base, message: 'This vehicle loading session is already closed and cannot be edited.' }
+  if (code === 'LOAD_BELOW_COMMITTED') {
+    return { ...base, minimumQuantity: Number.isFinite(minimum) ? minimum : null, message: Number.isFinite(minimum)
+      ? `Quantity cannot be reduced below ${minimum} because that stock is already committed to deliveries.`
+      : backendText || 'Quantity cannot be reduced below what is already committed to deliveries.' }
+  }
+  if (code === 'TRACKED_PRODUCT_REDUCTION') {
+    return { ...base, message: 'Batch/serial-tracked stock cannot be reduced from Edit Load. Use the End-of-Day return process.' }
+  }
+  const text = typeof detail === 'string' ? detail : backendText || formatApiError(detail, '')
+  if (status === 403) return { ...base, message: text || 'You do not have permission to change vehicle stock.' }
+  return { ...base, message: text || fallback }
+}
+
 // POST /vehicle-stock/loading — manual / ad-hoc vehicle loading session.
 //
 // ⚠️ NOT the delivery path. A planned delivery is loaded through
@@ -187,13 +223,8 @@ export async function loadVehicleStock(payload) {
 
     return { success: true, session: normalizeSession(data) }
   } catch (error) {
-    const errorData = error.response?.data
-    const message = formatApiError(
-      errorData?.detail || errorData?.message || errorData?.error || errorData,
-      'Unable to load vehicle stock. Please try again.',
-    )
-
-    return { success: false, error: message }
+    const failure = readVehicleLoadError(error, { action: 'create', fallback: 'Unable to load vehicle stock. Please try again.' })
+    return { success: false, error: failure.message, code: failure.code, status: failure.status }
   }
 }
 
@@ -248,6 +279,33 @@ export async function addExtraLoad(sessionId, items) {
     )
 
     return { success: false, error: message }
+  }
+}
+
+// PATCH /vehicle-stock/{id}/items - Edit Load. Each item's `quantity` is the corrected FINAL total on the vehicle
+// for that product (first load + extra loads), NOT a delta: the backend moves only the difference to/from the run's
+// warehouse. A line that is not sent is left as it is; all sent lines succeed or none do.
+export async function editVehicleLoad(sessionId, items) {
+  try {
+    const requestBody = {
+      items: items.map((item) => {
+        const body = {
+          product_id: item.productId || item.product_id,
+          variant_id: item.variantId || item.variant_id || null,
+          quantity: Math.trunc(Number(item.quantity)),
+        }
+        return body
+      }),
+    }
+
+    const { data } = await apiClient.patch(`/vehicle-stock/${encodeURIComponent(sessionId)}/items`, requestBody, {
+      headers: authHeader(),
+    })
+
+    return { success: true, session: normalizeSession(data) }
+  } catch (error) {
+    const failure = readVehicleLoadError(error, { action: 'edit', fallback: 'Unable to update the vehicle load. Please try again.' })
+    return { success: false, error: failure.message, code: failure.code, status: failure.status, minimumQuantity: failure.minimumQuantity ?? null, productId: failure.productId, variantId: failure.variantId }
   }
 }
 
