@@ -712,6 +712,7 @@ export default function ProductForm({
       : (field === 'inventoryTracking' && !value) || (field === 'serialNumberTracking' && value) ? { openingStock: '0' } : {}
     setFormData((current) => ({ ...current, [field]: value, ...linked }))
     setErrors((current) => ({ ...current, [field]: '' }))
+    setValidationBanner('')
   }
 
   const rememberUpload = uploads.remember
@@ -797,17 +798,20 @@ export default function ProductForm({
     updateVariant(index, 'imageUrl', result.file.url)
   }
 
-  const validate = () => {
+  // Every rule of the form, as a plain result (nothing is set here). Save runs all of it; Next runs it and keeps only
+  // the current tab's part (goToNextSection). `forNavigation` skips the two rules that depend on lists still loading
+  // (Category brands, sub category options) so a slow list never blocks Next with a false error - Save still checks them.
+  const collectErrors = ({ forNavigation = false } = {}) => {
     const nextErrors = {}
 
     if (!formData.name.trim()) nextErrors.name = 'Product name is required.'
     if (formData.name.trim().length > 150) nextErrors.name = 'Product name must be 150 characters or fewer.'
     if (!formData.productCode.trim()) nextErrors.productCode = 'Product code / SKU is required.'
     if (!formData.category) nextErrors.category = 'Category is required.'
-    if (formData.brandId && brandFieldDisabled) nextErrors.brand = categoryBrandsError || 'Wait for the Category brands to load before saving.'
+    if (!forNavigation && formData.brandId && brandFieldDisabled) nextErrors.brand = categoryBrandsError || 'Wait for the Category brands to load before saving.'
     if (!formData.subCategoryId) nextErrors.subCategory = 'Sub Category is required.'
     if (isUuidLike(formData.productType)) nextErrors.productType = 'Enter a Product Type name, not a category ID.'
-    if (formData.subCategoryId && !subCategoryOptions.some((option) => option.value === formData.subCategoryId)) nextErrors.subCategory = 'Select a sub category belonging to this category.'
+    if (formData.subCategoryId && !(forNavigation && !subCategoryOptionsAll.length) && !subCategoryOptions.some((option) => option.value === formData.subCategoryId)) nextErrors.subCategory = 'Select a sub category belonging to this category.'
     if (!formData.status) nextErrors.status = 'Status is required.'
     if (!formData.hasVariants && Number(formData.purchasePrice) < 0) nextErrors.purchasePrice = 'Purchase price cannot be negative.'
     if (!formData.hasVariants && !formData.purchasePrice && formData.purchasePrice !== 0) nextErrors.purchasePrice = 'Purchase price is required.'
@@ -885,9 +889,26 @@ export default function ProductForm({
       })
     }
 
-    const shownErrors = visibleErrors(nextErrors)
+    return visibleErrors(nextErrors)
+  }
+
+  // Final Save: the whole form, errors shown on every tab that has one.
+  const validate = () => {
+    const shownErrors = collectErrors()
     setErrors(shownErrors)
     return shownErrors
+  }
+
+  // Brings the first error of the open tab into view: text boxes also get the cursor (a dropdown is not focused, that
+  // would open its list). Looks inside the tab's own section, so the banner above is never picked.
+  const showFirstError = () => {
+    setTimeout(() => {
+      const message = document.querySelector('form section .text-red-600, form section [role="alert"]')
+      if (!message) return
+      const field = message.parentElement?.querySelector('input:not([type="hidden"]):not([type="file"]), textarea')
+      if (field && !field.closest('[data-select-trigger="true"]') && !field.disabled) field.focus({ preventScroll: true })
+      message.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 60)
   }
 
   // Proper file-upload flow: pick -> POST /files/upload -> store the returned "/files/{id}" path.
@@ -995,6 +1016,7 @@ export default function ProductForm({
       if (sectionWithError && sectionWithError.id !== activeSection) {
         setActiveSection(sectionWithError.id)
       }
+      showFirstError()
 
       // Quote the real message (first one) instead of only counting fields.
       const messages = [...new Set(Object.values(nextErrors).filter((value) => typeof value === 'string' && value))]
@@ -1053,8 +1075,25 @@ export default function ProductForm({
     setActiveSection(visibleSections[activeSectionIndex - 1].id)
   }
 
+  // Next checks only the open tab. A problem there keeps the person on it, marks the field and says how many need
+  // attention; a clean tab moves on. Save (last tab) still checks the whole form.
   const goToNextSection = () => {
     if (isLastSection) return
+    setValidationBanner('')
+    const tabId = activeFormSection.id
+    const onThisTab = (key) => findSectionForErrorField(productSections, key)?.id === tabId
+    const tabErrors = Object.fromEntries(Object.entries(collectErrors({ forNavigation: true })).filter(([key, message]) => message && onThisTab(key)))
+    // Replaces this tab's earlier client messages with today's result; a server message (e.g. duplicate SKU) stays until its field is edited.
+    setErrors((current) => ({
+      ...Object.fromEntries(Object.entries(current).filter(([key, message]) => !onThisTab(key) || (message && formFieldErrors?.[key] === message))),
+      ...tabErrors,
+    }))
+    const count = Object.keys(tabErrors).length
+    if (count > 0) {
+      setValidationBanner(`${count} field${count > 1 ? 's' : ''} on the ${activeFormSection.title} tab need${count > 1 ? '' : 's'} attention before you continue.`)
+      showFirstError()
+      return
+    }
     setActiveSection(visibleSections[activeSectionIndex + 1].id)
   }
 
@@ -1218,6 +1257,8 @@ export default function ProductForm({
               // spec §4) - whatever was selected under the PREVIOUS Subcategory is no longer
               // necessarily valid, so clear it on every Subcategory change.
               setFormData((current) => ({ ...current, subCategoryId: event.target.value, subCategory: option?.bareLabel || option?.label || '', productType: '', productTypeId: '' }))
+              setErrors((current) => ({ ...current, subCategory: '' }))
+              setValidationBanner('')
             }}
             placeholder={formData.category ? 'Select sub category' : 'Select a category first'}
             disabled={!formData.category}
