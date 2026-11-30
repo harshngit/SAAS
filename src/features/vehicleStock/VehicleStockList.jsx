@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Download, Plus, RotateCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, RotateCw } from 'lucide-react'
 import { format, isSameDay, isValid, parseISO } from 'date-fns'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
@@ -363,11 +363,9 @@ export default function VehicleStockList() {
               <RotateCw className="size-4" aria-hidden="true" />
               Refresh
             </Button>
-            {/* Vehicle creation lives in the Vehicles module; this opens its Add Vehicle form. */}
-            <Button type="button" size="sm" className="h-9 rounded-2xl px-3.5" onClick={() => navigate('/admin/vehicles?new=1')}>
-              <Plus className="size-4" aria-hidden="true" />
-              Add Vehicle
-            </Button>
+            {/* Vehicle master data (Add Vehicle) lives in Vehicle Management, not here. A "+ Vehicle Loading" action
+                is not offered: the only loading workflow (/delivery/vehicle-loading) is the Delivery Partner's own, and
+                an Admin cannot open it. */}
           </div>
         </div>
         <div className="overflow-x-auto bg-neutral-50/35 py-4">
