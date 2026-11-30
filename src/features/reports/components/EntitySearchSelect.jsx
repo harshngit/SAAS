@@ -81,11 +81,12 @@ export default function EntitySearchSelect({ value, selectedLabel, onChange, fet
                     onChange(option.value, option.label)
                     setOpen(false)
                   }}
-                  className={`block w-full truncate px-3 py-2 text-left text-sm transition-colors ${
+                  className={`block w-full px-3 py-2 text-left text-sm transition-colors ${
                     option.value === value ? 'bg-primary-50 text-primary-700' : 'text-neutral-700 hover:bg-neutral-50'
                   }`}
                 >
-                  {option.label}
+                  <span className="block truncate">{option.label}</span>
+                  {option.hint && <span className="block truncate text-xs text-neutral-400">{option.hint}</span>}
                 </button>
               ))
             )}

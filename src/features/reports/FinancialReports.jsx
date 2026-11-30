@@ -13,10 +13,9 @@ import { exportReport, exportReportRow, getReport } from '../../api/reports'
 import { exportReportToExcel } from './reportExcel'
 import { listCustomers } from '../../api/customers'
 import { listSuppliers } from '../../api/suppliers'
-import { listProducts } from '../../api/products'
 import { listWarehouses } from '../../api/warehouses'
 import { getExpenseCategories } from '../../api/expenses'
-import { listBrandOptions, listCategoryOptions, listUserOptions } from '../../api/filterOptions'
+import { listBrandOptions, listCategoryOptions, listProductOptions, listUserOptions } from '../../api/filterOptions'
 import { usePermission } from '../../auth/usePermission'
 import { useEntitlements } from '../../entitlements/EntitlementsContext'
 import { REPORT_TYPE_TO_ENTITLEMENT_KEY } from '../../entitlements/entitlementKeys'
@@ -36,9 +35,9 @@ import EntitySearchSelect from './components/EntitySearchSelect'
 
 const DEFAULT_REPORT = 'sales'
 
-// Catalogs that can genuinely be too large to preload in full (listCustomers/listProducts expose
-// no page-size override, so a one-shot load silently stops at the backend's own default page for
-// any organization bigger than that) - these search the real API live instead.
+// Catalogs that can genuinely be too large to preload in full (a one-shot load silently stops at
+// the backend's own page size for any organization bigger than that) - these search the real API
+// live instead. Products use the light /products/options picker.
 const SEARCHED_ENTITY_TYPES = new Set(['customer', 'supplier', 'product'])
 
 export default function FinancialReports({
@@ -134,8 +133,12 @@ export default function FinancialReports({
   }, [])
 
   const searchEntity = useCallback(async (entity, query) => {
-    const fetcher = entity === 'customer' ? listCustomers : entity === 'supplier' ? listSuppliers : listProducts
-    const key = entity === 'customer' ? 'customers' : entity === 'supplier' ? 'suppliers' : 'products'
+    if (entity === 'product') {
+      const { options } = await listProductOptions(query)
+      return options.map((item) => ({ value: item.id, label: item.name, hint: item.sku || '' }))
+    }
+    const fetcher = entity === 'customer' ? listCustomers : listSuppliers
+    const key = entity === 'customer' ? 'customers' : 'suppliers'
     const result = await fetcher({ search: query })
     if (!result.success) return []
     return (result[key] || []).slice(0, 50).map((item) => ({ value: item.id, label: item.name }))
