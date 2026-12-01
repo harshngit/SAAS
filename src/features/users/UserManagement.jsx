@@ -36,6 +36,8 @@ import { RequirePermission } from '../../auth/RequirePermission'
 import { useAuthStore } from '../../store/authStore'
 import { useEntitlements } from '../../entitlements/EntitlementsContext'
 import PlanRestricted from '../../entitlements/PlanRestricted'
+import { isValidEmail } from '../../utils/email'
+import { INDIAN_MOBILE_ERROR, normalizeIndianMobile } from '../../utils/indianMobile'
 import { LIMIT_KEYS } from '../../entitlements/entitlementKeys'
 import { getFileUrl, uploadFiles as uploadGenericFiles } from '../../api/files'
 import { createUser, listRoles, listUsers, permanentlyDeleteUser, updateUserStatus } from '../../api/users'
@@ -491,6 +493,7 @@ export default function UserManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [formError, setFormError] = useState('')
   const [phoneError, setPhoneError] = useState('')
+  const [emailError, setEmailError] = useState('')
   const [planLimitReached, setPlanLimitReached] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [statusUser, setStatusUser] = useState(null)
@@ -591,6 +594,7 @@ export default function UserManagement() {
     setFormError('')
     setPlanLimitReached(false)
     setPhoneError('')
+    setEmailError('')
     setActiveStaffSection('1')
     setUploadPreviews((current) => {
       Object.values(current).forEach(revokeUploadPreviewUrls)
@@ -624,6 +628,7 @@ export default function UserManagement() {
 
   const handleFormChange = (event) => {
     if (event.target.name === 'mobileNumber') setPhoneError('')
+    if (event.target.name === 'email') setEmailError('')
     const { name, type, checked, value } = event.target
     setFormError('')
     setFormData((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }))
@@ -773,6 +778,20 @@ export default function UserManagement() {
     const sectionsToValidate = sectionNumbers.map(String)
 
     for (const sectionNumber of sectionsToValidate) {
+      if (sectionNumber === '2') {
+        const mobile = String(formData.mobileNumber || '').trim()
+        const email = String(formData.email || '').trim()
+        const nextPhoneError = !mobile ? 'Mobile number is required.' : normalizeIndianMobile(mobile) ? '' : INDIAN_MOBILE_ERROR
+        const nextEmailError = !email ? 'Official email is required.' : isValidEmail(email) ? '' : 'Enter a valid email address.'
+        if (nextPhoneError || nextEmailError) {
+          setPhoneError(nextPhoneError)
+          setEmailError(nextEmailError)
+          setActiveStaffSection(sectionNumber)
+          setFormError('')
+          return false
+        }
+      }
+
       const missingRequiredFields = (staffRequiredFieldsBySection[sectionNumber] || [])
         .filter((field) => !String(formData[field.key] || '').trim())
         .map((field) => field.label)
@@ -826,7 +845,7 @@ export default function UserManagement() {
       employeeId: formData.employeeId,
       name: displayName,
       email: formData.email,
-      phone: formData.mobileNumber,
+      phone: normalizeIndianMobile(formData.mobileNumber) || formData.mobileNumber,
       role_id: formData.role_id || selectedRole?.roleId || '',
       role: selectedRole?.label || formData.role,
     }
@@ -1024,7 +1043,7 @@ export default function UserManagement() {
                   <Input label="Last Name" name="lastName" maxLength={50} value={formData.lastName} onChange={handleFormChange} required />
                 </StaffField>
                 <StaffField description="Name displayed in the application." format="Text" required={false}>
-                  <Input label="Display Name" name="name" value={formData.name} onChange={handleFormChange} />
+                  <Input label="Display Name" name="name" maxLength={150} value={formData.name} onChange={handleFormChange} />
                 </StaffField>
                 <StaffField description="Gender of the employee." format="Dropdown" required={false}>
                   <Select label="Gender" name="gender" options={effectiveGenderOptions} value={formData.gender} onChange={handleFormChange} />
@@ -1056,7 +1075,7 @@ export default function UserManagement() {
                   <Input label="Personal Email" name="personalEmail" type="email" value={formData.personalEmail} onChange={handleFormChange} />
                 </StaffField>
                 <StaffField description="Company email address." format="Email" required>
-                  <Input label="Official Email" name="email" type="email" value={formData.email} onChange={handleFormChange} required />
+                  <Input label="Official Email" name="email" type="email" error={emailError} value={formData.email} onChange={handleFormChange} required />
                 </StaffField>
                 <StaffField description="Emergency contact person." format="Text" required={false}>
                   <Input label="Emergency Contact Name" name="emergencyContactName" value={formData.emergencyContactName} onChange={handleFormChange} />
@@ -1127,7 +1146,7 @@ export default function UserManagement() {
                   />
                 </StaffField>
                 <StaffField description="Job title or designation." format="Text" required>
-                  <Input label="Designation" name="designation" value={formData.designation} onChange={handleFormChange} required />
+                  <Input label="Designation" name="designation" maxLength={100} value={formData.designation} onChange={handleFormChange} required />
                 </StaffField>
                 <StaffField description="Employee's manager." format="Searchable dropdown" required={false}>
                   <Select
@@ -1166,7 +1185,7 @@ export default function UserManagement() {
               {activeStaffSection === '5' && (
               <StaffSection number="5" title="Login & Security" description="Authentication credentials and invitation settings.">
                 <StaffField description="Login username. Must be unique." format="Text" required>
-                  <Input label="Username" name="username" value={formData.username} onChange={handleFormChange} required />
+                  <Input label="Username" name="username" maxLength={50} value={formData.username} onChange={handleFormChange} required />
                 </StaffField>
                 <StaffField description="Initial login password." format="Password" required>
                   <Input label="Password" name="password" type="password" value={formData.password} onChange={handleFormChange} required minLength={8} />

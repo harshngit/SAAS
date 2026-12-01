@@ -853,7 +853,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/customers"
             element={
-              <RequirePermissionRoute module="customers" action="view">
+              <RequirePermissionRoute module="customers" action="view" feature={ENTITLEMENT_KEYS.CRM_CUSTOMERS}>
                 <CustomerList />
               </RequirePermissionRoute>
             }
@@ -861,7 +861,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/customers/:id"
             element={
-              <RequirePermissionRoute module="customers" action="view">
+              <RequirePermissionRoute module="customers" action="view" feature={ENTITLEMENT_KEYS.CRM_CUSTOMERS}>
                 <CustomerDetail />
               </RequirePermissionRoute>
             }
@@ -869,7 +869,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/leads"
             element={
-              <RequirePermissionRoute module="leads" action="view">
+              <RequirePermissionRoute module="leads" action="view" feature={ENTITLEMENT_KEYS.CRM_LEADS}>
                 <LeadList />
               </RequirePermissionRoute>
             }
@@ -877,7 +877,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/leads/new"
             element={
-              <RequirePermissionRoute module="leads" action="create">
+              <RequirePermissionRoute module="leads" action="create" feature={ENTITLEMENT_KEYS.CRM_LEADS}>
                 <LeadFormPage />
               </RequirePermissionRoute>
             }
@@ -885,7 +885,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/leads/:id"
             element={
-              <RequirePermissionRoute module="leads" action="view">
+              <RequirePermissionRoute module="leads" action="view" feature={ENTITLEMENT_KEYS.CRM_LEADS}>
                 <LeadDetail />
               </RequirePermissionRoute>
             }
@@ -893,7 +893,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/quotations"
             element={
-              <RequirePermissionRoute module="quotations" action="view">
+              <RequirePermissionRoute module="quotations" action="view" feature={ENTITLEMENT_KEYS.CRM_QUOTATIONS}>
                 <QuotationList />
               </RequirePermissionRoute>
             }
@@ -901,7 +901,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/quotations/new"
             element={
-              <RequirePermissionRoute module="quotations" action="create">
+              <RequirePermissionRoute module="quotations" action="create" feature={ENTITLEMENT_KEYS.CRM_QUOTATIONS}>
                 <QuotationFormPage />
               </RequirePermissionRoute>
             }
@@ -909,7 +909,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/quotations/:id/edit"
             element={
-              <RequirePermissionRoute module="quotations" action="edit">
+              <RequirePermissionRoute module="quotations" action="edit" feature={ENTITLEMENT_KEYS.CRM_QUOTATIONS}>
                 <QuotationFormPage />
               </RequirePermissionRoute>
             }
@@ -917,7 +917,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/quotations/:id"
             element={
-              <RequirePermissionRoute module="quotations" action="view">
+              <RequirePermissionRoute module="quotations" action="view" feature={ENTITLEMENT_KEYS.CRM_QUOTATIONS}>
                 <QuotationDetail />
               </RequirePermissionRoute>
             }
@@ -925,7 +925,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/orders"
             element={
-              <RequirePermissionRoute module="sales_orders" action="view">
+              <RequirePermissionRoute module="sales_orders" action="view" feature={ENTITLEMENT_KEYS.SALES_ORDERS}>
                 <OrderList />
               </RequirePermissionRoute>
             }
@@ -933,7 +933,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/orders/create"
             element={
-              <RequirePermissionRoute module="sales_orders" action="create">
+              <RequirePermissionRoute module="sales_orders" action="create" feature={ENTITLEMENT_KEYS.SALES_ORDERS}>
                 <CreateSalesOrder />
               </RequirePermissionRoute>
             }
@@ -941,7 +941,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/orders/:id/edit"
             element={
-              <RequirePermissionRoute module="sales_orders" action="create">
+              <RequirePermissionRoute module="sales_orders" action="create" feature={ENTITLEMENT_KEYS.SALES_ORDERS}>
                 <CreateSalesOrder />
               </RequirePermissionRoute>
             }
@@ -949,7 +949,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/orders/:id"
             element={
-              <RequirePermissionRoute module="sales_orders" action="view">
+              <RequirePermissionRoute module="sales_orders" action="view" feature={ENTITLEMENT_KEYS.SALES_ORDERS}>
                 <OrderDetail />
               </RequirePermissionRoute>
             }
@@ -957,7 +957,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/sales-returns"
             element={
-              <RequirePermissionRoute module="sales_returns" action="view">
+              <RequirePermissionRoute module="sales_returns" action="view" feature={ENTITLEMENT_KEYS.SALES_SALES_RETURNS}>
                 <SalesReturnList />
               </RequirePermissionRoute>
             }
@@ -965,7 +965,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/sales-returns/new"
             element={
-              <RequirePermissionRoute module="sales_returns" action="create">
+              <RequirePermissionRoute module="sales_returns" action="create" feature={ENTITLEMENT_KEYS.SALES_SALES_RETURNS}>
                 <SalesReturnFormPage />
               </RequirePermissionRoute>
             }
@@ -973,7 +973,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/sales-returns/:id"
             element={
-              <RequirePermissionRoute module="sales_returns" action="view">
+              <RequirePermissionRoute module="sales_returns" action="view" feature={ENTITLEMENT_KEYS.SALES_SALES_RETURNS}>
                 <SalesReturnDetail />
               </RequirePermissionRoute>
             }
@@ -981,7 +981,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/stock"
             element={
-              <RequirePermissionRoute module="inventory" action="view">
+              <RequirePermissionRoute module="inventory" action="view" feature={ENTITLEMENT_KEYS.ERP_INVENTORY}>
                 <StockBoard readOnly />
               </RequirePermissionRoute>
             }
@@ -1005,7 +1005,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/attendance"
             element={
-              <RequirePermissionRoute module="attendance" action="view">
+              <RequirePermissionRoute module="attendance" action="view" feature={ENTITLEMENT_KEYS.EMPLOYEE_ATTENDANCE}>
                 <MyAttendance />
               </RequirePermissionRoute>
             }
@@ -1013,7 +1013,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/leaves"
             element={
-              <RequirePermissionRoute module="leaves" action="view">
+              <RequirePermissionRoute module="leaves" action="view" feature={ENTITLEMENT_KEYS.EMPLOYEE_LEAVES}>
                 <MyLeaves />
               </RequirePermissionRoute>
             }
@@ -1021,7 +1021,7 @@ export default function AppRoutes() {
           <Route
             path="/sales/expenses"
             element={
-              <RequirePermissionRoute module="expenses" action="view">
+              <RequirePermissionRoute module="expenses" action="view" feature={ENTITLEMENT_KEYS.FINANCE_EXPENSES}>
                 <MyExpenses />
               </RequirePermissionRoute>
             }
@@ -1045,7 +1045,7 @@ export default function AppRoutes() {
           <Route
             path="/delivery/vehicle-loading"
             element={
-              <RequirePermissionRoute module="vehicle_stock" action="view">
+              <RequirePermissionRoute module="vehicle_stock" action="view" feature={ENTITLEMENT_KEYS.SALES_VEHICLE_STOCK}>
                 <VehicleLoading />
               </RequirePermissionRoute>
             }
@@ -1053,7 +1053,7 @@ export default function AppRoutes() {
           <Route
             path="/delivery/deliveries"
             element={
-              <RequirePermissionRoute module="deliveries" action="view">
+              <RequirePermissionRoute module="deliveries" action="view" feature={ENTITLEMENT_KEYS.SALES_DELIVERIES}>
                 <AssignedDeliveries />
               </RequirePermissionRoute>
             }
@@ -1061,7 +1061,7 @@ export default function AppRoutes() {
           <Route
             path="/delivery/deliveries/:id"
             element={
-              <RequirePermissionRoute module="deliveries" action="view">
+              <RequirePermissionRoute module="deliveries" action="view" feature={ENTITLEMENT_KEYS.SALES_DELIVERIES}>
                 <DeliveryDetail />
               </RequirePermissionRoute>
             }
@@ -1069,7 +1069,7 @@ export default function AppRoutes() {
           <Route
             path="/delivery/expenses"
             element={
-              <RequirePermissionRoute module="expenses" action="view">
+              <RequirePermissionRoute module="expenses" action="view" feature={ENTITLEMENT_KEYS.FINANCE_EXPENSES}>
                 <MyExpenses />
               </RequirePermissionRoute>
             }
@@ -1077,7 +1077,7 @@ export default function AppRoutes() {
           <Route
             path="/delivery/end-of-day"
             element={
-              <RequirePermissionRoute module="vehicle_stock" action="view">
+              <RequirePermissionRoute module="vehicle_stock" action="view" feature={ENTITLEMENT_KEYS.SALES_VEHICLE_STOCK}>
                 <EndOfDayReturn />
               </RequirePermissionRoute>
             }
@@ -1085,7 +1085,7 @@ export default function AppRoutes() {
           <Route
             path="/delivery/day-end"
             element={
-              <RequirePermissionRoute module="deliveries" action="view">
+              <RequirePermissionRoute module="deliveries" action="view" feature={ENTITLEMENT_KEYS.SALES_DELIVERIES}>
                 <DayEndClose />
               </RequirePermissionRoute>
             }
@@ -1093,7 +1093,7 @@ export default function AppRoutes() {
           <Route
             path="/delivery/attendance"
             element={
-              <RequirePermissionRoute module="attendance" action="view">
+              <RequirePermissionRoute module="attendance" action="view" feature={ENTITLEMENT_KEYS.EMPLOYEE_ATTENDANCE}>
                 <MyAttendance />
               </RequirePermissionRoute>
             }
@@ -1101,7 +1101,7 @@ export default function AppRoutes() {
           <Route
             path="/delivery/leaves"
             element={
-              <RequirePermissionRoute module="leaves" action="view">
+              <RequirePermissionRoute module="leaves" action="view" feature={ENTITLEMENT_KEYS.EMPLOYEE_LEAVES}>
                 <MyLeaves />
               </RequirePermissionRoute>
             }
@@ -1109,7 +1109,7 @@ export default function AppRoutes() {
           <Route
             path="/delivery/vehicle-stock"
             element={
-              <RequirePermissionRoute module="vehicle_stock" action="view">
+              <RequirePermissionRoute module="vehicle_stock" action="view" feature={ENTITLEMENT_KEYS.SALES_VEHICLE_STOCK}>
                 <VehicleStockOverview />
               </RequirePermissionRoute>
             }
@@ -1135,7 +1135,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/supplier-invoices"
             element={
-              <RequirePermissionRoute module="invoices" action="view">
+              <RequirePermissionRoute module="invoices" action="view" feature={ENTITLEMENT_KEYS.INVOICE_SUPPLIER_INVOICES}>
                 <SupplierInvoiceList />
               </RequirePermissionRoute>
             }
@@ -1143,7 +1143,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/supplier-invoices/new"
             element={
-              <RequirePermissionRoute module="invoices" action="create">
+              <RequirePermissionRoute module="invoices" action="create" feature={ENTITLEMENT_KEYS.INVOICE_SUPPLIER_INVOICES}>
                 <SupplierInvoiceForm />
               </RequirePermissionRoute>
             }
@@ -1151,7 +1151,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/supplier-invoices/:id/edit"
             element={
-              <RequirePermissionRoute module="invoices" action="edit">
+              <RequirePermissionRoute module="invoices" action="edit" feature={ENTITLEMENT_KEYS.INVOICE_SUPPLIER_INVOICES}>
                 <SupplierInvoiceForm />
               </RequirePermissionRoute>
             }
@@ -1159,7 +1159,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/supplier-invoices/:id"
             element={
-              <RequirePermissionRoute module="invoices" action="view">
+              <RequirePermissionRoute module="invoices" action="view" feature={ENTITLEMENT_KEYS.INVOICE_SUPPLIER_INVOICES}>
                 <SupplierInvoiceDetail />
               </RequirePermissionRoute>
             }
@@ -1167,7 +1167,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/payables"
             element={
-              <RequirePermissionRoute module="invoices" action="view">
+              <RequirePermissionRoute module="invoices" action="view" feature={ENTITLEMENT_KEYS.FINANCE_ACCOUNTS_PAYABLE}>
                 <PayablesList />
               </RequirePermissionRoute>
             }
@@ -1175,7 +1175,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/supplier-payments"
             element={
-              <RequirePermissionRoute module="invoices" action="view">
+              <RequirePermissionRoute module="invoices" action="view" feature={ENTITLEMENT_KEYS.FINANCE_SUPPLIER_PAYMENTS}>
                 <SupplierPaymentsList />
               </RequirePermissionRoute>
             }
@@ -1183,7 +1183,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/invoices/sales"
             element={
-              <RequirePermissionRoute module="invoices" action="view">
+              <RequirePermissionRoute module="invoices" action="view" feature={ENTITLEMENT_KEYS.INVOICE_SALES_INVOICES}>
                 <SalesInvoices />
               </RequirePermissionRoute>
             }
@@ -1191,7 +1191,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/invoices/sales/:invoiceNumber"
             element={
-              <RequirePermissionRoute module="invoices" action="view">
+              <RequirePermissionRoute module="invoices" action="view" feature={ENTITLEMENT_KEYS.INVOICE_SALES_INVOICES}>
                 <InvoiceDetail />
               </RequirePermissionRoute>
             }
@@ -1207,7 +1207,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/expenses/approval"
             element={
-              <RequirePermissionRoute module="expenses" action="approve">
+              <RequirePermissionRoute module="expenses" action="approve" feature={ENTITLEMENT_KEYS.FINANCE_EXPENSES}>
                 <ExpenseApprovalQueue />
               </RequirePermissionRoute>
             }
@@ -1215,7 +1215,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/expenses"
             element={
-              <RequirePermissionRoute module="expenses" action="view">
+              <RequirePermissionRoute module="expenses" action="view" feature={ENTITLEMENT_KEYS.FINANCE_EXPENSES}>
                 <MyExpenses />
               </RequirePermissionRoute>
             }
@@ -1223,7 +1223,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/leaves"
             element={
-              <RequirePermissionRoute module="leaves" action="view">
+              <RequirePermissionRoute module="leaves" action="view" feature={ENTITLEMENT_KEYS.EMPLOYEE_LEAVES}>
                 <MyLeaves />
               </RequirePermissionRoute>
             }
@@ -1233,7 +1233,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/receivables"
             element={
-              <RequirePermissionRoute module="invoices" action="view">
+              <RequirePermissionRoute module="invoices" action="view" feature={ENTITLEMENT_KEYS.FINANCE_RECEIVABLES}>
                 <ReceivablesPayables />
               </RequirePermissionRoute>
             }
@@ -1263,7 +1263,7 @@ export default function AppRoutes() {
           <Route
             path="/accounts/gst"
             element={
-              <RequirePermissionRoute module="gst" action="view">
+              <RequirePermissionRoute module="gst" action="view" feature={ENTITLEMENT_KEYS.REPORT_GST_FILING}>
                 <FinancialReports defaultReport="gst-summary" lockReportType title="GST Summary" description="GST summary and detailed transaction rows for filing preparation." />
               </RequirePermissionRoute>
             }

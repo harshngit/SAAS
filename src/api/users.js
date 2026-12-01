@@ -2,6 +2,8 @@ import { phoneConflictFields } from '../utils/phoneConflict'
 import { useAuthStore } from '../store/authStore'
 import { apiClient } from './client'
 import { planErrorCode } from './entitlements'
+import { toDateOnly } from '../utils/dateOnly'
+import { friendlyValidationMessage } from '../utils/validationMessages'
 
 function formatApiError(errorData, fallbackMessage = 'Something went wrong. Please try again.') {
   if (errorData?.code === 'ECONNABORTED') {
@@ -21,6 +23,8 @@ function formatApiError(errorData, fallbackMessage = 'Something went wrong. Plea
   }
 
   if (Array.isArray(errorData)) {
+    const friendly = friendlyValidationMessage(errorData)
+    if (friendly) return friendly
     return errorData.map((error) => formatApiError(error)).filter(Boolean).join(', ')
   }
 
@@ -53,13 +57,6 @@ function cleanPayload(payload) {
       value !== undefined && value !== null && value !== '' && (!Array.isArray(value) || value.length > 0)
     )),
   )
-}
-
-function toIsoDateTime(value) {
-  if (!value) return ''
-
-  const date = new Date(`${value}T00:00:00`)
-  return Number.isNaN(date.getTime()) ? value : date.toISOString()
 }
 
 function toNumberOrEmpty(value) {
@@ -225,7 +222,7 @@ function buildSectionedUserBody(payload) {
     last_name: payload.lastName?.trim(),
     display_name: payload.name?.trim(),
     gender: payload.gender,
-    date_of_birth: toIsoDateTime(payload.dateOfBirth),
+    date_of_birth: toDateOnly(payload.dateOfBirth),
     marital_status: payload.maritalStatus,
     blood_group: payload.bloodGroup,
     nationality: payload.nationality,
@@ -256,8 +253,9 @@ function buildSectionedUserBody(payload) {
     designation: payload.designation?.trim(),
     reporting_manager_id: payload.reportingManager,
     employment_type: payload.employmentType,
-    date_of_joining: toIsoDateTime(payload.dateOfJoining),
-    date_of_exit: toIsoDateTime(payload.dateOfExit),
+    // Calendar dates: sent exactly as picked ("YYYY-MM-DD"), never converted through a timezone.
+    date_of_joining: toDateOnly(payload.dateOfJoining),
+    date_of_exit: toDateOnly(payload.dateOfExit),
     work_location: payload.workLocation,
     shift: payload.shift,
     employee_status: payload.employeeStatus,

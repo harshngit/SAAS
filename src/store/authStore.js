@@ -59,6 +59,12 @@ function readStoredAuthTokens() {
   }
 }
 
+// Returns the previous object when the new one is identical, so re-reading an unchanged session does not
+// re-render (or re-trigger effects in) every screen that depends on it.
+function keepIfSame(previous, next) {
+  return JSON.stringify(previous) === JSON.stringify(next) ? previous : next
+}
+
 const storedAuthProfile = readStoredAuthProfile()
 const storedAuthTokens = readStoredAuthTokens()
 
@@ -148,18 +154,31 @@ export const useAuthStore = create(
           // also reachable from other callers (e.g. token refresh) that may not - never wipe a
           // good cached theme back to the default just because one particular call omitted it.
           const nextTheme = theme !== undefined ? normalizeOrganizationTheme(theme) : state.orgTheme
-          saveAuthProfile({ ...authProfile, theme: nextTheme })
+          // Entitlements belong to the organization: keep them across a profile refresh of the same one,
+          // drop them if the account now belongs to another.
+          const sameOrg = Boolean(normalizedUser.orgId) && state.currentUser?.orgId === normalizedUser.orgId
+          const entitlements = sameOrg ? state.entitlements : null
+          const nextProfile = {
+            ...authProfile,
+            user: keepIfSame(state.currentUser, normalizedUser),
+            organization: keepIfSame(state.currentOrganization, normalizedOrganization),
+            role: keepIfSame(state.role, authProfile.role),
+            permissions: keepIfSame(state.permissions, authProfile.permissions),
+            entitlements,
+          }
+          saveAuthProfile({ ...nextProfile, theme: nextTheme })
 
           return {
-            currentUser: normalizedUser,
-            currentOrganization: normalizedOrganization,
-            role: authProfile.role,
-            permissions: authProfile.permissions,
-            fullAccess: authProfile.fullAccess,
-            dataScope: authProfile.dataScope,
-            authProfile,
+            currentUser: nextProfile.user,
+            currentOrganization: nextProfile.organization,
+            role: nextProfile.role,
+            permissions: nextProfile.permissions,
+            fullAccess: nextProfile.fullAccess,
+            dataScope: nextProfile.dataScope,
+            authProfile: nextProfile,
+            entitlements,
             authTokens: nextTokens || state.authTokens,
-            orgTheme: nextTheme,
+            orgTheme: keepIfSame(state.orgTheme, nextTheme),
           }
         })
       },

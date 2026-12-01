@@ -42,6 +42,7 @@ import { getFileUrl } from '../../api/files'
 import { getAttendance } from '../../api/attendance'
 import { formatTimeLabel } from '../attendance/attendanceUtils'
 import { normalizeApiUser } from './userRoleUtils'
+import { parseDateOnly } from '../../utils/dateOnly'
 import ResetPasswordModal from './ResetPasswordModal'
 import { SalesStaffOverviewPanels, SalesStaffStatCards } from './SalesStaffOverview'
 import { DeliveryStaffOverviewPanels, DeliveryStaffStatCards } from './DeliveryStaffOverview'
@@ -69,7 +70,7 @@ function formatList(values = []) {
 
 function calculateAge(dob) {
   if (!dob) return ''
-  const birthDate = new Date(dob)
+  const birthDate = parseDateOnly(dob) || new Date(dob)
   if (Number.isNaN(birthDate.getTime())) return ''
 
   const now = new Date()
@@ -83,7 +84,7 @@ function calculateAge(dob) {
 
 function calculateTenure(joinDate) {
   if (!joinDate) return ''
-  const start = new Date(joinDate)
+  const start = parseDateOnly(joinDate) || new Date(joinDate)
   if (Number.isNaN(start.getTime())) return ''
 
   const now = new Date()

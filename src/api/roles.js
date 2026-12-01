@@ -1,5 +1,6 @@
 import { useAuthStore } from '../store/authStore'
 import { apiClient } from './client'
+import { friendlyValidationMessage } from '../utils/validationMessages'
 
 function formatApiError(errorData, fallbackMessage = 'Something went wrong. Please try again.') {
   if (!errorData) {
@@ -11,6 +12,8 @@ function formatApiError(errorData, fallbackMessage = 'Something went wrong. Plea
   }
 
   if (Array.isArray(errorData)) {
+    const friendly = friendlyValidationMessage(errorData, { name: 'Role name' })
+    if (friendly) return friendly
     return errorData.map((error) => formatApiError(error)).filter(Boolean).join(', ')
   }
 

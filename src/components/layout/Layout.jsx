@@ -69,10 +69,10 @@ export default function Layout() {
     }
   }, [isMobileSidebarOpen])
 
+  // Role, permissions and account status can be changed by an Admin while this user is signed in. Each
+  // navigation re-reads /auth/me through the shared 30s cache, so this is not polling.
   useEffect(() => {
-    if (location.pathname.endsWith('/dashboard')) {
-      getCurrentProfile()
-    }
+    getCurrentProfile()
   }, [location.pathname])
 
   useEffect(() => {

@@ -63,6 +63,10 @@ const LEGACY_TEAM_OPTION = { value: 'team', label: 'Team Records (Legacy)' }
 // Sensible starting point per workspace for NEW roles only (Admin can change it before saving).
 const WORKSPACE_DEFAULT_SCOPE = { sales: 'own', delivery: 'own', accounts: 'all' }
 
+// Staff, roles and company settings are Organization Admin only: no backend endpoint reads these two
+// permission keys, so ticking them would grant nothing. They are not offered for custom roles.
+const ADMIN_ONLY_MODULES = ['users', 'settings']
+
 function buildMatrix(permissions, moduleKeys, actionKeys) {
   return moduleKeys.reduce((matrix, moduleKey) => {
     const modulePermissions = permissions?.[moduleKey] || {}
@@ -111,10 +115,11 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
         return
       }
 
-      const moduleKeys = result.modules.map((module) => module.key)
+      const grantableModules = result.modules.filter((module) => !ADMIN_ONLY_MODULES.includes(module.key))
+      const moduleKeys = grantableModules.map((module) => module.key)
       const actionKeys = result.actions.map((action) => action.key)
 
-      setCatalogModules(result.modules)
+      setCatalogModules(grantableModules)
       setCatalogActions(result.actions)
       setMatrix(buildMatrix(role?.permissions, moduleKeys, actionKeys))
     }
@@ -258,9 +263,11 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
   )
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    // noValidate: a blank name shows the same inline message as a spaces-only one, not a browser tooltip.
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <Input
         label="Role Name"
+        maxLength={100}
         value={name}
         onChange={(event) => setName(event.target.value)}
         error={nameError || formError}
@@ -343,6 +350,9 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
         <p className="mt-0.5 text-xs text-neutral-500">
           Modules commonly used by the <span className="font-medium text-neutral-700">{workspaceLabel}</span> workspace are listed first; every other
           catalog module stays available under &ldquo;Other Available Modules&rdquo;.
+        </p>
+        <p className="mt-1 text-xs text-neutral-500">
+          Staff, roles and company settings are available only to the Organization Admin.
         </p>
 
         {isCatalogLoading ? (

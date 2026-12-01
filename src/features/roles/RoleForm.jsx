@@ -3,8 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
-import { createRole, getRole, updateRole } from '../../api/roles'
+import { createRole, getRole, listRoles, updateRole } from '../../api/roles'
 import RolePermissionMatrix from './RolePermissionMatrix'
+
+// "Sales Officer", " sales  officer " and "SALES OFFICER" are the same name to a person.
+const roleNameKey = (value) => String(value || '').replace(/\s+/g, ' ').trim().toLowerCase()
 
 export default function RoleForm() {
   const { role_id: roleId } = useParams()
@@ -49,6 +52,18 @@ export default function RoleForm() {
   const handleSave = async ({ name, workspace, description, dataScope, permissions }) => {
     setIsSaving(true)
     setFormError('')
+
+    // Checked only for a new or changed name, so a role that already clashes can still have its permissions
+    // edited. If the list can't be read the backend's own check still applies.
+    if (!isEditing || name !== role?.name) {
+      const existing = await listRoles()
+      const clash = existing.success && existing.roles.find((item) => item.id !== roleId && roleNameKey(item.name) === roleNameKey(name))
+      if (clash) {
+        setIsSaving(false)
+        setFormError(`A role named "${clash.name}" already exists. Choose a different name.`)
+        return
+      }
+    }
 
     const result = isEditing
       ? await updateRole(roleId, { name, workspace, description, dataScope, permissions })

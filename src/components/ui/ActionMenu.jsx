@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom'
 import { MoreVertical } from 'lucide-react'
 
 const MENU_WIDTH = 176
+const ITEM_HEIGHT = 36
+const MENU_CHROME = 14 // padding + border
+const EDGE_GAP = 8
 
 export default function ActionMenu({ items = [], align = 'right', className = '', triggerClassName = '' }) {
   const [open, setOpen] = useState(false)
@@ -17,9 +20,16 @@ export default function ActionMenu({ items = [], align = 'right', className = ''
     const updatePosition = () => {
       if (!triggerRef.current) return
       const rect = triggerRef.current.getBoundingClientRect()
+      // Open below when it fits; otherwise use whichever side has more room and scroll inside the menu.
+      const wanted = menuRef.current?.scrollHeight || items.length * ITEM_HEIGHT + MENU_CHROME
+      const below = window.innerHeight - rect.bottom - 4 - EDGE_GAP
+      const above = rect.top - 4 - EDGE_GAP
+      const openUp = wanted > below && above > below
+      const maxHeight = Math.max(openUp ? above : below, ITEM_HEIGHT * 2)
       setPosition({
-        top: rect.bottom + 4,
+        top: openUp ? Math.max(EDGE_GAP, rect.top - 4 - Math.min(wanted, maxHeight)) : rect.bottom + 4,
         left: align === 'right' ? rect.right - MENU_WIDTH : rect.left,
+        maxHeight,
       })
     }
 
@@ -49,7 +59,7 @@ export default function ActionMenu({ items = [], align = 'right', className = ''
       window.removeEventListener('scroll', updatePosition, true)
       window.removeEventListener('resize', updatePosition)
     }
-  }, [open, align])
+  }, [open, align, items.length])
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
@@ -71,7 +81,7 @@ export default function ActionMenu({ items = [], align = 'right', className = ''
           <div
             ref={menuRef}
             role="menu"
-            style={{ position: 'fixed', top: position.top, left: position.left, width: MENU_WIDTH }}
+            style={{ position: 'fixed', top: position.top, left: position.left, width: MENU_WIDTH, maxHeight: position.maxHeight, overflowY: 'auto' }}
             // bg-(--modal-bg), not bg-surface: this portaled menu must stay solid and readable
             // regardless of image-background mode - same token Modal.jsx/Tabs.jsx use.
             className="z-50 rounded-xl border border-neutral-100 bg-(--modal-bg) p-1.5 shadow-(--shadow-popover)"

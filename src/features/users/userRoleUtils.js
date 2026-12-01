@@ -1,5 +1,6 @@
 import { ROLES } from '../../auth/roles'
 import { getFileUrl } from '../../api/files'
+import { toDateOnly } from '../../utils/dateOnly'
 
 export const staffRoleOptions = [
   ROLES.SALES_OFFICER,
@@ -52,7 +53,7 @@ export function normalizeApiUser(user) {
     lastName: user.last_name,
     displayName: user.display_name,
     gender: user.gender,
-    dateOfBirth: user.date_of_birth,
+    dateOfBirth: toDateOnly(user.date_of_birth),
     maritalStatus: user.marital_status,
     bloodGroup: user.blood_group,
     nationality: user.nationality,
@@ -69,8 +70,8 @@ export function normalizeApiUser(user) {
     pinZipCode: user.pin_zip_code,
     designation: user.designation,
     employmentType: user.employment_type,
-    dateOfJoining: user.date_of_joining,
-    dateOfExit: user.date_of_exit,
+    dateOfJoining: toDateOnly(user.date_of_joining),
+    dateOfExit: toDateOnly(user.date_of_exit),
     employeeStatus: user.employee_status,
     workLocation: user.work_location,
     reportingManagerId: user.reporting_manager_id,

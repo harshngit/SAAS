@@ -30,6 +30,12 @@ import {
 } from '../../api/users'
 import { getFileUrl, uploadFile, uploadFiles } from '../../api/files'
 import { getSystemRoleFromRoleName, normalizeApiUser, staffRoleOptions } from './userRoleUtils'
+import { composeStaffName, displayNameFollowsNames } from './staffName'
+import { getCurrentProfile } from '../../api/auth'
+import { useAuthStore } from '../../store/authStore'
+import { toDateOnly } from '../../utils/dateOnly'
+import { isValidEmail } from '../../utils/email'
+import { INDIAN_MOBILE_ERROR, normalizeIndianMobile } from '../../utils/indianMobile'
 
 const staffRoleSelectOptions = staffRoleOptions.map((role) => ({
   value: role,
@@ -125,17 +131,6 @@ const multiDocUploadTargets = [
   { key: 'experienceCertificates', payloadKey: 'experienceCertificateUrls', userKey: 'experienceCertificates' },
   { key: 'educationalCertificates', payloadKey: 'educationalCertificateUrls', userKey: 'educationalCertificates' },
 ]
-
-function toDateInputValue(value) {
-  if (!value) return ''
-
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return String(value).slice(0, 10)
-  }
-
-  return date.toISOString().slice(0, 10)
-}
 
 function toSkillsInputValue(value) {
   return Array.isArray(value) ? value.join(', ') : value || ''
@@ -290,7 +285,7 @@ export default function UserEdit() {
     formData.firstName !== (user.firstName || '') ||
     formData.lastName !== (user.lastName || '') ||
     formData.gender !== (user.gender || '') ||
-    formData.dateOfBirth !== toDateInputValue(user.dateOfBirth) ||
+    formData.dateOfBirth !== toDateOnly(user.dateOfBirth) ||
     formData.maritalStatus !== (user.maritalStatus || '') ||
     formData.bloodGroup !== (user.bloodGroup || '') ||
     formData.nationality !== (user.nationality || '') ||
@@ -308,8 +303,8 @@ export default function UserEdit() {
     formData.designation !== (user.designation || '') ||
     formData.reportingManager !== (user.reportingManagerId || '') ||
     formData.employmentType !== (user.employmentType || '') ||
-    formData.dateOfJoining !== toDateInputValue(user.dateOfJoining) ||
-    formData.dateOfExit !== toDateInputValue(user.dateOfExit) ||
+    formData.dateOfJoining !== toDateOnly(user.dateOfJoining) ||
+    formData.dateOfExit !== toDateOnly(user.dateOfExit) ||
     formData.employeeStatus !== (user.employeeStatus || '') ||
     formData.workLocation !== (user.workLocation || '') ||
     formData.shift !== (user.shift || '') ||
@@ -414,7 +409,7 @@ export default function UserEdit() {
         firstName: nextUser.firstName || '',
         lastName: nextUser.lastName || '',
         gender: nextUser.gender || '',
-        dateOfBirth: toDateInputValue(nextUser.dateOfBirth),
+        dateOfBirth: toDateOnly(nextUser.dateOfBirth),
         maritalStatus: nextUser.maritalStatus || '',
         bloodGroup: nextUser.bloodGroup || '',
         nationality: nextUser.nationality || '',
@@ -434,8 +429,8 @@ export default function UserEdit() {
         designation: nextUser.designation || '',
         reportingManager: nextUser.reportingManagerId || '',
         employmentType: nextUser.employmentType || '',
-        dateOfJoining: toDateInputValue(nextUser.dateOfJoining),
-        dateOfExit: toDateInputValue(nextUser.dateOfExit),
+        dateOfJoining: toDateOnly(nextUser.dateOfJoining),
+        dateOfExit: toDateOnly(nextUser.dateOfExit),
         employeeStatus: nextUser.employeeStatus || '',
         workLocation: nextUser.workLocation || '',
         shift: nextUser.shift || '',
@@ -489,6 +484,22 @@ export default function UserEdit() {
       return
     }
 
+    // Only a mobile/email that is blank or newly typed is checked, so an unrelated edit is never blocked by an
+    // old stored value (and an unchanged mobile is not re-sent at all).
+    const phoneChanged = formData.phone.trim() !== String(user?.phone || '').trim()
+    const normalizedPhone = normalizeIndianMobile(formData.phone)
+    if (!formData.phone.trim() || (phoneChanged && !normalizedPhone)) {
+      setPhoneError(formData.phone.trim() ? INDIAN_MOBILE_ERROR : 'Mobile number is required.')
+      setActiveSection('2')
+      return
+    }
+    const emailChanged = formData.email.trim() !== String(user?.email || '').trim()
+    if (!formData.email.trim() || (emailChanged && !isValidEmail(formData.email))) {
+      setEmailError(formData.email.trim() ? 'Enter a valid email address.' : 'Official email is required.')
+      setActiveSection('2')
+      return
+    }
+
     setIsSaving(true)
 
     // Files are uploaded individually (POST /files/upload has no user_id), then every touched
@@ -535,7 +546,12 @@ export default function UserEdit() {
       }
     }
 
-    const updateResult = await updateUser(userId, { ...formData, ...filePayload })
+    const updateResult = await updateUser(userId, {
+      ...formData,
+      ...filePayload,
+      name: formData.name.trim() || composeStaffName(formData.firstName, formData.lastName),
+      phone: phoneChanged ? normalizedPhone : undefined,
+    })
 
     if (!updateResult.success) {
       setIsSaving(false)
@@ -567,8 +583,19 @@ export default function UserEdit() {
       }
     }
 
+    // Editing your own record: refresh the session so the header shows the new name straight away.
+    if (userId === useAuthStore.getState().currentUser?.id) await getCurrentProfile({ force: true })
+
     setIsSaving(false)
     navigate('/admin/users')
+  }
+
+  const changeNamePart = (key, value) => {
+    setFormData((current) => {
+      const next = { ...current, [key]: value }
+      if (displayNameFollowsNames(current)) next.name = composeStaffName(next.firstName, next.lastName)
+      return next
+    })
   }
 
   const handleSaveAccountStatus = async () => {
@@ -722,20 +749,35 @@ export default function UserEdit() {
                 <Input
                   label="First Name"
                   required
+                  maxLength={50}
                   value={formData.firstName}
-                  onChange={(event) => setFormData({ ...formData, firstName: event.target.value })}
+                  onChange={(event) => changeNamePart('firstName', event.target.value)}
                 />
                 <Input
                   label="Last Name"
                   required
+                  maxLength={50}
                   value={formData.lastName}
-                  onChange={(event) => setFormData({ ...formData, lastName: event.target.value })}
+                  onChange={(event) => changeNamePart('lastName', event.target.value)}
                 />
-                <Input
-                  label="Display Name"
-                  value={formData.name}
-                  onChange={(event) => setFormData({ ...formData, name: event.target.value })}
-                />
+                <div className="flex flex-col gap-1.5">
+                  <Input
+                    label="Display Name"
+                    maxLength={150}
+                    hint="Shown in lists, search and the header."
+                    value={formData.name}
+                    onChange={(event) => setFormData({ ...formData, name: event.target.value })}
+                  />
+                  {!displayNameFollowsNames(formData) && (
+                    <button
+                      type="button"
+                      className="self-start text-xs font-medium text-primary-600 hover:underline"
+                      onClick={() => setFormData((current) => ({ ...current, name: composeStaffName(current.firstName, current.lastName) }))}
+                    >
+                      Use first + last name
+                    </button>
+                  )}
+                </div>
                 <Select
                   label="Gender"
                   options={effectiveGenderOptions}
@@ -785,6 +827,7 @@ export default function UserEdit() {
                   required
                   placeholder="+91 98765 43210"
                   error={phoneError}
+                  onInvalid={(event) => { event.preventDefault(); setPhoneError('Mobile number is required.') }}
                   value={formData.phone}
                   onChange={(event) => { setPhoneError(''); setFormData({ ...formData, phone: event.target.value }) }}
                 />
@@ -806,6 +849,7 @@ export default function UserEdit() {
                   autoCapitalize="none"
                   required
                   error={emailError}
+                  onInvalid={(event) => { event.preventDefault(); setEmailError(event.target.value.trim() ? 'Enter a valid email address.' : 'Official email is required.') }}
                   value={formData.email}
                   onChange={(event) => { setEmailError(''); setFormData({ ...formData, email: event.target.value }) }}
                 />
@@ -912,6 +956,7 @@ export default function UserEdit() {
                 <Input
                   label="Designation"
                   required
+                  maxLength={100}
                   value={formData.designation}
                   onChange={(event) => setFormData({ ...formData, designation: event.target.value })}
                 />
@@ -975,6 +1020,7 @@ export default function UserEdit() {
                 <Input
                   label="Username"
                   required
+                  maxLength={50}
                   value={formData.username}
                   onChange={(event) => setFormData({ ...formData, username: event.target.value })}
                 />
