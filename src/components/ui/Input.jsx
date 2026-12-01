@@ -4,7 +4,7 @@ import NumericInput from './NumericInput'
 import DatePicker from './DatePicker'
 
 const Input = forwardRef(function Input(
-  { label, error, as = 'input', type = 'text', className = '', inputClassName = '', compact = false, required = false, ...rest },
+  { label, error, as = 'input', type = 'text', className = '', inputClassName = '', compact = false, required = false, hint, ...rest },
   ref,
 ) {
   const Component = as === 'input' && (type === 'number' || ['numeric', 'decimal'].includes(rest.inputMode)) ? NumericInput : as
@@ -103,7 +103,7 @@ const Input = forwardRef(function Input(
           </button>
         )}
       </div>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      {error ? <span className="text-xs text-red-600">{error}</span> : hint ? <span className="text-xs text-neutral-500">{hint}</span> : null}
     </div>
   )
 })

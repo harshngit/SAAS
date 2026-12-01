@@ -16,8 +16,8 @@ const schema = z
   .object({
     organizationName: z.string().trim().min(2, 'Organization name is required'),
     phone: z.string().trim().regex(phonePattern, 'Enter a valid phone number'),
-    email: z.string().email('Enter a valid email'),
-    adminName: z.string().min(2, 'Your name is required'),
+    email: z.string().trim().email('Enter a valid email'),
+    adminName: z.string().trim().min(2, 'Your name is required'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
   })
 
@@ -44,8 +44,10 @@ export default function Register() {
   }
 
   return (
-    <div className="h-svh overflow-hidden bg-neutral-50 p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto flex h-[calc(100svh-2rem)] max-w-7xl overflow-hidden rounded-2xl border border-neutral-200 bg-surface p-3 shadow-popover sm:h-[calc(100svh-3rem)] lg:h-[calc(100svh-4rem)]">
+    // Same page-scroll pattern as Login/ResetPassword: the page is at least one screen tall but grows with its
+    // content, so a short phone screen (or an open keyboard) scrolls instead of clipping the heading/button.
+    <div className="min-h-svh bg-neutral-50 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto flex min-h-[calc(100svh-2rem)] max-w-7xl overflow-hidden rounded-2xl border border-neutral-200 bg-surface p-3 shadow-popover sm:min-h-[calc(100svh-3rem)] lg:min-h-[calc(100svh-4rem)]">
         <AuthShowcase
           kicker="New workspace"
           title="Set up your admin account"
@@ -55,8 +57,8 @@ export default function Register() {
           role="Distribution Owner"
         />
 
-        <main className="flex min-h-0 w-full flex-col items-center overflow-hidden px-4 py-8 lg:w-1/2 lg:px-10">
-          <div className="flex h-full min-h-0 w-full max-w-2xl flex-col justify-center">
+        <main className="flex min-h-full w-full flex-col items-center justify-center px-4 py-8 lg:w-1/2 lg:px-10">
+          <div className="flex w-full max-w-2xl flex-col justify-center">
             <div className="mb-8 flex items-center gap-2.5 lg:hidden">
               <img src="/image/sass-logo.png" alt="Beas Suite" className="h-16 w-auto object-contain" />
             </div>
@@ -78,8 +80,11 @@ export default function Register() {
               Register admin account
             </h1>
             <p className="mt-2 text-center text-base text-neutral-500">Create your Beas Suite admin login</p>
+            <p className="mt-1 text-center text-xs text-neutral-400"><span className="text-red-500">*</span> Required</p>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="mt-10 flex flex-col gap-6">
+            {/* noValidate: all checks (incl. email format) run through the zod schema below so every error shows inline,
+                instead of the browser's own tooltip for some fields and inline text for others. */}
+            <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-10 flex flex-col gap-6">
               <div className="pr-1">
                 <section>
                   <div className="flex items-center gap-2">
@@ -89,19 +94,22 @@ export default function Register() {
                   <div className="mt-5 grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2">
                     <Input
                       label="Organization Name"
+                      required
                       error={errors.organizationName?.message}
                       {...register('organizationName')}
                     />
-                    <Input label="Admin Name" error={errors.adminName?.message} {...register('adminName')} />
-                    <Input label="Email Address" type="email" autoCapitalize="none" error={errors.email?.message} {...register('email')} />
+                    <Input label="Admin Name" required error={errors.adminName?.message} {...register('adminName')} />
+                    <Input label="Email Address" type="email" required autoCapitalize="none" error={errors.email?.message} {...register('email')} />
                     <Input
                       label="Password"
                       type="password"
+                      required
                       placeholder="Enter your password"
+                      hint="At least 8 characters."
                       error={errors.password?.message}
                       {...register('password')}
                     />
-                    <Input label="Phone Number" type="tel" placeholder="+91 98765 43210" error={errors.phone?.message} {...register('phone')} />
+                    <Input label="Phone Number" type="tel" required placeholder="+91 98765 43210" error={errors.phone?.message} {...register('phone')} />
                   </div>
                 </section>
               </div>
