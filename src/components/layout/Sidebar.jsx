@@ -27,6 +27,7 @@ import { roleMenus, ROLES, resolveWorkspaceRole } from '../../auth/roles'
 import { usePermission } from '../../auth/usePermission'
 import { useEntitlements } from '../../entitlements/EntitlementsContext'
 import { listPlatformRequests } from '../../api/platform'
+import { listManualUpgradeRequests } from '../../api/superadmin'
 import { loadSummaryRows } from '../../utils/listSummary'
 import { getMyAttendance } from '../../api/attendance'
 import { durationLabel, formatTimeLabel, normalizeAttendanceRecord } from '../../features/attendance/attendanceUtils'
@@ -144,10 +145,16 @@ export default function Sidebar({
     let isMounted = true
 
     async function loadPendingUpgradeCount() {
-      const result = await loadSummaryRows(params => listPlatformRequests('upgrade', params), 'requests')
-      if (!isMounted || !result.success) return
+      // Pending = platform-staff requests + customers' own manual requests (organization-upgrade-requests).
+      const [staffResult, customerResult] = await Promise.all([
+        loadSummaryRows(params => listPlatformRequests('upgrade', params), 'requests'),
+        listManualUpgradeRequests({ status: 'pending', page: 1, pageSize: 1 }),
+      ])
+      if (!isMounted || (!staffResult.success && !customerResult.success)) return
 
-      setNavBadgeCounts((current) => ({ ...current, pendingUpgrades: result.requests.filter(row => row.status === 'pending').length }))
+      const staffPending = staffResult.success ? staffResult.requests.filter(row => row.status === 'pending').length : 0
+      const customerPending = customerResult.success ? customerResult.total : 0
+      setNavBadgeCounts((current) => ({ ...current, pendingUpgrades: staffPending + customerPending }))
     }
 
     loadPendingUpgradeCount()

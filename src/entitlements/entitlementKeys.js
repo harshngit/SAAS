@@ -323,7 +323,13 @@ export function buildPlanSummaryBullets(plan) {
   const hasAdvancedReports = anyOn(entitlements, [
     ENTITLEMENT_KEYS.REPORT_PROFIT_LOSS, ENTITLEMENT_KEYS.REPORT_CASH_FLOW, ENTITLEMENT_KEYS.REPORT_GST_FILING,
   ])
-  if (entitlements[ENTITLEMENT_KEYS.FINANCE_REPORTS]) bullets.push(hasAdvancedReports ? 'Advanced Financial Reports' : 'Basic Reports')
+  if (entitlements[ENTITLEMENT_KEYS.FINANCE_REPORTS]) {
+    // "incl. Balance Sheet" appears only when the plan's own report.balance_sheet entitlement is on.
+    const advancedLabel = entitlements[ENTITLEMENT_KEYS.REPORT_BALANCE_SHEET]
+      ? 'Advanced Financial Reports incl. Balance Sheet'
+      : 'Advanced Financial Reports'
+    bullets.push(hasAdvancedReports ? advancedLabel : 'Basic Reports')
+  }
 
   const employeeKeys = [
     ENTITLEMENT_KEYS.EMPLOYEE_STAFF, ENTITLEMENT_KEYS.EMPLOYEE_ATTENDANCE,
@@ -331,7 +337,8 @@ export function buildPlanSummaryBullets(plan) {
   ]
   if (anyOn(entitlements, employeeKeys)) bullets.push('Employee Management')
 
-  if (entitlements[ENTITLEMENT_KEYS.NOTIFICATIONS_WHATSAPP_DELIVERY]) bullets.push('WhatsApp Delivery Notifications')
+  // WhatsApp Delivery Notifications is deliberately NOT advertised here: the backend has no
+  // WhatsApp delivery integration yet, so a plan card must not promise it (launch decision).
 
   return bullets
 }
@@ -350,8 +357,8 @@ export function buildPlanLimitsSummary(plan) {
   if (warehousesPart) parts.push(warehousesPart)
 
   const orders = plan?.max_orders
-  if (orders === null) parts.push('Unlimited orders')
-  else if (typeof orders === 'number') parts.push(`${orders.toLocaleString('en-IN')} orders`)
+  if (orders === null) parts.push('Unlimited orders/month')
+  else if (typeof orders === 'number') parts.push(`${orders.toLocaleString('en-IN')} orders/month`)
 
   const storage = plan?.max_storage_gb
   if (storage === null) parts.push('Unlimited storage')

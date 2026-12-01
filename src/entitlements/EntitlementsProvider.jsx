@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuthStore } from '../store/authStore'
 import { ROLES } from '../auth/roles'
 import { getMyEntitlements } from '../api/entitlements'
+import { setPlanFeatureBlockedHandler } from '../api/planErrorEvents'
 import { EntitlementsContext } from './EntitlementsContext'
 
 // Mirrors theme/ThemeProvider.jsx's architecture exactly (same codebase, same org-scoped
@@ -29,6 +30,11 @@ export default function EntitlementsProvider({ children }) {
   const [isLoading, setIsLoading] = useState(isOrgScoped)
   const [loadError, setLoadError] = useState('')
   const requestIdRef = useRef(0)
+  // Features the backend just refused with 403 PLAN_FEATURE_NOT_AVAILABLE although our cached entitlements said
+  // "allowed" (e.g. a Super Admin applied a BLOCK override while this page was already open). Treated as
+  // blocked until the next successful entitlements fetch - which is the authority and clears this.
+  const [blockedKeys, setBlockedKeys] = useState(() => new Set())
+  const lastBlockedRefreshRef = useRef(0)
 
   const refresh = useCallback(async () => {
     if (!isOrgScoped) return { success: false }
@@ -47,8 +53,23 @@ export default function EntitlementsProvider({ children }) {
     }
 
     setEntitlements(result.entitlements)
+    setBlockedKeys((current) => (current.size ? new Set() : current))
     return result
   }, [isOrgScoped, setEntitlements])
+
+  // A plan-blocked API response while the UI thought the feature was available: remember the key and re-read the
+  // entitlements ONCE (not polling; at most one refresh per 10s however many requests fail together).
+  useEffect(() => {
+    if (!isOrgScoped) return undefined
+    setPlanFeatureBlockedHandler(({ feature }) => {
+      if (feature) setBlockedKeys((current) => (current.has(feature) ? current : new Set(current).add(feature)))
+      const now = Date.now()
+      if (now - lastBlockedRefreshRef.current < 10000) return
+      lastBlockedRefreshRef.current = now
+      refresh()
+    })
+    return () => setPlanFeatureBlockedHandler(null)
+  }, [isOrgScoped, refresh])
 
   // One real fetch per orgId - re-fires automatically on a different organization (new
   // login/account switch), and is also exposed as refreshEntitlements for explicit triggers
@@ -71,10 +92,11 @@ export default function EntitlementsProvider({ children }) {
     (key) => {
       if (!isOrgScoped) return true
       if (!key) return true
+      if (blockedKeys.has(key)) return false
       if (!entitlements) return true // not yet loaded (or load failed) - fail open, see above
       return Boolean(features[key])
     },
-    [isOrgScoped, entitlements, features],
+    [isOrgScoped, entitlements, features, blockedKeys],
   )
 
   const getLimit = useCallback(

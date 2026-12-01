@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Layout from '../components/layout/Layout'
 import StorageLimitModal from '../components/ui/StorageLimitModal'
+import OrgLockedModal from '../components/ui/OrgLockedModal'
 import ProtectedRoute from '../auth/ProtectedRoute'
 import RequirePermissionRoute, { RequireFullOrgDashboardRoute } from '../auth/RequirePermission'
 import PlatformGuard from '../auth/PlatformGuard'
@@ -142,6 +143,7 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <StorageLimitModal />
+      <OrgLockedModal />
       <Suspense fallback={<PageSkeleton label="Loading..." className="p-6" />}>
       <Routes>
         <Route path="/login" element={<Login />} />

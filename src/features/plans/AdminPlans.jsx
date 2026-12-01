@@ -14,6 +14,7 @@ import { getCurrentOrganizationState, requestPlanUpgrade } from '../../api/organ
 import { getCurrentProfile } from '../../api/auth'
 import { getMyStorageUsage } from '../../api/entitlements'
 import { payForPlan } from './planPayment'
+import { formatTrialDaysLeft, getTrialInfo } from './trialHelpers'
 import PlanComparisonTable from './PlanComparisonTable'
 import { useAuthStore } from '../../store/authStore'
 import { useEntitlements } from '../../entitlements/EntitlementsContext'
@@ -130,8 +131,14 @@ export default function AdminPlans() {
 
   const currentPlanId = organizationState?.plan_id || organizationState?.plan?.id
   const currentPlanName = organizationState?.plan?.name
-  const trialDaysLeft = organizationState?.trial_days_left ?? organizationState?.trialDaysLeft
+  const { daysLeft: trialDaysLeft, totalDays: trialTotalDays, percent: trialPercent } = getTrialInfo(organizationState)
   const isOnTrial = organizationState?.status === 'trial' && typeof trialDaysLeft === 'number'
+  const isLocked = String(organizationState?.status || '').toLowerCase() === 'locked'
+  // A tenant (manual) upgrade request the Super Admin rejected. The backend keeps
+  // upgrade_status = 'rejected' (and the optional reason) until the tenant sends a new request,
+  // so this stays visible - but the plan is unchanged and every plan can be requested again.
+  const wasRejected = organizationState?.upgrade_status === 'rejected'
+  const rejectReason = (organizationState?.upgrade_reject_reason || '').trim()
 
   const scrollToPlans = () => {
     plansGridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -176,6 +183,8 @@ export default function AdminPlans() {
 
     setSelectedPlan(null)
     setRequestedPlanId(plan.id)
+    // A new request replaces any earlier rejection - clear that banner right away rather than waiting for the re-read below.
+    setOrganizationState((current) => (current ? { ...current, upgrade_status: 'pending', upgrade_reject_reason: null } : current))
 
     const organizationResult = await getCurrentOrganizationState()
     if (organizationResult.success) {
@@ -294,7 +303,23 @@ export default function AdminPlans() {
                 <Badge variant="primary" dot>Current plan</Badge>
               </div>
               {isOnTrial ? (
-                <p className="mt-1.5 text-sm text-neutral-500">{trialDaysLeft} days Free Trial left</p>
+                <div className="mt-1.5 w-full max-w-xs">
+                  <p className="text-sm text-neutral-500">
+                    {formatTrialDaysLeft(trialDaysLeft)} Free Trial left{trialTotalDays ? ` (${trialTotalDays}-day trial)` : ''}
+                  </p>
+                  {trialPercent !== null && (
+                    <div
+                      className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100"
+                      role="progressbar"
+                      aria-label="Trial progress"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={trialPercent}
+                    >
+                      <div className="h-full rounded-full bg-linear-to-r from-orange-500 to-amber-400" style={{ width: `${trialPercent}%` }} />
+                    </div>
+                  )}
+                </div>
               ) : (
                 organizationState?.plan_expires_at && (
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-500">
@@ -357,6 +382,20 @@ export default function AdminPlans() {
           </div>
         </div>
       </section>
+
+      {isLocked && (
+        <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+          Your trial has expired. Choose a plan below to continue - your data is kept safe.
+        </div>
+      )}
+
+      {wasRejected && (
+        <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700" role="status">
+          <p className="font-medium">Your last upgrade request was rejected.</p>
+          {rejectReason && <p className="mt-0.5">Reason: {rejectReason}</p>}
+          <p className="mt-0.5 text-red-600">Your current plan is unchanged. You can pay online or request an upgrade again.</p>
+        </div>
+      )}
 
       {onlinePaymentUnavailable && (
         <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-700">

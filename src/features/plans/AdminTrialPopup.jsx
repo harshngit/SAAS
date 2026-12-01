@@ -6,8 +6,7 @@ import Modal from '../../components/ui/Modal'
 import { ROLES } from '../../auth/roles'
 import { useAuthStore } from '../../store/authStore'
 import { getCurrentProfile } from '../../api/auth'
-
-const defaultTrialTotalDays = 14
+import { formatTrialDaysLeft, getTrialInfo } from './trialHelpers'
 
 export default function AdminTrialPopup() {
   const navigate = useNavigate()
@@ -15,10 +14,7 @@ export default function AdminTrialPopup() {
   const currentOrganization = useAuthStore((state) => state.currentOrganization)
   const [isOpen, setIsOpen] = useState(false)
 
-  const trialDaysLeft = currentOrganization?.trial_days_left ?? currentOrganization?.trialDaysLeft
-  const trialTotalDays = currentOrganization?.trial_total_days ?? currentOrganization?.trialTotalDays ?? defaultTrialTotalDays
-  const trialProgress =
-    typeof trialDaysLeft === 'number' ? ((trialTotalDays - trialDaysLeft) / trialTotalDays) * 100 : 0
+  const { daysLeft: trialDaysLeft, totalDays: trialTotalDays, percent: trialProgress } = getTrialInfo(currentOrganization)
   // trial_days_left can stay populated on the org record even after it's upgraded to a paid
   // plan - only trust it while status is actually still "trial", not just because it's a number.
   const isOnTrial = (currentOrganization?.status || '').toLowerCase() === 'trial'
@@ -69,7 +65,7 @@ export default function AdminTrialPopup() {
               You are using a free trial
             </h3>
             <p className="mt-1 text-sm text-neutral-600">
-              {trialDaysLeft} days Free Trial left.
+              {formatTrialDaysLeft(trialDaysLeft)} Free Trial left.
             </p>
           </div>
         </div>
@@ -77,15 +73,25 @@ export default function AdminTrialPopup() {
         <div className="rounded-2xl border border-neutral-100 bg-neutral-50 p-4">
           <div className="flex items-center justify-between text-sm font-medium text-neutral-600">
             <span>Trial progress</span>
-            <span className="text-neutral-900">{trialDaysLeft} days left</span>
+            <span className="text-neutral-900">
+              {trialTotalDays ? `${trialDaysLeft} of ${trialTotalDays} days left` : `${formatTrialDaysLeft(trialDaysLeft)} left`}
+            </span>
           </div>
-          <div className="mt-3 h-4 overflow-hidden rounded-full bg-surface shadow-inner">
+          {trialProgress !== null && (
             <div
-              className="h-full rounded-full bg-linear-to-r from-orange-500 to-amber-400 shadow-[0_8px_18px_-10px_rgb(249_115_22/0.9)]"
-              style={{ width: `${trialProgress}%` }}
-              aria-hidden="true"
-            />
-          </div>
+              className="mt-3 h-4 overflow-hidden rounded-full bg-surface shadow-inner"
+              role="progressbar"
+              aria-label="Trial progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={trialProgress}
+            >
+              <div
+                className="h-full rounded-full bg-linear-to-r from-orange-500 to-amber-400 shadow-[0_8px_18px_-10px_rgb(249_115_22/0.9)]"
+                style={{ width: `${trialProgress}%` }}
+              />
+            </div>
+          )}
         </div>
       </div>
     </Modal>

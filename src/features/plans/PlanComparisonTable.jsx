@@ -6,9 +6,11 @@ import { ENTITLEMENT_KEYS, formatLimitValue } from '../../entitlements/entitleme
 // Every row reads straight from each plan's own real `entitlements`/`max_*` fields (the same
 // source the backend uses to compute GET /organizations/me/entitlements) - never a hardcoded
 // per-plan-name guess, so this can never drift from what a plan is actually configured to allow.
+// (WhatsApp Delivery Notifications is intentionally not listed - not implemented in the backend.)
 const ROWS = [
   { label: 'Users', type: 'limit', key: 'max_users' },
   { label: 'Warehouses', type: 'limit', key: 'max_warehouses' },
+  { label: 'Orders / month', type: 'limit', key: 'max_orders' },
   { label: 'Customers', type: 'feature', key: ENTITLEMENT_KEYS.CRM_CUSTOMERS },
   { label: 'Leads', type: 'feature', key: ENTITLEMENT_KEYS.CRM_LEADS },
   { label: 'Quotations', type: 'feature', key: ENTITLEMENT_KEYS.CRM_QUOTATIONS },
@@ -24,7 +26,6 @@ const ROWS = [
   { label: 'Cash Flow', type: 'feature', key: ENTITLEMENT_KEYS.REPORT_CASH_FLOW },
   { label: 'GST Filing', type: 'feature', key: ENTITLEMENT_KEYS.REPORT_GST_FILING },
   { label: 'Balance Sheet', type: 'feature', key: ENTITLEMENT_KEYS.REPORT_BALANCE_SHEET },
-  { label: 'WhatsApp Delivery Notifications', type: 'feature', key: ENTITLEMENT_KEYS.NOTIFICATIONS_WHATSAPP_DELIVERY },
   // Icon + its own top border, same treatment the plan cards give their Storage block - visually
   // sets this row apart as a limit, not another feature checkmark.
   { label: 'Storage', type: 'limit', key: 'max_storage_gb', unit: 'GB', icon: Database, separator: true },

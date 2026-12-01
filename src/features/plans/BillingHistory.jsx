@@ -14,7 +14,8 @@ import { getCurrentOrganizationState } from '../../api/organizations'
 import { formatCurrency } from '../../utils/format'
 import { isWithinDateRange, resolveDateRange } from '../../utils/dateRange'
 
-const PAYMENT_STATUS_VARIANT = { paid: 'success', failed: 'danger', created: 'warning' }
+// 'created' = a checkout was opened but never paid: neutral grey (not amber) so it can't be mistaken for money received.
+const PAYMENT_STATUS_VARIANT = { paid: 'success', failed: 'danger', created: 'neutral' }
 
 function formatDateLabel(value) {
   if (!value) return '-'
@@ -24,9 +25,17 @@ function formatDateLabel(value) {
     : date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+function formatDateTimeLabel(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
 function formatStatus(value) {
   if (!value) return '-'
-  if (value === 'created') return 'Initiated'
+  if (value === 'created') return 'Initiated - not paid'
   return value.replace(/_/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase())
 }
 
@@ -196,8 +205,8 @@ export default function BillingHistory() {
               </thead>
               <tbody className="divide-y divide-neutral-50">
                 {filteredPayments.map((payment) => (
-                  <tr key={payment.id}>
-                    <td className="px-3.5 py-2.5 text-neutral-600">{formatDateLabel(payment.paidAt || payment.createdAt)}</td>
+                  <tr key={payment.id} className={payment.status === 'created' ? 'opacity-70' : undefined}>
+                    <td className="px-3.5 py-2.5 text-neutral-600" title={formatDateTimeLabel(payment.paidAt || payment.createdAt) || undefined}>{formatDateLabel(payment.paidAt || payment.createdAt)}</td>
                     <td className="px-3.5 py-2.5 text-neutral-800">{payment.planName || '-'}</td>
                     <td className="px-3.5 py-2.5 text-neutral-500">{formatCycle(payment.billingCycle)}</td>
                     <td className="px-3.5 py-2.5 text-right font-medium text-neutral-900">{formatCurrency((payment.amountPaise || 0) / 100)}</td>

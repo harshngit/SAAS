@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { showGlobalToast } from '../components/ui/toastContext'
 import { useAuthStore } from '../store/authStore'
+import { notifyPlanError } from './planErrorEvents'
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://api.asynk.in').replace(/\/+$/, '')
 
@@ -149,6 +150,7 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
+    notifyPlanError(error)
     const originalRequest = error.config
     const isUnauthorized = error.response?.status === 401
     const requestUrl = originalRequest?.url || ''

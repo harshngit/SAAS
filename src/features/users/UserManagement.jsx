@@ -35,6 +35,7 @@ import { ROLES, roleLabels } from '../../auth/roles'
 import { RequirePermission } from '../../auth/RequirePermission'
 import { useAuthStore } from '../../store/authStore'
 import { useEntitlements } from '../../entitlements/EntitlementsContext'
+import PlanRestricted from '../../entitlements/PlanRestricted'
 import { LIMIT_KEYS } from '../../entitlements/entitlementKeys'
 import { getFileUrl, uploadFiles as uploadGenericFiles } from '../../api/files'
 import { createUser, listRoles, listUsers, permanentlyDeleteUser, updateUserStatus } from '../../api/users'
@@ -466,6 +467,9 @@ export default function UserManagement() {
   const isSuperAdmin = currentUser?.role === ROLES.SUPER_ADMIN
   const { getLimit } = useEntitlements()
   const [users, setUsers] = useState([])
+  // Plan seats = ACTIVE users only (the backend's rule), counted over the whole roster - never the
+  // role/search-filtered list on screen, and never inactive users. null until first known.
+  const [activeSeatCount, setActiveSeatCount] = useState(null)
   const [roles, setRoles] = useState([])
   const [activeRoleFilter, setActiveRoleFilter] = useState('all')
   const [datePreset, setDatePreset] = useState('all')
@@ -482,6 +486,8 @@ export default function UserManagement() {
   }
   const [isLoadingUsers, setIsLoadingUsers] = useState(false)
   const [listError, setListError] = useState('')
+  // Backend said the plan has no Employee Management (403 PLAN_FEATURE_NOT_AVAILABLE) - a stale page or a direct call.
+  const [isStaffBlockedByPlan, setIsStaffBlockedByPlan] = useState(false)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [formError, setFormError] = useState('')
   const [phoneError, setPhoneError] = useState('')
@@ -557,11 +563,27 @@ export default function UserManagement() {
     setIsLoadingUsers(false)
 
     if (!usersResult.success) {
+      setIsStaffBlockedByPlan(usersResult.planCode === 'PLAN_FEATURE_NOT_AVAILABLE')
       setListError(usersResult.error)
       return usersResult
     }
 
-    setUsers((usersResult.users || []).map(normalizeApiUser))
+    const loadedUsers = (usersResult.users || []).map(normalizeApiUser)
+    setIsStaffBlockedByPlan(false)
+    setUsers(loadedUsers)
+
+    // The visible list is only the whole roster when no role/search filter is applied; otherwise
+    // read the unfiltered roster separately. Fails soft (keeps the last known count) - the backend
+    // still enforces the limit on create/reactivate either way.
+    if (!selectedRole && !searchTerm.trim()) {
+      setActiveSeatCount(loadedUsers.filter((user) => user.isActive).length)
+    } else {
+      listUsers().then((rosterResult) => {
+        if (isMountedRef.current && rosterResult.success) {
+          setActiveSeatCount((rosterResult.users || []).map(normalizeApiUser).filter((user) => user.isActive).length)
+        }
+      })
+    }
     return usersResult
   }, [activeRoleFilter, roles, searchTerm, staffSortParams])
 
@@ -1257,6 +1279,10 @@ export default function UserManagement() {
     )
   }
 
+  if (isStaffBlockedByPlan) {
+    return <PlanRestricted description="Employee Management is not included in your current plan." />
+  }
+
   return (
     <div className="listing-page space-y-4">
       <Modal
@@ -1380,15 +1406,15 @@ export default function UserManagement() {
               <RequirePermission module="users" action="create">
                 {(() => {
                   const maxUsers = getLimit(LIMIT_KEYS.MAX_USERS)
-                  const atUserLimit = maxUsers !== null && users.length >= maxUsers
+                  const atUserLimit = maxUsers !== null && activeSeatCount !== null && activeSeatCount >= maxUsers
                   return (
                     <div className="flex items-center gap-2">
                       {atUserLimit && (
                         <span className="text-xs text-neutral-500">
-                          {maxUsers} user limit reached - <Link to="/admin/plans" className="font-medium text-primary-600 hover:underline">View Plans</Link>
+                          {maxUsers} active user limit reached - <Link to="/admin/plans" className="font-medium text-primary-600 hover:underline">View Plans</Link>
                         </span>
                       )}
-                      <Button onClick={handleOpenModal} size="sm" className="h-9 rounded-2xl px-3.5" disabled={atUserLimit} title={atUserLimit ? `Your current plan allows ${maxUsers} user(s).` : undefined}>
+                      <Button onClick={handleOpenModal} size="sm" className="h-9 rounded-2xl px-3.5" disabled={atUserLimit} title={atUserLimit ? `Your current plan allows ${maxUsers} active user(s).` : undefined}>
                         <Plus className="size-4" />
                         Add Staff
                       </Button>

@@ -89,6 +89,32 @@ export async function deleteOrganization(orgId) {
   }
 }
 
+// GET /superadmin/organization-upgrade-requests - tenant (manual) upgrade requests, newest first.
+// status: pending | approved | rejected | all. Paginated { items, total, page, page_size, total_pages }.
+export async function listManualUpgradeRequests({ status = 'pending', search = '', page = 1, pageSize = 10 } = {}) {
+  try {
+    const params = Object.fromEntries(
+      Object.entries({ status, search: search?.trim(), page, page_size: pageSize }).filter(([, value]) => value != null && value !== ''),
+    )
+    const { data } = await apiClient.get('/superadmin/organization-upgrade-requests', { params })
+    const requests = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : []
+    return {
+      success: true,
+      requests,
+      total: data?.total ?? requests.length,
+      totalPages: data?.total_pages ?? 1,
+    }
+  } catch (error) {
+    const errorData = error.response?.data
+    const message = formatApiError(
+      errorData?.detail || errorData?.message || errorData?.error || errorData,
+      'Unable to load upgrade requests. Please try again.',
+    )
+
+    return { success: false, error: message }
+  }
+}
+
 export async function approveOrganizationUpgrade(orgId) {
   try {
     const { data } = await apiClient.patch(`/superadmin/organizations/${orgId}/approve-upgrade`)
@@ -100,7 +126,8 @@ export async function approveOrganizationUpgrade(orgId) {
       'Unable to approve upgrade. Please try again.',
     )
 
-    return { success: false, error: message }
+    // status/code let the caller tell "someone already decided this" (409 NO_PENDING_UPGRADE) from a real failure.
+    return { success: false, error: message, status: error.response?.status, code: errorData?.detail?.code }
   }
 }
 
@@ -115,7 +142,8 @@ export async function rejectOrganizationUpgrade(orgId, reason) {
       'Unable to reject upgrade. Please try again.',
     )
 
-    return { success: false, error: message }
+    // status/code let the caller tell "someone already decided this" (409 NO_PENDING_UPGRADE) from a real failure.
+    return { success: false, error: message, status: error.response?.status, code: errorData?.detail?.code }
   }
 }
 

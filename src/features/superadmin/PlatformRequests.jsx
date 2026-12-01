@@ -18,7 +18,7 @@ import SuperAdminPageHeader from './SuperAdminPageHeader'
 import { usePlatformAccess, dateLabel, label, featureKey, featureName } from './platformHelpers'
 import { RequestStatus, PlatformError } from './platformPresentation'
 
-export default function PlatformRequests({ kind = 'upgrade', organizationId, onChanged }) {
+export default function PlatformRequests({ kind = 'upgrade', organizationId, onChanged, embedded = false }) {
   const { isSuperAdmin, basePath } = usePlatformAccess()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -126,7 +126,7 @@ export default function PlatformRequests({ kind = 'upgrade', organizationId, onC
   const title = kind === 'upgrade' ? 'Upgrade Requests' : 'Feature Requests'
   const queueTitle = kind === 'upgrade' ? 'Upgrade Request Queue' : 'Feature Request Queue'
   return <div className="space-y-4">
-    {!organizationId && <SuperAdminPageHeader title={title} subtitle={isSuperAdmin ? 'Review organization requests.' : 'Track requests you raised for organizations.'} />}
+    {!organizationId && !embedded && <SuperAdminPageHeader title={title} subtitle={isSuperAdmin ? 'Review organization requests.' : 'Track requests you raised for organizations.'} />}
     {!organizationId && <Card><div className="grid grid-cols-2 divide-x divide-surface-border lg:grid-cols-4">{['total', 'pending', 'approved', 'rejected'].map(key => <div key={key} className="p-4"><p className="text-xs text-fg-muted">{label(key)}</p><p className="mt-3 text-2xl font-semibold"><SkeletonValue loading={loading} className="h-7 w-12 rounded-lg">{requestSummary[key]}</SkeletonValue></p></div>)}</div></Card>}
     <Card>
       <PlatformError error={error} retry={refresh} />

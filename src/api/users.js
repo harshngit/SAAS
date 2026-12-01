@@ -411,7 +411,8 @@ export async function listUsers(params = {}) {
       'Unable to load staff. Please try again.',
     )
 
-    return { success: false, error: message }
+    // planCode lets the staff page show "Feature Not Available" (PLAN_FEATURE_NOT_AVAILABLE) instead of a raw error.
+    return { success: false, error: message, planCode: planErrorCode(error) }
   }
 }
 
