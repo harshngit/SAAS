@@ -12,6 +12,7 @@ import {
   updateWarehouse,
 } from '../../api/warehouses'
 import { listProducts } from '../../api/products'
+import { validateAdjustmentQuantity } from '../../utils/stockQuantity'
 import { useEntitlements } from '../../entitlements/EntitlementsContext'
 import { LIMIT_KEYS } from '../../entitlements/entitlementKeys'
 import { useToast } from '../../components/ui/toastContext'
@@ -73,19 +74,25 @@ function StockAdjustForm({ warehouse, saving, formError, onClose, onSave }) {
 
   const productOptions = useMemo(() => products.map((product) => ({ value: product.id, label: product.name })), [products])
 
+  const [touched, setTouched] = useState(false)
+  const quantityError = touched ? validateAdjustmentQuantity(quantity) : ''
+  const productError = touched && !productId ? 'Select a product.' : ''
+
   const handleSubmit = (event) => {
     event.preventDefault()
-    if (!productId || !quantity) return
-    onSave({ productId, quantity, movementType, note: note || undefined })
+    setTouched(true)
+    // Invalid input is never sent: no blank-to-0, no rounding of decimals.
+    if (!productId || validateAdjustmentQuantity(quantity)) return
+    onSave({ productId, quantity: String(Number(String(quantity).trim())), movementType, note: note || undefined })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      {formError && <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{formError}</div>}
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      {formError && <div role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{formError}</div>}
       <p className="text-sm text-neutral-500">Adjusting stock at <span className="font-medium text-neutral-800">{warehouse?.name}</span></p>
-      <Select label="Product" required options={productOptions} value={productId} onChange={(event) => setProductId(event.target.value)} placeholder={isLoadingProducts ? 'Loading products...' : 'Select product'} disabled={isLoadingProducts} />
+      <Select label="Product" required options={productOptions} value={productId} onChange={(event) => setProductId(event.target.value)} placeholder={isLoadingProducts ? 'Loading products...' : 'Select product'} disabled={isLoadingProducts} error={productError} />
       <Select label="Movement Type" options={movementTypeOptions} value={movementType} onChange={(event) => setMovementType(event.target.value)} />
-      <Input label="Quantity" type="number" required step="1" placeholder="Positive to add, negative to remove" value={quantity} onChange={(event) => setQuantity(event.target.value)} onBlur={(event) => { const rounded = Math.round(Number(event.target.value)); setQuantity(Number.isFinite(rounded) ? String(rounded) : '') }} />
+      <Input label="Quantity" type="text" required autoComplete="off" placeholder="Positive to add, negative to remove" value={quantity} onChange={(event) => setQuantity(event.target.value)} onBlur={() => setTouched(true)} error={quantityError} />
       <Input label="Note" placeholder="Reason for this adjustment" value={note} onChange={(event) => setNote(event.target.value)} />
       <div className="flex flex-col-reverse gap-3 border-t border-neutral-100 pt-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Cancel</Button>
@@ -388,7 +395,20 @@ export default function WarehouseList() {
                           </p>
                           <p className="truncate text-xs text-neutral-500">{warehouse.code} · {warehouse.city || '—'}</p>
                         </div>
-                        <Badge variant={status.variant} dot>{status.label}</Badge>
+                        <div className="flex shrink-0 items-center gap-1" onClick={(event) => event.stopPropagation()}>
+                          <Badge variant={status.variant} dot>{status.label}</Badge>
+                          {/* Same actions as the desktop table, so Adjust Stock / Edit are reachable on a phone. */}
+                          <ActionMenu
+                            items={[
+                              { label: 'View', icon: Eye, onClick: () => navigate(`/admin/warehouses/${warehouse.id}`) },
+                              { label: 'Edit', icon: Edit, onClick: () => openForm(warehouse) },
+                              ...(isDemoWarehouse(warehouse.id)
+                                ? []
+                                : [{ label: 'Adjust Stock', icon: Boxes, onClick: () => { setAdjustError(''); setAdjustSuccess(''); setAdjustTarget(warehouse) } }]),
+                              { label: 'Delete', icon: Trash2, danger: true, onClick: () => setDeleteTarget(warehouse) },
+                            ]}
+                          />
+                        </div>
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
                         <div><p className="text-xs text-neutral-400">Stock Units</p><p className="font-medium text-neutral-800">{safeNumber(warehouse.stockUnits)}</p></div>
@@ -411,7 +431,7 @@ export default function WarehouseList() {
                     <SortableHeaderCell label="Stock Units" sortKey="stock" sortBy={activeHeaderSortKey} sortOrder={activeHeaderSortOrder} onSort={handleHeaderSort} className="whitespace-nowrap px-6 py-6" />
                     <th className="whitespace-nowrap px-6 py-6">Low Stock</th>
                     <th className="whitespace-nowrap px-6 py-6">Status</th>
-                    <th className="whitespace-nowrap px-6 py-6 text-right">Actions</th>
+                    <th className="sticky right-0 z-10 whitespace-nowrap bg-inherit px-6 py-6 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-50">
@@ -432,7 +452,7 @@ export default function WarehouseList() {
                         <td className="whitespace-nowrap px-6 py-5 font-medium text-neutral-900">{safeNumber(warehouse.stockUnits)}</td>
                         <td className="whitespace-nowrap px-6 py-5 text-neutral-700">{safeNumber(warehouse.lowStockCount)}</td>
                         <td className="whitespace-nowrap px-6 py-5"><Badge variant={status.variant} dot>{status.label}</Badge></td>
-                        <td className="px-6 py-5 text-right" onClick={(event) => event.stopPropagation()}>
+                        <td className="sticky right-0 z-10 bg-surface px-6 py-5 text-right shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]" onClick={(event) => event.stopPropagation()}>
                           <ActionMenu
                             items={[
                               { label: 'View', icon: Eye, onClick: () => navigate(`/admin/warehouses/${warehouse.id}`) },

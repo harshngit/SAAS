@@ -1,4 +1,5 @@
 import { useAuthStore } from '../store/authStore'
+import { toDateOnly } from '../utils/dateOnly'
 import { getPagedData } from './paging'
 import { apiClient } from './client'
 import { getFileUrl } from './files'
@@ -40,18 +41,12 @@ function authHeader() {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
 }
 
-function toIsoDateTime(value) {
-  if (!value) return undefined
-
-  const date = new Date(`${value}T00:00:00`)
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
-}
-
-function toDateOnly(value) {
-  if (!value) return undefined
-
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10)
+// Customer Since / Date of Birth / Anniversary are calendar dates, not moments in time. They are sent and read as
+// "YYYY-MM-DD" with no timezone maths, so the day the person picked is the day that is stored and shown, on every
+// save. (The old local-midnight -> UTC conversion moved the date one day back each time it was saved.)
+// Records already saved by that version (e.g. "...T18:30:00Z") are read back as the day that was picked.
+function toDateOnlyPayload(value) {
+  return toDateOnly(value) || undefined
 }
 
 export function parseMapsCoordinates(value) {
@@ -170,7 +165,7 @@ function buildCustomerRequestBody(payload) {
       display_name: (payload.displayName || '').trim(),
       industry: payload.industry || '',
       customer_category: payload.customerCategory || '',
-      customer_since: toIsoDateTime(payload.customerSince || payload.customer_since),
+      customer_since: toDateOnlyPayload(payload.customerSince || payload.customer_since),
       status: payload.status || 'active',
       ...(profileImageId !== undefined ? { profile_image_id: profileImageId } : {}),
     },
@@ -229,8 +224,8 @@ function buildCustomerRequestBody(payload) {
       youtube_url: payload.youtube || '',
     },
     additional_information: {
-      date_of_birth: toIsoDateTime(payload.dateOfBirth),
-      anniversary_date: toIsoDateTime(payload.anniversaryDate),
+      date_of_birth: toDateOnlyPayload(payload.dateOfBirth),
+      anniversary_date: toDateOnlyPayload(payload.anniversaryDate),
       referral_customer_id: payload.referralCustomer || '',
       loyalty_number: payload.loyaltyNumber || '',
       notes: payload.notes?.trim() || '',
@@ -277,7 +272,7 @@ function normalizeSectionedCustomer(data) {
     industry: basic.industry || '',
     customerCategory: basic.customer_category || '',
     category: basic.customer_category || '',
-    customerSince: basic.customer_since,
+    customerSince: toDateOnly(basic.customer_since),
     status: basic.status || (data.is_active === false ? 'inactive' : 'active'),
     profileImageId: basic.profile_image_id || '',
     profileImage: getFileUrl(basic.profile_image_id),

@@ -43,6 +43,7 @@ import { getFileUrl, uploadFiles as uploadGenericFiles } from '../../api/files'
 import { createUser, listRoles, listUsers, permanentlyDeleteUser, updateUserStatus } from '../../api/users'
 import { getSystemRoleFromRoleName, normalizeApiUser, staffRoleOptions } from './userRoleUtils'
 import ResetPasswordModal from './ResetPasswordModal'
+import DeleteStaffModal from './DeleteStaffModal'
 
 const staffRoleSelectOptions = staffRoleOptions.map((role) => ({
   value: role,
@@ -501,6 +502,7 @@ export default function UserManagement() {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
   const [resetPasswordUser, setResetPasswordUser] = useState(null)
   const [permanentDeleteTarget, setPermanentDeleteTarget] = useState(null)
+  const [deleteStaffTarget, setDeleteStaffTarget] = useState(null)
   const [permanentDeleteError, setPermanentDeleteError] = useState('')
   const [isDeletingUser, setIsDeletingUser] = useState(false)
   const [formData, setFormData] = useState(initialStaffFormData)
@@ -1342,6 +1344,15 @@ export default function UserManagement() {
           )}
         </div>
       </Modal>
+      <DeleteStaffModal
+        user={deleteStaffTarget}
+        onClose={() => setDeleteStaffTarget(null)}
+        onDeleted={async () => {
+          setDeleteStaffTarget(null)
+          await refreshUsers({ showLoading: false })
+        }}
+      />
+
       <ResetPasswordModal
         user={resetPasswordUser}
         onClose={() => setResetPasswordUser(null)}
@@ -1480,7 +1491,7 @@ export default function UserManagement() {
                     <th className="whitespace-nowrap px-6 py-6">Role</th>
                     <SortableHeaderCell label="Status" sortKey="is_active" sortBy={staffSortBy} sortOrder={staffSortOrder} onSort={handleStaffSort} className="whitespace-nowrap px-6 py-6" />
                     <SortableHeaderCell label="Joined" sortKey="created_at" sortBy={staffSortBy} sortOrder={staffSortOrder} onSort={handleStaffSort} className="whitespace-nowrap px-6 py-6" />
-                    <th className="whitespace-nowrap px-6 py-6 text-right">Action</th>
+                    <th className="sticky right-0 z-10 whitespace-nowrap bg-inherit px-6 py-6 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
@@ -1514,11 +1525,12 @@ export default function UserManagement() {
                         </Badge>
                       </td>
                       <td className="px-6 py-5 text-neutral-500">{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '-'}</td>
-                      <td className="px-6 py-5 text-right" onClick={(event) => event.stopPropagation()}>
+                      <td className="sticky right-0 z-10 bg-surface px-6 py-5 text-right shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]" onClick={(event) => event.stopPropagation()}>
                         <ActionMenu items={[
                           { label: 'Edit', icon: Edit, onClick: () => navigate(`/admin/users/edit/${user.id}`) },
                           { label: 'Change Status', icon: RefreshCw, onClick: () => handleOpenStatusModal(user) },
                           ...(isAdmin ? [{ label: 'Reset Password', icon: KeyRound, onClick: () => setResetPasswordUser(user) }] : []),
+                          ...(isAdmin && user.id !== currentUser?.id ? [{ label: 'Delete Staff', icon: Trash2, danger: true, onClick: () => setDeleteStaffTarget(user) }] : []),
                           ...(isSuperAdmin && user.id !== currentUser?.id ? [{
                             label: 'Delete Permanently', icon: Trash2, danger: true,
                             onClick: () => { setPermanentDeleteError(''); setPermanentDeleteTarget(user) },

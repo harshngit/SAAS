@@ -43,6 +43,7 @@ import {
   validateTransfer,
   warehouseStatusMeta,
 } from './warehouseHelpers'
+import { validateTransferQuantity } from '../../utils/stockQuantity'
 import {
   cancelDemoTransfer,
   createDemoTransfer,
@@ -677,6 +678,7 @@ function CreateTransferDrawer({ isOpen, isDemo, fromWarehouse, stock, destinatio
   const [quantities, setQuantities] = useState({})
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+  const [showQuantityErrors, setShowQuantityErrors] = useState(false)
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -693,6 +695,7 @@ function CreateTransferDrawer({ isOpen, isDemo, fromWarehouse, stock, destinatio
       setNotes('')
       setQuantities({})
       setError('')
+      setShowQuantityErrors(false)
     }
   }, [isOpen])
 
@@ -716,8 +719,13 @@ function CreateTransferDrawer({ isOpen, isDemo, fromWarehouse, stock, destinatio
 
   const toWarehouse = (destinations || []).find((w) => w.id === toWarehouseId) || null
 
+  // Per-row message for what was typed: whole numbers only, nothing is rounded, nothing invalid is sent.
+  const quantityErrors = Object.fromEntries(transferItems.map((item) => [item.productId, validateTransferQuantity(quantities[item.productId], item.available)]))
+
   const handleCreate = async () => {
     setError('')
+    setShowQuantityErrors(true)
+    if (Object.values(quantityErrors).some(Boolean)) return
     const validationError = validateTransfer({ fromWarehouse, toWarehouse, items: transferItems })
     if (validationError) {
       setError(validationError)
@@ -805,8 +813,13 @@ function CreateTransferDrawer({ isOpen, isDemo, fromWarehouse, stock, destinatio
                             step="1"
                             value={quantities[item.productId] ?? ''}
                             onChange={(event) => setQuantities((current) => ({ ...current, [item.productId]: event.target.value }))}
-                            className="w-24 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1.5 text-right text-sm"
+                            onBlur={() => setShowQuantityErrors(true)}
+                            aria-invalid={showQuantityErrors && Boolean(quantityErrors[item.productId])}
+                            className={`w-24 rounded-lg border bg-surface px-2.5 py-1.5 text-right text-sm ${showQuantityErrors && quantityErrors[item.productId] ? 'border-red-400' : 'border-neutral-200'}`}
                           />
+                          {showQuantityErrors && quantityErrors[item.productId] && (
+                            <p role="alert" className="mt-1 max-w-48 text-right text-xs text-red-600">{quantityErrors[item.productId]}</p>
+                          )}
                         </td>
                       </tr>
                     ))}

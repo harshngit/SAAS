@@ -139,10 +139,12 @@ export default function CategoryFormPage() {
   const validate = () => {
     const nextErrors = {}
     const name = formData.name.trim()
-    const duplicate = categories.some((category) => category.name.trim().toLowerCase() === name.toLowerCase())
+    const duplicate = Boolean(name) && categories.some((category) => category.name.trim().toLowerCase() === name.toLowerCase())
 
     if (!name || name === '.') {
       nextErrors.name = 'Enter a valid category name.'
+    } else if (name.length > 150) {
+      nextErrors.name = 'Category name must be 150 characters or fewer.'
     }
 
     if (duplicate) {
@@ -279,7 +281,7 @@ export default function CategoryFormPage() {
           </div>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-8">
             <div className="space-y-5">
-              <Input label="Category Name" disabled={fieldsDisabled} placeholder="e.g. Footwear"
+              <Input label="Category Name" maxLength={150} disabled={fieldsDisabled} placeholder="e.g. Footwear"
                 value={formData.name} onChange={(event) => updateField('name', event.target.value)} error={errors.name} required />
               <Input as="textarea" label="Description" disabled={fieldsDisabled} placeholder="Describe the products in this category..."
                 maxLength={500} value={formData.description} onChange={(event) => updateField('description', event.target.value)} inputClassName="min-h-24" />

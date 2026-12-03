@@ -96,7 +96,10 @@ export default function ProductList() {
   const [barcodeInput, setBarcodeInput] = useState('')
   const [isScanningBarcode, setIsScanningBarcode] = useState(false)
   const [barcodeError, setBarcodeError] = useState('')
-  const { sortBy, sortOrder, toggleSort, sortParams } = useSortState()
+  const { sortBy, sortOrder, toggleSort } = useSortState()
+  // The summary cards need the whole, unfiltered catalogue. It is loaded once (reusing the list request when no
+  // filter is active) instead of on every list request.
+  const summaryLoaded = useRef(false)
 
   const handleSort = (field) => {
     toggleSort(field)
@@ -134,18 +137,29 @@ export default function ProductList() {
     )
   }, [])
 
-  const loadProducts = useCallback(async () => {
+  const loadProducts = useCallback(async ({ refreshSummary = false } = {}) => {
     setIsLoading(true)
     setListError('')
 
-    const [result, summaryResult] = await Promise.all([listProducts({
+    // The whole matching set is fetched once and paged / sorted in the browser, so sorting never re-fetches.
+    const filtersAreDefault = !searchTerm.trim() && categoryFilter === 'all' && statusFilter === 'all'
+    const result = await listProducts({
       search: searchTerm.trim() || undefined,
       category_id: categoryFilter === 'all' ? undefined : categoryFilter,
       is_active: statusFilter === 'all' ? undefined : statusFilter === 'active',
-      ...sortParams,
-    }), loadSummaryRows(listProducts, 'products')])
+    })
 
-    if (summaryResult.success) setSummaryProducts(summaryResult.products.map(normalizeApiProduct))
+    if (result.success && filtersAreDefault) {
+      // Same data as the unfiltered summary: no second request.
+      setSummaryProducts(result.products.map(normalizeApiProduct))
+      summaryLoaded.current = true
+    } else if (refreshSummary || !summaryLoaded.current) {
+      const summaryResult = await loadSummaryRows(listProducts, 'products')
+      if (summaryResult.success) {
+        setSummaryProducts(summaryResult.products.map(normalizeApiProduct))
+        summaryLoaded.current = true
+      }
+    }
 
     if (!result.success) {
       setProducts([])
@@ -156,7 +170,7 @@ export default function ProductList() {
 
     setProducts(result.products.map((product) => normalizeApiProduct(product)))
     setIsLoading(false)
-  }, [categoryFilter, searchTerm, statusFilter, sortParams])
+  }, [categoryFilter, searchTerm, statusFilter])
 
   useEffect(() => {
     loadProducts()
@@ -205,13 +219,35 @@ export default function ProductList() {
       return matchesSearch && matchesCategory && matchesStatus && matchesDate
     })
 
+    // A clicked column header wins; the Recent / Oldest filter only orders the list when no column is sorted.
+    if (sortBy) {
+      const direction = sortOrder === 'desc' ? -1 : 1
+      const text = (value) => String(value ?? '').trim().toLowerCase()
+      const priceOf = (product) => Number(product.price ?? product.variants?.[0]?.sellingPrice ?? 0) || 0
+      const keyOf = {
+        name: (product) => text(product.name),
+        brand: (product) => text(product.brand),
+        category: (product) => text(product.categoryLabel || product.category),
+        price: priceOf,
+        is_active: (product) => (product.status === 'active' ? 0 : 1),
+      }[sortBy]
+      if (keyOf) {
+        return filtered.sort((left, right) => {
+          const a = keyOf(left)
+          const b = keyOf(right)
+          const order = typeof a === 'number' ? a - b : a.localeCompare(b, undefined, { numeric: true })
+          return order * direction
+        })
+      }
+    }
+
     return filtered.sort((left, right) => {
       const leftTime = new Date(left.createdAt || 0).getTime()
       const rightTime = new Date(right.createdAt || 0).getTime()
 
       return sortFilter === 'oldest' ? leftTime - rightTime : rightTime - leftTime
     })
-  }, [categoryFilter, products, searchTerm, sortFilter, statusFilter, dateFrom, dateTo])
+  }, [categoryFilter, products, searchTerm, sortBy, sortOrder, sortFilter, statusFilter, dateFrom, dateTo])
 
   const productSummary = useMemo(() => ({
     total: summaryProducts.length,
@@ -476,14 +512,14 @@ export default function ProductList() {
           {listError ? (
             <div className="py-8 text-center">
               <p className="text-sm text-red-600">{listError}</p>
-              <Button type="button" variant="outline" className="mt-4" onClick={loadProducts}>
+              <Button type="button" variant="outline" className="mt-4" onClick={() => loadProducts({ refreshSummary: true })}>
                 <RotateCw className="size-4" aria-hidden="true" />
                 Retry
               </Button>
             </div>
           ) : isLoading ? (
             <LoadingSpinner variant="table" minWidth="min-w-[64rem]" columns={["", "Product", "Brand", "Category", "Preferred Supplier", "Variants", "Price", "Status", "Actions"]} checkboxColumn={0} avatarColumn={1} label="Loading products..." />
-          ) : products.length === 0 ? (
+          ) : products.length === 0 && summaryProducts.length === 0 && !searchTerm.trim() && categoryFilter === 'all' && statusFilter === 'all' ? (
             <div className="py-8 text-center">
               <p className="text-sm font-medium text-neutral-900">No products yet</p>
               <p className="mt-1 text-sm text-neutral-500">
@@ -495,7 +531,10 @@ export default function ProductList() {
               </Button>
             </div>
           ) : filteredProducts.length === 0 ? (
-            <p className="py-8 text-center text-sm text-neutral-500">No products match these filters.</p>
+            <div className="py-8 text-center">
+              <p className="text-sm font-medium text-neutral-900">No products found</p>
+              <p className="mt-1 text-sm text-neutral-500">Try a different search or clear the filters.</p>
+            </div>
           ) : (
             <table className="listing-table w-full min-w-[64rem] text-left text-sm">
               <thead>
@@ -508,7 +547,7 @@ export default function ProductList() {
                   <th className="whitespace-nowrap px-6 py-6">Variants</th>
                   <SortableHeaderCell label="Price" sortKey="price" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="whitespace-nowrap px-6 py-6" />
                   <SortableHeaderCell label="Status" sortKey="is_active" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="whitespace-nowrap px-6 py-6" />
-                  <th className="whitespace-nowrap px-6 py-6 text-right">Actions</th>
+                  <th className="sticky right-0 z-10 whitespace-nowrap bg-inherit px-6 py-6 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -547,7 +586,7 @@ export default function ProductList() {
                         {product.status === 'active' ? 'Active' : 'Inactive'}
                       </Badge>
                     </td>
-                    <td className="px-6 py-5 text-right" onClick={(event) => event.stopPropagation()}>
+                    <td className="sticky right-0 z-10 bg-surface px-6 py-5 text-right shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]" onClick={(event) => event.stopPropagation()}>
                       <ActionMenu
                         items={[
                           { label: 'View details', icon: Eye, onClick: () => navigate(`/admin/products/${product.id}`) },

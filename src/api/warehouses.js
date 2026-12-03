@@ -405,7 +405,8 @@ export async function createTransfer(payload) {
         .map((item) => {
           const line = {
             product_id: item.productId || item.product_id,
-            quantity: Math.round(Number(item.quantity)) || 0,
+            // Whole numbers only; the screen has already rejected anything else, so nothing is rounded here.
+            quantity: Number(item.quantity) || 0,
           }
           const variantId = item.variantId || item.variant_id
           if (variantId) line.variant_id = variantId

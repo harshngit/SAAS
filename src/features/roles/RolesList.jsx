@@ -7,7 +7,9 @@ import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import Modal from '../../components/ui/Modal'
-import { deleteRole, getRolesCatalog, listRoles } from '../../api/roles'
+import { deleteRole, getRolesCatalog, isProtectedDefaultRole, listRoles } from '../../api/roles'
+import useSubmitLock from '../../hooks/useSubmitLock'
+import { useToast } from '../../components/ui/toastContext'
 import { RequirePermission } from '../../auth/RequirePermission'
 
 const WORKSPACE_LABELS = { sales: 'Sales', delivery: 'Delivery', accounts: 'Finance', admin: 'Admin' }
@@ -45,6 +47,8 @@ export default function RolesList() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const { showToast } = useToast()
+  const deleteLock = useSubmitLock(setIsDeleting)
 
   const loadRoles = useCallback(async () => {
     setIsLoading(true)
@@ -78,22 +82,23 @@ export default function RolesList() {
   }, [roles, searchTerm])
 
   const handleDelete = async () => {
-    if (!deleteTarget) return
-
-    setIsDeleting(true)
+    if (!deleteTarget || isProtectedDefaultRole(deleteTarget)) return
+    if (!deleteLock.begin()) return
     setDeleteError('')
 
-    const result = await deleteRole(deleteTarget.id)
+    const result = await deleteRole(deleteTarget.id, { assignedUsers: deleteTarget.assigned_users })
 
-    setIsDeleting(false)
+    deleteLock.end()
 
     if (!result.success) {
       setDeleteError(result.error)
+      if (result.status === 404) setRoles((current) => current.filter((role) => role.id !== deleteTarget.id))
       return
     }
 
     setRoles((current) => current.filter((role) => role.id !== deleteTarget.id))
     setDeleteTarget(null)
+    showToast({ title: 'Role deleted', message: 'Role deleted successfully.' })
   }
 
   return (
@@ -150,7 +155,7 @@ export default function RolesList() {
                   <th className="whitespace-nowrap px-4 py-3">Data Scope</th>
                   <th className="whitespace-nowrap px-4 py-3">Users</th>
                   <th className="whitespace-nowrap px-4 py-3">Status</th>
-                  <th className="whitespace-nowrap px-4 py-3 text-right">Action</th>
+                  <th className="sticky right-0 z-10 whitespace-nowrap bg-surface px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -185,16 +190,16 @@ export default function RolesList() {
                         {role.is_default ? 'Default' : 'Active'}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3.5 text-right" onClick={(event) => event.stopPropagation()}>
+                    <td className="sticky right-0 z-10 bg-surface px-4 py-3.5 text-right shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]" onClick={(event) => event.stopPropagation()}>
                       <ActionMenu
                         triggerClassName="bg-neutral-100 text-neutral-500 ring-1 ring-neutral-200 hover:bg-primary-50 hover:text-primary-700 hover:ring-primary-200"
                         items={[
                           { label: 'Edit', icon: Edit, onClick: () => navigate(`/admin/roles/edit/${role.id}`) },
-                          ...(role.is_default
+                          ...(isProtectedDefaultRole(role)
                             ? []
                             : [
                                 {
-                                  label: 'Delete',
+                                  label: 'Delete Role',
                                   icon: Trash2,
                                   danger: true,
                                   onClick: () => setDeleteTarget(role),
@@ -224,14 +229,14 @@ export default function RolesList() {
           setDeleteError('')
           setDeleteTarget(null)
         }}
-        title="Delete Role"
+        title="Delete Role?"
       >
         <div className="space-y-5">
           <p className="text-sm leading-6 text-neutral-600">
-            Delete {deleteTarget?.name || 'this role'}? This cannot be undone.
+            This will permanently delete the &quot;{deleteTarget?.name || 'this role'}&quot; role. This action cannot be undone.
           </p>
           {deleteError && (
-            <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
               {deleteError}
             </div>
           )}
@@ -247,8 +252,8 @@ export default function RolesList() {
             >
               Cancel
             </Button>
-            <Button type="button" variant="danger" loading={isDeleting} onClick={handleDelete}>
-              Delete
+            <Button type="button" variant="danger" loading={isDeleting} disabled={isDeleting} onClick={handleDelete}>
+              Delete Role
             </Button>
           </div>
         </div>

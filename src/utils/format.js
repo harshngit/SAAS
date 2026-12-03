@@ -1,3 +1,4 @@
+import { parseDateOnly } from './dateOnly'
 // Money is always shown with 2 decimals (473.03 must not read as 473).
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -60,7 +61,8 @@ const timeFormatter = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute
 // Friendly date - "05 Sep 2026". Never mutates the raw value; returns it unchanged if unparseable.
 export function formatDate(value) {
   if (!value) return '—'
-  const date = new Date(value)
+  // A plain calendar date (YYYY-MM-DD) is shown as that same day in every timezone.
+  const date = parseDateOnly(value) || new Date(value)
   if (Number.isNaN(date.getTime())) return value
   return dateFormatter.format(date)
 }

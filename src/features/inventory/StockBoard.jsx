@@ -290,7 +290,9 @@ export default function StockBoard({ readOnly = false }) {
 
   const stats = useMemo(
     () => ({
-      totalProducts: summaryRows.length,
+      // Only products the server says are tracked count here. The board rows do not carry the flag today, so
+      // until the API sends inventory_tracking / track_inventory every row is counted (backend gap, not hidden here).
+      totalProducts: summaryRows.filter((item) => item.inventory_tracking !== false && item.track_inventory !== false).length,
       totalStock: summaryRows.reduce((sum, item) => sum + (item.total_stock || 0), 0),
       outOfStock: summaryRows.filter((item) => (item.total_stock || 0) <= 0).length,
       inactive: summaryRows.filter((item) => !item.is_active).length,

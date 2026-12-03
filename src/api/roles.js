@@ -176,7 +176,34 @@ export async function updateRole(roleId, { name, workspace, description, dataSco
   }
 }
 
-export async function deleteRole(roleId) {
+export const DEFAULT_ROLE_NAMES = ['Sales Officer', 'Delivery Partner', 'Accountant']
+
+export function isProtectedDefaultRole(role) {
+  if (!role) return false
+  if (role.is_default) return true
+  const name = String(role.name || '').trim().toLowerCase()
+  return DEFAULT_ROLE_NAMES.some((defaultName) => defaultName.toLowerCase() === name)
+}
+
+// Friendly wording for DELETE /roles/{id} (204 on success). The backend message for a role that still has
+// staff includes the count; it is turned into one clean sentence. Nothing is reassigned automatically.
+export function describeDeleteRoleError(status, detail, assignedUsers) {
+  const text = typeof detail === 'string' ? detail : ''
+  if (/^your trial has expired/i.test(text.trim())) return text.trim()
+  if (/default role/i.test(text)) return 'Default roles cannot be deleted.'
+  if (status === 409 || status === 400 && /assigned|in use|staff|user/i.test(text)) {
+    // "Cannot delete 'Role 123': 2 user(s) are assigned..." - read the number that belongs to the users, not digits in the role name.
+    const count = Number((text.replace(/'[^']*'/g, '').match(/(\d+)\s*(?:user|staff|member)/i) || [])[1]) || Number(assignedUsers) || 0
+    return count
+      ? `Cannot delete this role because ${count} staff member(s) are currently assigned to it. Reassign them to another role first.`
+      : 'Cannot delete this role because staff members are currently assigned to it. Reassign them to another role first.'
+  }
+  if (status === 404) return 'Role not found or no longer available.'
+  if (status === 401 || status === 403) return 'You do not have permission to delete roles.'
+  return ''
+}
+
+export async function deleteRole(roleId, { assignedUsers } = {}) {
   try {
     await apiClient.delete(`/roles/${roleId}`, {
       headers: authHeader(),
@@ -184,12 +211,14 @@ export async function deleteRole(roleId) {
 
     return { success: true }
   } catch (error) {
+    const status = error.response?.status
     const errorData = error.response?.data
-    const message = formatApiError(
+    const friendly = describeDeleteRoleError(status, errorData?.detail, assignedUsers)
+    const message = friendly || formatApiError(
       errorData?.detail || errorData?.message || errorData?.error || errorData,
       'Unable to delete role. Please try again.',
     )
 
-    return { success: false, error: message }
+    return { success: false, error: message, status }
   }
 }

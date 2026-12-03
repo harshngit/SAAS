@@ -1,4 +1,5 @@
 import { useFormFieldSettings } from '../../fieldSettings/useFormFieldSettings'
+import { toDateOnly } from '../../utils/dateOnly'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BadgeInfo,
@@ -111,12 +112,7 @@ const baseFields = {
 }
 
 function toDateInputValue(value) {
-  if (!value) return ''
-
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10)
-
-  return date.toISOString().slice(0, 10)
+  return toDateOnly(value)
 }
 
 const optionValues = {

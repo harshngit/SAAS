@@ -101,7 +101,7 @@ function CategoryForm({ category, parentCategory, existingCategories, saving, fo
     // now share a name with a subcategory under a different parent, or with a top-level category.
     // Uses formData.parentId (the CURRENT selection), not the original category.parentId, so
     // reassigning the parent validates against the NEW parent's siblings.
-    const duplicate = existingCategories.some((item) => {
+    const duplicate = Boolean(name) && existingCategories.some((item) => {
       if (item.id === category?.id) return false
       if (item.name.trim().toLowerCase() !== name.toLowerCase()) return false
       return formData.parentId ? item.parentId === formData.parentId : !item.parentId
@@ -109,6 +109,8 @@ function CategoryForm({ category, parentCategory, existingCategories, saving, fo
 
     if (!name || name === '.') {
       nextErrors.name = 'Enter a valid category name.'
+    } else if (name.length > 150) {
+      nextErrors.name = 'Category name must be 150 characters or fewer.'
     }
 
     if (isSubcategory && !formData.parentId) {
@@ -158,6 +160,7 @@ function CategoryForm({ category, parentCategory, existingCategories, saving, fo
 
       <Input
         label="Category Name"
+        maxLength={150}
         placeholder="Enter category name"
         value={formData.name}
         onChange={(event) => setFormData((current) => ({ ...current, name: event.target.value }))}

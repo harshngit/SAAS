@@ -31,6 +31,9 @@ import { getFileUrl, uploadFile } from '../../api/files'
 import { useStagedUploads } from '../../hooks/useStagedUploads'
 import { listWarehouses } from '../../api/warehouses'
 
+const MAX_PRICE = 1000000000
+const MAX_STOCK_VALUE = 2147483647
+
 const MAX_TOTAL_IMAGES = 5
 
 const emptyVariantInventory = {
@@ -827,9 +830,21 @@ export default function ProductForm({
         if (raw === '' || raw == null) continue
         if (!Number.isFinite(Number(raw))) nextErrors[fieldName] = `${label} must be a number.`
         else if (Number(raw) < 0) nextErrors[fieldName] = `${label} cannot be negative.`
+        else if (Number(raw) > MAX_PRICE) nextErrors[fieldName] = `${label} cannot be more than 1,000,000,000.`
+      }
+      for (const [fieldName, label] of [['purchasePrice', 'Purchase price'], ['sellingPrice', 'Selling price']]) {
+        if (!nextErrors[fieldName] && Number(formData[fieldName]) > MAX_PRICE) nextErrors[fieldName] = `${label} cannot be more than 1,000,000,000.`
       }
       const discountRaw = formData.discountPercent
       if (discountRaw !== '' && discountRaw != null && (!Number.isFinite(Number(discountRaw)) || Number(discountRaw) < 0 || Number(discountRaw) > 100)) nextErrors.discountPercent = 'Discount must be between 0 and 100.'
+    }
+    // GST / VAT is a percentage.
+    {
+      const gstRaw = String(formData.gstVatRate ?? '').trim()
+      if (gstRaw !== '') {
+        if (!Number.isFinite(Number(gstRaw))) nextErrors.gstVatRate = 'GST/VAT rate must be a number.'
+        else if (Number(gstRaw) < 0 || Number(gstRaw) > 100) nextErrors.gstVatRate = 'GST/VAT rate must be between 0 and 100.'
+      }
     }
     for (const [fieldName, label] of [['openingStock', 'Opening stock'], ['minimumOrderQuantity', 'Minimum order quantity'], ['downloadLimit', 'Download limit']]) {
       if (fieldName === 'openingStock' && (!formData.inventoryTracking || formData.serialNumberTracking)) continue
@@ -837,6 +852,7 @@ export default function ProductForm({
       if (raw === '') continue
       if (Number.isFinite(Number(raw)) && Number(raw) < 0) nextErrors[fieldName] = `${label} cannot be negative.`
       else if (!/^\d+$/.test(raw)) nextErrors[fieldName] = 'Please enter a whole number.'
+      else if (Number(raw) > MAX_STOCK_VALUE) nextErrors[fieldName] = `${label} cannot be more than 2,147,483,647.`
     }
     // Variant problems are reported per row as variantRow.<key>.<field> -> a readable message such as
     // "Variant 2 (Blue): enter a selling price." The Variant List shows these above the table, puts a
@@ -855,7 +871,7 @@ export default function ProductForm({
       if (variant.isNew && (variant.sellingPrice === '' || variant.sellingPrice == null)) flagVariant('sellingPrice', `${rowLabel}: enter a selling price.`)
       for (const field of ['purchasePrice', 'sellingPrice', 'mrp', 'wholesalePrice', 'dealerPrice', 'discountPercent']) {
         const value = variant[field]
-        if (value !== '' && value != null && (!Number.isFinite(Number(value)) || Number(value) < 0 || (field === 'discountPercent' && Number(value) > 100))) {
+        if (value !== '' && value != null && (!Number.isFinite(Number(value)) || Number(value) < 0 || (field === 'discountPercent' && Number(value) > 100) || (field !== 'discountPercent' && Number(value) > MAX_PRICE))) {
           flagVariant(field, `${rowLabel}: enter a valid ${pricingLabels[field]}${field === 'discountPercent' ? ' (0-100%)' : ' (0 or more)'}.`)
         }
       }
@@ -865,6 +881,8 @@ export default function ProductForm({
           nextErrors[`variantInventory.${variant.id || index}.${field}`] = `${variantLabel}: stock values cannot be negative.`
         } else if (value !== '' && value != null && !/^\d+$/.test(String(value).trim())) {
           nextErrors[`variantInventory.${variant.id || index}.${field}`] = `${variantLabel}: please enter a whole number.`
+        } else if (value !== '' && value != null && Number(value) > MAX_STOCK_VALUE) {
+          nextErrors[`variantInventory.${variant.id || index}.${field}`] = `${variantLabel}: stock cannot be more than 2,147,483,647.`
         }
       })
 
@@ -886,6 +904,22 @@ export default function ProductForm({
         if (!key) return
         if (seen.has(key)) nextErrors[`variantRow.${variant.id || index}.size`] = `Variant ${index + 1} (${variant.size.trim()}): Duplicate variant combination is not allowed.`
         else seen.add(key)
+      })
+    }
+
+    // Variant SKUs: compared trimmed and case-insensitively against the base SKU and the other rows.
+    // (Catalogue-wide uniqueness is still decided by the server.)
+    if (formData.hasVariants) {
+      const skuKey = (value) => String(value || '').trim().toLowerCase()
+      const baseSku = skuKey(formData.productCode)
+      const seenSkus = new Map()
+      formData.variants.forEach((variant, index) => {
+        const key = skuKey(variant.sku)
+        if (!key) return
+        const rowLabel = variant.size?.trim() ? `Variant ${index + 1} (${variant.size.trim()})` : `Variant ${index + 1}`
+        if (baseSku && key === baseSku) nextErrors[`variantRow.${variant.id || index}.sku`] = `${rowLabel}: the SKU is the same as the product SKU. Use a different SKU.`
+        else if (seenSkus.has(key)) nextErrors[`variantRow.${variant.id || index}.sku`] = `${rowLabel}: the SKU is already used by ${seenSkus.get(key)}.`
+        else seenSkus.set(key, rowLabel)
       })
     }
 

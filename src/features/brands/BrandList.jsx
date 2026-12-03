@@ -73,7 +73,8 @@ function BrandForm({ brand, persistedBrandId, existingBrands, saving, formError,
   const validate = () => {
     const nextErrors = {}
     const name = formData.name.trim()
-    const duplicate = existingBrands.some(
+    // A blank name is its own message; only a real name can be a duplicate.
+    const duplicate = Boolean(name) && existingBrands.some(
       (item) => item.id !== (brand?.id || persistedBrandId) && item.name.trim().toLowerCase() === name.toLowerCase(),
     )
 

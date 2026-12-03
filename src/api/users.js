@@ -640,6 +640,21 @@ export async function updateUserStatus(userId, isActive) {
   }
 }
 
+// Friendly wording for the Organization-Admin "Delete Staff" request (DELETE /users/{id}, 204 on success).
+// The backend sends plain strings; the HTTP status plus a few keywords pick the right sentence so no raw
+// 403/409 text reaches the screen. A locked-org message is kept as is (the global locked-org modal also reacts).
+export function describeDeleteStaffError(status, detail) {
+  const text = typeof detail === 'string' ? detail : ''
+  if (/^your trial has expired/i.test(text.trim())) return text.trim()
+  if (/own account|yourself|your own|self/i.test(text)) return 'You cannot delete your own account.'
+  if (status === 409) {
+    return 'This staff member cannot be deleted because they still have stock loaded on their vehicle. Complete the vehicle end-of-day process first.'
+  }
+  if (status === 404) return 'Staff member not found or no longer available.'
+  if (status === 401 || status === 403) return 'You do not have permission to delete staff members.'
+  return ''
+}
+
 export async function deleteUser(userId) {
   try {
     await apiClient.delete(`/users/${userId}`, {
@@ -648,13 +663,16 @@ export async function deleteUser(userId) {
 
     return { success: true }
   } catch (error) {
+    const status = error.response?.status
     const errorData = error.response?.data
-    const message = formatApiError(
+    const detail = errorData?.detail
+    const friendly = describeDeleteStaffError(status, detail)
+    const message = friendly || formatApiError(
       errorData?.detail || errorData?.message || errorData?.error || errorData,
       'Unable to delete staff member. Please try again.',
     )
 
-    return { success: false, error: message }
+    return { success: false, error: message, status }
   }
 }
 

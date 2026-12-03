@@ -32,7 +32,6 @@ import {
   clearEmployeeDocuments,
   clearEmployeeFile,
   deleteEmployeeDocument,
-  deleteUser,
   getUser,
   getUserOverview,
   updateUserStatus,
@@ -44,6 +43,7 @@ import { formatTimeLabel } from '../attendance/attendanceUtils'
 import { normalizeApiUser } from './userRoleUtils'
 import { parseDateOnly } from '../../utils/dateOnly'
 import ResetPasswordModal from './ResetPasswordModal'
+import DeleteStaffModal from './DeleteStaffModal'
 import { SalesStaffOverviewPanels, SalesStaffStatCards } from './SalesStaffOverview'
 import { DeliveryStaffOverviewPanels, DeliveryStaffStatCards } from './DeliveryStaffOverview'
 import {
@@ -324,8 +324,6 @@ export default function UserDetail() {
   const [statusError, setStatusError] = useState('')
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
-  const [isDeletingUser, setIsDeletingUser] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
   const [assignedCustomers, setAssignedCustomers] = useState([])
   const [isLoadingCustomers, setIsLoadingCustomers] = useState(true)
@@ -487,26 +485,6 @@ export default function UserDetail() {
     })
   }
 
-  const handleConfirmDelete = async () => {
-    setDeleteError('')
-    setIsDeletingUser(true)
-
-    const result = await deleteUser(userId)
-
-    setIsDeletingUser(false)
-
-    if (!result.success) {
-      setDeleteError(result.error)
-      return
-    }
-
-    showToast({
-      title: 'Staff deleted',
-      message: `${user?.name || 'Staff member'} deleted successfully.`,
-    })
-    navigate('/admin/users')
-  }
-
   if (isLoading) {
     return <LoadingSpinner variant="detail" label="Loading staff details..." />
   }
@@ -618,34 +596,14 @@ export default function UserDetail() {
         </div>
       </Modal>
 
-      <Modal
-        isOpen={isDeleteModalOpen}
-        onClose={() => {
-          if (isDeletingUser) return
+      <DeleteStaffModal
+        user={isDeleteModalOpen ? user : null}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onDeleted={() => {
           setIsDeleteModalOpen(false)
-          setDeleteError('')
+          navigate('/admin/users')
         }}
-        title="Delete Staff Member"
-      >
-        <div className="space-y-5">
-          <p className="text-sm leading-6 text-neutral-600">
-            Delete {user.name}? This cannot be undone.
-          </p>
-          {deleteError && (
-            <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {deleteError}
-            </div>
-          )}
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button type="button" variant="secondary" disabled={isDeletingUser} onClick={() => setIsDeleteModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="button" variant="danger" onClick={handleConfirmDelete} loading={isDeletingUser}>
-              Delete
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      />
 
       <ResetPasswordModal
         user={resetPasswordUser}
@@ -725,7 +683,7 @@ export default function UserDetail() {
               <ActionMenu
                 items={[
                   { label: user.isActive ? 'Set Inactive' : 'Set Active', icon: RefreshCw, onClick: () => setIsStatusModalOpen(true) },
-                  { label: 'Delete Staff', icon: Trash2, danger: true, onClick: () => setIsDeleteModalOpen(true) },
+                  ...(user.id !== currentUser?.id ? [{ label: 'Delete Staff', icon: Trash2, danger: true, onClick: () => setIsDeleteModalOpen(true) }] : []),
                 ]}
               />
             )}

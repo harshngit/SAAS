@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { parseDateOnly } from '../../utils/dateOnly'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -166,7 +167,7 @@ const getInitials = (name = '') =>
 function formatDate(value) {
   if (!value) return ''
 
-  const date = new Date(value)
+  const date = parseDateOnly(value) || new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
