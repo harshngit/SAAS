@@ -6,7 +6,7 @@ import { ENTITLEMENT_KEYS, formatLimitValue } from '../../entitlements/entitleme
 // Every row reads straight from each plan's own real `entitlements`/`max_*` fields (the same
 // source the backend uses to compute GET /organizations/me/entitlements) - never a hardcoded
 // per-plan-name guess, so this can never drift from what a plan is actually configured to allow.
-// (WhatsApp Delivery Notifications is intentionally not listed - not implemented in the backend.)
+// (WhatsApp Delivery Notifications is intentionally not listed here - a plan-marketing decision.)
 const ROWS = [
   { label: 'Users', type: 'limit', key: 'max_users' },
   { label: 'Warehouses', type: 'limit', key: 'max_warehouses' },

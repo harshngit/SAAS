@@ -303,6 +303,16 @@ function normalizeOrder(order) {
     subtotal: order.subtotal ?? fallbackSubtotal,
     total: order.total ?? fallbackTotal,
     items,
+    // Payments recorded for / allocated to this order (used by the per-payment receipt actions).
+    payments: (order.payments || []).map((payment) => ({
+      id: payment.id,
+      orderId: payment.order_id || null,
+      receiptNumber: payment.receipt_number || '',
+      amount: Number(payment.amount) || 0,
+      paymentMode: payment.payment_mode || payment.payment_method || '',
+      receivedOn: payment.received_on || payment.created_at || null,
+      status: payment.status || '',
+    })),
     stockSummary: order.stock_summary || [],
     warnings: order.warnings || [],
     approvedAt: order.approved_at || null,

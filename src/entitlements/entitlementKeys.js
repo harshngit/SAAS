@@ -337,8 +337,8 @@ export function buildPlanSummaryBullets(plan) {
   ]
   if (anyOn(entitlements, employeeKeys)) bullets.push('Employee Management')
 
-  // WhatsApp Delivery Notifications is deliberately NOT advertised here: the backend has no
-  // WhatsApp delivery integration yet, so a plan card must not promise it (launch decision).
+  // WhatsApp Delivery Notifications is not advertised on plan cards (launch decision). Order Bill / Receipt
+  // WhatsApp messages are sent by the backend; the Order screen follows GET /orders/{id}/whatsapp, not this list.
 
   return bullets
 }

@@ -17,6 +17,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import OrderDetailView from './OrderDetailView'
+import OrderWhatsApp from './OrderWhatsApp'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
@@ -107,6 +108,8 @@ export default function OrderDetail() {
   // Same permission the Invoice Detail "Record Payment" button uses - recording a customer
   // payment is a financial transaction, not an order action.
   const canRecordPayment = can('payments', 'create')
+  // The backend requires sales_orders:edit for a manual WhatsApp (re)send.
+  const canSendWhatsApp = can('sales_orders', 'edit')
   const isSalesPath = window.location.pathname.startsWith('/sales')
   const basePath = isSalesPath ? '/sales/orders' : window.location.pathname.startsWith('/delivery') ? '/delivery/orders' : '/admin/orders'
   const quotationsBasePath = isSalesPath ? '/sales/quotations' : '/admin/quotations'
@@ -148,6 +151,9 @@ export default function OrderDetail() {
   const [orderPayments, setOrderPayments] = useState([])
   const [isLoadingOrderPayments, setIsLoadingOrderPayments] = useState(false)
   const [orderPaymentsError, setOrderPaymentsError] = useState('')
+  // Bumped after an action that can make the backend send a bill / receipt, so the WhatsApp history is re-read.
+  const [whatsAppRefresh, setWhatsAppRefresh] = useState(0)
+  const refreshWhatsApp = () => setWhatsAppRefresh((value) => value + 1)
 
   const invoicedByProduct = useMemo(() => {
     const map = {}
@@ -511,6 +517,7 @@ export default function OrderDetail() {
       return
     }
     const ok = await runAction(() => confirmOrder(order.id))
+    if (ok) refreshWhatsApp()
     // Re-fetch so the badge / stepper / actions all reflect the authoritative post-confirm
     // state (the confirm response can be partial), and any state mismatch resolves.
     if (ok) await loadOrder()
@@ -678,6 +685,7 @@ export default function OrderDetail() {
     }
 
     setOrder(result.order)
+    refreshWhatsApp()
     setIsPickupConfirmModalOpen(false)
   }
 
@@ -1030,6 +1038,7 @@ export default function OrderDetail() {
         moreActions={moreActions}
         alerts={alerts}
         paymentHistory={paymentHistory}
+        whatsapp={isDemo ? null : <OrderWhatsApp order={order} canSend={canSendWhatsApp} refreshSignal={whatsAppRefresh} />}
         returns={returns}
         onBack={() => navigate(basePath)}
         onQuotation={() => !isDemo && order.quotationId && navigate(`${quotationsBasePath}/${order.quotationId}`)}
@@ -1288,6 +1297,7 @@ export default function OrderDetail() {
         isOpen={isCollectPaymentOpen}
         onClose={() => setIsCollectPaymentOpen(false)}
         onRecorded={() => {
+          refreshWhatsApp()
           loadOrder()
           loadOrderPayments(order.customerId)
         }}

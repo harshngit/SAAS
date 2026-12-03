@@ -1071,7 +1071,7 @@ export default function DeliveryDetail() {
     if (!result.success) setActionError(result.error)
   }
 
-  // Share-intent only - no WhatsApp Business API is wired up anywhere in this project, so this
+  // Share-intent only, separate from the server-side Bill / Receipt messages on the Order screen: this
   // pre-fills a message and lets the user attach the just-downloaded Delivery Receipt PDF
   // themselves inside WhatsApp. Never claims automated document delivery. No payment status here.
   const handleShareOnWhatsApp = () => {

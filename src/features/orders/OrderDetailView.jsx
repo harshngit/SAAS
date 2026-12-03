@@ -28,7 +28,7 @@ function MapAction({ href, children }) {
 }
 
 // All data and actions come from OrderDetail's existing integrations. No requests here.
-export default function OrderDetailView({ order, creator, delivery, progress, timeline, source, fulfilmentLabel, isPickupOrder, isDemo, productMeta, invoicedByProduct, primaryActions, moreActions, alerts, returns, onBack, onQuotation }) {
+export default function OrderDetailView({ order, creator, delivery, progress, timeline, source, fulfilmentLabel, isPickupOrder, isDemo, productMeta, invoicedByProduct, primaryActions, moreActions, alerts, whatsapp, returns, onBack, onQuotation }) {
   const [search, setSearch] = useState('')
   const [showAllActivity, setShowAllActivity] = useState(false)
   const address = order.deliveryAddress
@@ -169,6 +169,7 @@ export default function OrderDetailView({ order, creator, delivery, progress, ti
           </details>
         )}
       </Panel>
+      {whatsapp}
       <Panel title={<><FileText size={16} />Notes</>} extra={<button className="od-button" disabled title="Adding notes will be available after integration"><Plus size={13} />Add Note</button>}><div className="od-notes"><p>{order.notes || 'No notes added.'}</p><div><time>{dateTime(order.createdAt)}</time><span>By {creator?.name || '—'}</span></div></div></Panel>
       {returns}
     </div><aside className="od-side"><Panel title="Order Summary"><dl className="od-totals"><div><dt>Subtotal</dt><dd>{formatCurrency(order.subtotal)}</dd></div><div><dt>Discount</dt><dd>-{formatCurrency(order.discount)}</dd></div><div><dt>Tax</dt><dd>{formatCurrency(order.tax)}</dd></div><div className="od-total"><dt>Total Amount</dt><dd>{formatCurrency(order.total)}</dd></div></dl></Panel>
