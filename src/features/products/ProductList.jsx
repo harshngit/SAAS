@@ -21,7 +21,7 @@ import { isWithinDateRange, resolveDateRange } from '../../utils/dateRange'
 import { listCategories } from '../../api/categories'
 import { exportRowsToExcel } from '../../utils/exportToExcel'
 import { listSuppliers } from '../../api/suppliers'
-import { addProductAttachments, createProduct, deleteProduct, listProducts, updateProduct } from '../../api/products'
+import { addProductAttachments, createProduct, deleteProduct, getProduct, listProducts, updateProduct } from '../../api/products'
 import { getFileUrl } from '../../api/files'
 import { formatCurrency } from '../../utils/format'
 import { normalizeApiProduct } from './productUtils'
@@ -58,6 +58,7 @@ export default function ProductList() {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const saveInFlight = useRef(false)
+  const editLoading = useRef(false)
   const [products, setProducts] = useState([])
   const [summaryProducts, setSummaryProducts] = useState([])
   const updateProducts = (updater) => {
@@ -289,8 +290,18 @@ export default function ProductList() {
     setIsFormOpen(true)
   }
 
-  const handleEditProduct = (product) => {
-    setEditingProduct(product)
+  // A list row is only a summary (no expiry/batch tracking, images, documents, weight...). Editing it directly
+  // would save those back as blank or off, so the form always opens on the full product.
+  const handleEditProduct = async (row) => {
+    if (editLoading.current) return
+    editLoading.current = true
+    const result = await getProduct(row.id)
+    editLoading.current = false
+    if (!result.success) {
+      showToast({ title: 'Could not open product', message: result.error, variant: 'error' })
+      return
+    }
+    setEditingProduct(normalizeApiProduct(result.product))
     setFormError('')
     setFormErrorFields([])
     setFormFieldErrors({})

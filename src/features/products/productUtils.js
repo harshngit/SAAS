@@ -134,6 +134,14 @@ export function normalizeApiProduct(product, fallback = {}) {
     inventoryTracking: Boolean(product.inventory_tracking ?? fallback.inventoryTracking ?? true),
     batchTracking: Boolean(product.batch_tracking ?? fallback.batchTracking ?? false),
     serialNumberTracking: Boolean(product.serial_number_tracking ?? fallback.serialNumberTracking ?? false),
+    // Every save sends these too, so each one not read back here is silently reset by an unrelated edit.
+    expiryTracking: Boolean(product.expiry_tracking ?? fallback.expiryTracking ?? false),
+    openingStock: product.opening_stock ?? fallback.openingStock ?? '',
+    minimumStockLevel: product.minimum_stock_level ?? fallback.minimumStockLevel ?? '',
+    maximumStockLevel: product.maximum_stock_level ?? fallback.maximumStockLevel ?? '',
+    reorderLevel: product.reorder_level ?? fallback.reorderLevel ?? '',
+    reorderQuantity: product.reorder_quantity ?? fallback.reorderQuantity ?? '',
+    binShelfLocation: product.bin_shelf_location ?? fallback.binShelfLocation ?? '',
     variants: sourceVariants.map(normalizeProductVariant),
     hasVariants: product.has_variants ?? (sourceVariants.length > 0),
   }
