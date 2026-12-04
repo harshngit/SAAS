@@ -29,7 +29,7 @@ export function formatOrderStatus(status) {
 }
 
 // -----------------------------------------------------------------------------
-// Payment status - paid / partial / pending. A THIRD axis, kept separate from
+// Payment status - paid / partial / pending / pending_reconciliation. A THIRD axis, kept separate from
 // Order status and Delivery status (backend contract §11). `order.paymentStatus`
 // is set from the API `payment_status` field (api/orders.js normalizeOrder);
 // backend `paid_amount` / `remaining_amount` are the source of truth for figures.
@@ -38,12 +38,14 @@ export const PAYMENT_STATUS_LABEL = {
   paid: 'Paid',
   partial: 'Partial',
   pending: 'Pending',
+  pending_reconciliation: 'Awaiting Approval',
 }
 
 export const PAYMENT_STATUS_VARIANT = {
   paid: 'success',
   partial: 'warning',
   pending: 'danger',
+  pending_reconciliation: 'info',
 }
 
 export function formatPaymentStatus(status) {
