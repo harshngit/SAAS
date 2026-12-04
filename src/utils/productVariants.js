@@ -33,6 +33,9 @@ export function normalizeProductVariant(variant = {}) {
 export const productVariants = (product) => (product?.variations ?? product?.variants ?? []).map(normalizeProductVariant)
 export const itemKey = (item) => `${item.productId || item.product_id}::${item.variantId || item.variant_id || ''}`
 
+// Track Inventory OFF = not a stock item: no availability, no shortage, no quantity limit.
+export const isStockTracked = (product) => product?.inventory_tracking !== false && product?.inventoryTracking !== false
+
 export function selectedProductValues(product, variantId = '') {
   if (!product) return null
   const variants = productVariants(product)
@@ -40,7 +43,8 @@ export function selectedProductValues(product, variantId = '') {
   if ((variants.length || product.has_variants) && !variant) return null
   if (variantId && !variant) return null
   const price = variant ? variant.sellingPrice : product.pricing?.selling_price ?? product.price
-  const stock = variant ? variant.inventory.openingStock : product.total_stock ?? product.total_inventory
+  // `stock` is null for an untracked product, which every caller already treats as "no stock rules".
+  const stock = !isStockTracked(product) ? null : variant ? variant.inventory.openingStock : product.total_stock ?? product.total_inventory
   return {
     productId: product.id,
     variantId: variant?.id || '',

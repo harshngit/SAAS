@@ -492,7 +492,7 @@ export default function StockBoard({ readOnly = false }) {
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 px-4 py-3 text-xs text-neutral-500">
           <div className="flex items-center gap-3">
-            <span>Showing <span className="font-semibold text-fg">{rangeStart}-{rangeEnd < rangeStart ? rangeStart - 1 : rangeEnd}</span> of <span className="font-semibold text-fg">{paging.total}</span></span>
+            <span>Showing <span className="font-semibold text-fg">{paging.total === 0 ? 0 : `${rangeStart}-${rangeEnd < rangeStart ? rangeStart - 1 : rangeEnd}`}</span> of <span className="font-semibold text-fg">{paging.total}</span></span>
             <span className="hidden text-neutral-300 sm:inline">|</span>
             <label className="flex items-center gap-2">Rows per page<Select options={PAGE_SIZE_OPTIONS} value={pageSize} onChange={(event) => { setPageSize(event.target.value); setPage(1) }} className="w-20" triggerClassName="h-8 bg-surface py-1 text-xs" /></label>
           </div>

@@ -9,7 +9,7 @@ import {
   sendOrderBill,
   sendPaymentReceipt,
 } from '../../api/orderWhatsapp'
-import { formatCurrency } from '../../utils/format'
+import { formatCurrency, formatDate, formatDateTime } from '../../utils/format'
 import { formatPaymentMode } from '../collections/collectionHelpers'
 
 // "sent" = accepted by the provider. There is no delivery / read tracking, so those words are never used.
@@ -32,10 +32,12 @@ const NOTICE_CLASS = {
   error: 'border-red-100 bg-red-50 text-red-700',
 }
 
-const dateTime = (value) => {
-  const parsed = value ? new Date(value) : null
-  if (!parsed || Number.isNaN(parsed.getTime())) return '—'
-  return parsed.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+// A payment date picked without a time is stored as midnight UTC: that is a calendar date, so no time is shown
+// (converting it would print the viewer's UTC offset, e.g. "5:30 AM"). Real timestamps show local date and time.
+const DATE_AT_MIDNIGHT = /^(\d{4}-\d{2}-\d{2})(?:T00:00(?::00(?:\.0+)?)?(?:Z|\+00:00)?)?$/
+const paymentDate = (value) => {
+  const dateOnly = String(value || '').match(DATE_AT_MIDNIGHT)
+  return dateOnly ? formatDate(dateOnly[1]) : formatDateTime(value)
 }
 const sentence = (text) => (text && !/[.!?]$/.test(text) ? `${text}.` : text)
 
@@ -188,7 +190,7 @@ export default function OrderWhatsApp({ order, canSend, refreshSignal = 0 }) {
               <li key={payment.id} data-payment-id={payment.id} className="flex flex-wrap items-center gap-2 py-2">
                 <div className="mr-auto min-w-0 text-[11px]">
                   <strong className="block text-xs">{formatCurrency(payment.amount)}{payment.receiptNumber ? ` · ${payment.receiptNumber}` : ''}</strong>
-                  <span className="text-neutral-400">{dateTime(payment.receivedOn)} · {formatPaymentMode(payment.paymentMode)}{voided ? ' · Voided' : ''}</span>
+                  <span className="text-neutral-400">{paymentDate(payment.receivedOn)} · {formatPaymentMode(payment.paymentMode)}{voided ? ' · Voided' : ''}</span>
                 </div>
                 {!voided && (
                   <>
@@ -227,7 +229,7 @@ export default function OrderWhatsApp({ order, canSend, refreshSignal = 0 }) {
                       <span className="text-neutral-500">{TRIGGER_LABEL[message.trigger] || message.trigger}</span>
                       <Badge variant={meta.variant}>{meta.label}</Badge>
                       {message.toPhone && <span className="text-neutral-500">{message.toPhone}</span>}
-                      <span className="ml-auto text-neutral-400">{dateTime(message.sentAt || message.createdAt)}</span>
+                      <span className="ml-auto text-neutral-400">{formatDateTime(message.sentAt || message.createdAt)}</span>
                     </div>
                     {message.documentName && <p className="mt-1 break-all text-neutral-400">{message.documentName}</p>}
                     {message.error && ['failed', 'skipped'].includes(message.status) && (

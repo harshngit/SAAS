@@ -20,7 +20,7 @@ function formatApiError(errorData, fallbackMessage = 'Something went wrong. Plea
     const lines = errorData.shortages.map((shortage) => {
       const name = shortage.product_name || shortage.product_id || 'item'
       const available = shortage.available ?? shortage.available_quantity
-      const requested = shortage.requested ?? shortage.requested_quantity
+      const requested = shortage.required_quantity ?? shortage.requested ?? shortage.requested_quantity
       return `${name} (need ${requested ?? '?'}, have ${available ?? 0})`
     })
     return `Not enough stock: ${lines.join(', ')}`
@@ -61,7 +61,7 @@ function extractShortages(errorData) {
       productId: shortage.product_id || '',
       variantId: shortage.variant_id || '',
       productName: shortage.product_name || shortage.product_id || 'Item',
-      requested: shortage.requested ?? shortage.requested_quantity ?? 0,
+      requested: shortage.required_quantity ?? shortage.requested ?? shortage.requested_quantity ?? 0,
       available: shortage.available ?? shortage.available_quantity ?? 0,
     }))
   }

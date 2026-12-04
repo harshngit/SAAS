@@ -130,6 +130,8 @@ export function normalizeApiProduct(product, fallback = {}) {
     warrantyDocument: product.warranty_document || fallback.warrantyDocument || '',
     downloadFile: product.download_file || fallback.downloadFile || '',
     totalStock: product.total_stock ?? fallback.totalStock ?? 0,
+    // Must be read back as stored: the edit form defaults to ON, so leaving it out silently re-enabled tracking.
+    inventoryTracking: Boolean(product.inventory_tracking ?? fallback.inventoryTracking ?? true),
     batchTracking: Boolean(product.batch_tracking ?? fallback.batchTracking ?? false),
     serialNumberTracking: Boolean(product.serial_number_tracking ?? fallback.serialNumberTracking ?? false),
     variants: sourceVariants.map(normalizeProductVariant),

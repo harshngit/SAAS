@@ -20,6 +20,7 @@ import { listOrders, getOrder } from '../../api/orders'
 import { ORDER_STATUS_VARIANT, formatOrderStatus, getDeliveryStatus } from '../orders/orderHelpers'
 import { listProducts } from '../../api/products'
 import { loadSummaryRows } from '../../utils/listSummary'
+import { productVariants, selectedProductValues, validateVariantItems } from '../../utils/productVariants'
 import { listWarehouses } from '../../api/warehouses'
 import { formatCurrency, formatCurrencyExact } from '../../utils/format'
 import { getPaymentMethodFlags, sanitizePaymentDetails } from '../payments/paymentMethodUtils'
@@ -43,7 +44,7 @@ const paymentTypeOptions = [
 ]
 
 function emptyItem() {
-  return { productId: '', quantity: 1, unitPrice: '', discount: 0, taxRate: 0, batchNumber: '', serialNumbers: [] }
+  return { productId: '', variantId: '', quantity: 1, unitPrice: '', discount: 0, taxRate: 0, batchNumber: '', serialNumbers: [] }
 }
 
 function todayIso() {
@@ -794,12 +795,18 @@ function CreateSalesInvoiceForm() {
 
         if (field === 'productId') {
           const product = products.find((p) => p.id === value)
+          // A variant product is priced per variant: pick the only one, otherwise wait for the choice.
+          const variants = product ? productVariants(product) : []
+          nextItem.variantId = variants.length === 1 ? variants[0].id : ''
           if (product) {
-            nextItem.unitPrice = product.price ?? ''
+            nextItem.unitPrice = variants.length ? selectedProductValues(product, nextItem.variantId)?.unitPrice ?? '' : product.price ?? ''
             nextItem.taxRate = product.tax_rate ?? 0
           }
           nextItem.batchNumber = ''
           nextItem.serialNumbers = []
+        }
+        if (field === 'variantId') {
+          nextItem.unitPrice = selectedProductValues(products.find((p) => p.id === item.productId), value)?.unitPrice ?? ''
         }
 
         return nextItem
@@ -882,6 +889,12 @@ function CreateSalesInvoiceForm() {
       return
     }
 
+    const variantError = validateVariantItems(lineItems, products)
+    if (variantError) {
+      setSubmitError(variantError)
+      return
+    }
+
     setIsSubmitting(true)
     setSubmitError('')
     setStockShortages(null)
@@ -912,6 +925,7 @@ function CreateSalesInvoiceForm() {
       notes: notes.trim() || undefined,
       items: lineItems.map((item) => ({
         productId: item.productId,
+        variantId: item.variantId || undefined,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         // The UI accepts a percent; InvoiceItemIn.discount is a rupee amount (to the paisa).
@@ -1100,6 +1114,17 @@ function CreateSalesInvoiceForm() {
                             triggerClassName="min-w-48"
                             disabled={isLoadingOptions}
                           />
+                          {item.productId && productVariants(products.find((p) => p.id === item.productId)).length > 0 && (
+                            <Select
+                              aria-label="Variant"
+                              options={productVariants(products.find((p) => p.id === item.productId)).map((variant) => ({ value: variant.id, label: variant.size || variant.sku || 'Variant' }))}
+                              value={item.variantId || ''}
+                              onChange={(event) => updateItem(index, 'variantId', event.target.value)}
+                              placeholder="Select variant"
+                              className="mt-1.5"
+                              triggerClassName="min-w-48"
+                            />
+                          )}
                         </td>
                         <td className="px-3 py-2.5">
                           <WholeNumberInput

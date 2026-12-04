@@ -3,7 +3,7 @@ import WholeNumberInput from '../../components/ui/WholeNumberInput'
 import { invalidWholeNumberMessage } from '../../components/ui/wholeNumberRegistry'
 import { useFormFieldSettings } from '../../fieldSettings/useFormFieldSettings'
 import ConfiguredField from '../../fieldSettings/ConfiguredField'
-import { itemKey, productVariants, selectedProductValues, validateVariantItems } from '../../utils/productVariants'
+import { isStockTracked, itemKey, productVariants, selectedProductValues, validateVariantItems } from '../../utils/productVariants'
 import { loadSummaryRows } from '../../utils/listSummary'
 import { money, preTaxValue, productTaxInclusive, supplyTypeFromGstins, taxLines } from '../../utils/gstCalc'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -677,7 +677,7 @@ export default function CreateSalesOrder({ restrictToVehicleStock = false }) {
           reservedQuantity: qty,
           deliveredQuantity: 0,
           remainingQuantity: qty,
-          availableStock: product?.total_stock ?? null,
+          availableStock: isStockTracked(product) ? product?.total_stock ?? null : null,
           lineTotal: net + net * (taxRate / 100),
         }
       })

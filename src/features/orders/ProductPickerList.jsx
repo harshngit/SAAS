@@ -1,6 +1,6 @@
 import NumericInput from '../../components/ui/NumericInput'
 import WholeNumberInput from '../../components/ui/WholeNumberInput'
-import { itemKey, productVariants, readableClassification, selectedProductValues } from '../../utils/productVariants'
+import { isStockTracked, itemKey, productVariants, readableClassification, selectedProductValues } from '../../utils/productVariants'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, ChevronDown, Minus, Package, Pencil, Plus, Search } from 'lucide-react'
 import { formatCurrency } from '../../utils/format'
@@ -137,7 +137,7 @@ export default function ProductPickerList({
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                       <span className="text-neutral-400">SKU: {product.sku || '—'}</span>
-                      {product.total_stock != null && <span className="inline-flex items-center gap-1.5 text-emerald-600"><Package className="size-3.5" aria-hidden="true" />{product.total_stock} total stock</span>}
+                      {!isStockTracked(product) ? <span className="text-neutral-400">Stock not tracked</span> : product.total_stock != null && <span className="inline-flex items-center gap-1.5 text-emerald-600"><Package className="size-3.5" aria-hidden="true" />{product.total_stock} total stock</span>}
                     </span>
                   </span>
                   <ChevronDown className={`size-4 shrink-0 text-neutral-500 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
