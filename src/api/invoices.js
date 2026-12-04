@@ -234,6 +234,8 @@ function normalizeInvoice(invoice) {
     invoiceDate: invoice.invoice_date,
     dueDate: invoice.due_date,
     invoiceStatus: invoice.invoice_status || invoice.status || 'Issued',
+    // The raw record status (returned / void / cancelled...), which invoice_status above can hide.
+    recordStatus: invoice.status || '',
     paymentStatus: invoice.payment_status || (amountPaid >= total && total > 0 ? 'Paid' : amountPaid > 0 ? 'Partial' : 'Unpaid'),
     subtotal: invoice.subtotal ?? fallbackSubtotal,
     discount: invoice.discount ?? 0,

@@ -151,7 +151,7 @@ export default function OrderDetail() {
   const [orderPayments, setOrderPayments] = useState([])
   const [isLoadingOrderPayments, setIsLoadingOrderPayments] = useState(false)
   const [orderPaymentsError, setOrderPaymentsError] = useState('')
-  // Bumped after an action that can make the backend send a bill / receipt, so the WhatsApp history is re-read.
+  // Bumped after an action that can make the backend send an invoice / receipt, so the WhatsApp history is re-read.
   const [whatsAppRefresh, setWhatsAppRefresh] = useState(0)
   const refreshWhatsApp = () => setWhatsAppRefresh((value) => value + 1)
 

@@ -4,11 +4,12 @@ import Badge from '../../components/ui/Badge'
 import { useToast } from '../../components/ui/toastContext'
 import {
   getOrderWhatsApp,
-  openOrderBill,
   openPaymentReceipt,
-  sendOrderBill,
+  sendOrderInvoice,
   sendPaymentReceipt,
+  viewInvoicePdf,
 } from '../../api/orderWhatsapp'
+import { downloadInvoicePdf, listInvoices } from '../../api/invoices'
 import { formatCurrency, formatDate, formatDateTime } from '../../utils/format'
 import { formatPaymentMode } from '../collections/collectionHelpers'
 
@@ -19,9 +20,11 @@ const STATUS_META = {
   skipped: { label: 'Skipped', variant: 'warning' },
   queued: { label: 'Queued', variant: 'neutral' },
 }
-const KIND_LABEL = { bill: 'Bill', receipt: 'Receipt' }
+// "bill" is no longer sent, but old history rows still carry it.
+const KIND_LABEL = { receipt: 'Receipt', invoice: 'Invoice', bill: 'Bill' }
 const TRIGGER_LABEL = { auto: 'Automatic', manual: 'Manual' }
-const BILL_BLOCKED_STATUSES = ['draft', 'cancelled', 'awaiting_approval']
+// Same rule as the backend's "latest invoice": no credit notes, nothing returned / void / cancelled.
+const UNSENDABLE_INVOICE_STATUSES = ['returned', 'void', 'cancelled']
 const VOID_PAYMENT_STATUSES = ['void', 'voided', 'cancelled', 'failed', 'rejected']
 // The backend sends automatically on a background thread: look once more shortly after an action (no polling).
 const FOLLOW_UP_DELAY_MS = 6000
@@ -41,11 +44,17 @@ const paymentDate = (value) => {
 }
 const sentence = (text) => (text && !/[.!?]$/.test(text) ? `${text}.` : text)
 
+const sendableInvoices = (invoices) => invoices
+  .filter((invoice) => !invoice.isCreditNote && !UNSENDABLE_INVOICE_STATUSES.includes(String(invoice.recordStatus || '').toLowerCase()))
+  .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id)))
+
 // What to tell the person after a manual send returned a message row.
 function outcomeNotice(kind, message) {
   const name = KIND_LABEL[kind]
   const reason = sentence(message.error)
   if (message.status === 'sent') return { tone: 'success', text: `${name} sent on WhatsApp.` }
+  // Invoice reasons from the backend are written for the user, so they are shown as they are.
+  if (kind === 'invoice' && reason) return { tone: message.status === 'failed' ? 'error' : 'warning', text: reason }
   if (message.status === 'queued') return { tone: 'success', text: `${name} queued for WhatsApp.` }
   if (message.status === 'skipped') return { tone: 'warning', text: `${name} was not sent. ${reason || 'No reason was given.'}` }
   return { tone: 'error', text: `${name} could not be sent on WhatsApp.${reason ? ` ${reason}` : ''}` }
@@ -63,6 +72,8 @@ function ActionButton({ icon: Icon, busy, children, ...props }) {
 export default function OrderWhatsApp({ order, canSend, refreshSignal = 0 }) {
   const { showToast } = useToast()
   const [state, setState] = useState({ loading: true, data: null, error: '' })
+  // The order's invoices, re-read with the history so a newly generated one appears. null = not loaded yet.
+  const [invoiceState, setInvoiceState] = useState({ list: null, error: '' })
   const [busy, setBusy] = useState({})
   const [notice, setNotice] = useState(null)
   const inFlight = useRef(new Set())
@@ -70,11 +81,14 @@ export default function OrderWhatsApp({ order, canSend, refreshSignal = 0 }) {
 
   const load = useCallback(async () => {
     const request = ++latestRequest.current
-    const result = await getOrderWhatsApp(order.id)
+    const [result, invoiceResult] = await Promise.all([getOrderWhatsApp(order.id), listInvoices({ order_id: order.id })])
     if (request !== latestRequest.current) return
     setState((current) => (result.success
       ? { loading: false, data: result, error: '' }
       : { loading: false, data: current.data, error: result.error }))
+    setInvoiceState((current) => (invoiceResult.success
+      ? { list: sendableInvoices(invoiceResult.invoices), error: '' }
+      : { list: current.list, error: invoiceResult.error }))
   }, [order.id])
 
   useEffect(() => {
@@ -120,10 +134,14 @@ export default function OrderWhatsApp({ order, canSend, refreshSignal = 0 }) {
     }
   })
 
+  // downloadInvoicePdf reports failure in the same { success, error } shape handlePdf expects.
+  const downloadInvoice = (invoice) => downloadInvoicePdf(invoice.id, invoice.invoiceNumber)
+
   const data = state.data
   const available = data?.available === true
   const showSend = available && canSend
-  const billBlocked = BILL_BLOCKED_STATUSES.includes(order.status)
+  const invoices = invoiceState.list
+  const invoice = invoices?.length ? invoices[invoices.length - 1] : null
   // Only payments recorded against this order have a receipt (the server answers 404 for any other).
   const payments = (order.payments || []).filter((payment) => payment.orderId === order.id)
 
@@ -150,6 +168,10 @@ export default function OrderWhatsApp({ order, canSend, refreshSignal = 0 }) {
         </p>
       ) : null}
 
+      {/* Legacy WhatsApp Bill UI — backend Bill endpoints removed when Invoice WhatsApp flow was introduced.
+          To restore: also restore sendOrderBill / openOrderBill in api/orderWhatsapp.js, and
+          const billBlocked = ['draft', 'cancelled', 'awaiting_approval'].includes(order.status)
+
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-auto text-xs font-semibold text-neutral-700">Order Bill</span>
         {showSend && (
@@ -173,6 +195,37 @@ export default function OrderWhatsApp({ order, canSend, refreshSignal = 0 }) {
       {showSend && billBlocked && (
         <p className="mt-1 text-right text-[11px] text-neutral-400">Bill sending is available once the order is confirmed.</p>
       )}
+      */}
+
+      <h3 className="text-xs font-semibold text-neutral-700">Order Invoice</h3>
+      <div className="flex flex-wrap items-center gap-2 py-2" data-testid="whatsapp-invoice">
+        <div className="mr-auto min-w-0 text-[11px]">
+          {invoice ? (
+            <>
+              <strong className="block break-all text-xs">{invoice.invoiceNumber} · {formatCurrency(invoice.total)}</strong>
+              <span className="text-neutral-400">
+                {formatDate(invoice.invoiceDate)}{invoices.length > 1 ? ` · Latest of ${invoices.length} invoices` : ''}
+              </span>
+            </>
+          ) : (
+            <span className="text-neutral-400">
+              {invoices ? 'Invoice not generated yet.' : invoiceState.error ? sentence(invoiceState.error) : 'Checking invoice…'}
+            </span>
+          )}
+        </div>
+        {showSend && (
+          // No invoice id: the backend sends the latest one, and says so if there is none.
+          <ActionButton icon={Send} busy={busy.invoice} disabled={busy.invoice} onClick={() => handleSend('invoice', 'invoice', () => sendOrderInvoice(order.id))}>
+            Send Invoice
+          </ActionButton>
+        )}
+        <ActionButton icon={Eye} busy={busy.viewInvoice} disabled={!invoice || busy.viewInvoice} onClick={() => handlePdf('viewInvoice', () => viewInvoicePdf(invoice))}>
+          View Invoice
+        </ActionButton>
+        <ActionButton icon={Download} busy={busy.downloadInvoice} disabled={!invoice || busy.downloadInvoice} onClick={() => handlePdf('downloadInvoice', () => downloadInvoice(invoice))}>
+          Download Invoice
+        </ActionButton>
+      </div>
 
       {notice && (
         <p role="status" className={`mt-3 rounded-lg border px-3 py-2 text-xs ${NOTICE_CLASS[notice.tone]}`}>{notice.text}</p>
@@ -222,6 +275,13 @@ export default function OrderWhatsApp({ order, canSend, refreshSignal = 0 }) {
             <ul className="divide-y divide-neutral-100" data-testid="whatsapp-history">
               {data.messages.map((message) => {
                 const meta = STATUS_META[message.status] || { label: message.status || '—', variant: 'neutral' }
+                // The document opens by its own reference: invoice rows by invoice_id, receipts by payment_id.
+                // Old bill rows have no PDF endpoint any more, so their name stays plain text.
+                const openDocument = message.kind === 'invoice' && message.invoiceId
+                  ? () => viewInvoicePdf({ id: message.invoiceId, invoiceNumber: message.documentName.replace(/\.pdf$/i, '') })
+                  : message.kind === 'receipt' && message.paymentId
+                    ? () => openPaymentReceipt(order, { id: message.paymentId })
+                    : null
                 return (
                   <li key={message.id} className="py-2 text-[11px]">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -231,8 +291,14 @@ export default function OrderWhatsApp({ order, canSend, refreshSignal = 0 }) {
                       {message.toPhone && <span className="text-neutral-500">{message.toPhone}</span>}
                       <span className="ml-auto text-neutral-400">{formatDateTime(message.sentAt || message.createdAt)}</span>
                     </div>
-                    {message.documentName && <p className="mt-1 break-all text-neutral-400">{message.documentName}</p>}
-                    {message.error && ['failed', 'skipped'].includes(message.status) && (
+                    {message.documentName && (openDocument ? (
+                      <button type="button" className="mt-1 block break-all text-left text-primary-600 underline underline-offset-2 disabled:opacity-60" disabled={busy[`doc-${message.id}`]} onClick={() => handlePdf(`doc-${message.id}`, openDocument)}>
+                        {message.documentName}
+                      </button>
+                    ) : (
+                      <p className="mt-1 break-all text-neutral-400">{message.documentName}</p>
+                    ))}
+                    {message.error && message.status !== 'sent' && (
                       <p className={`mt-1 break-words ${message.status === 'failed' ? 'text-red-600' : 'text-amber-700'}`}>{message.error}</p>
                     )}
                   </li>
