@@ -1,7 +1,7 @@
 import { itemKey } from '../../utils/productVariants'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, CreditCard, FileText, Info, Link2, Mail, MapPin, MoreVertical, Package, Phone, Plus, Search, Send, Tags, Truck, UserRound, Warehouse } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, CreditCard, FileText, Info, Link2, Mail, MapPin, MoreVertical, Package, Phone, Plus, Search, Tags, Truck, UserRound, Warehouse } from 'lucide-react'
 import Badge from '../../components/ui/Badge'
 import { getFileUrl } from '../../api/files'
 import { formatCurrency } from '../../utils/format'
@@ -23,6 +23,14 @@ function Panel({ title, extra, children, className = '' }) {
 function Field({ icon: Icon, label, children }) {
   return <div className="od-field">{Icon && <Icon size={15} />}<div><small>{label}</small><div>{children || '—'}</div></div></div>
 }
+// Supporting text under Payment Summary, by the backend's payment_status.
+const PAYMENT_NOTE = {
+  pending: 'Payment is pending.',
+  partial: 'Partial payment received.',
+  paid: 'Payment completed.',
+  pending_reconciliation: 'Collected payment is awaiting approval.',
+}
+
 function MapAction({ href, children }) {
   return href ? <a className="od-button" href={href} target="_blank" rel="noreferrer">{children}</a> : <button className="od-button" disabled>{children}</button>
 }
@@ -61,7 +69,10 @@ export default function OrderDetailView({ order, creator, delivery, progress, ti
   return <div className="order-detail-view">
     <nav className="od-breadcrumb" aria-label="Breadcrumb"><button onClick={onBack}><ArrowLeft size={13} />Orders</button><ChevronRight size={12} /><span>{order.orderNumber}</span></nav>
     <header className="od-header"><div className="od-heading"><div className="od-title"><h1>{order.orderNumber}</h1><Badge className={order.status === 'completed' ? 'od-order-status od-completed' : 'od-order-status'} variant={ORDER_STATUS_VARIANT[order.status] || 'neutral'}>{order.status === 'completed' && <CheckCircle2 size={14} />}{formatOrderStatus(order.status)}</Badge>{isDemo && <Badge variant="warning">Demo</Badge>}{order.demoErrorState && <Badge variant="danger">Demo Error State</Badge>}</div><div className="od-subtitle"><span>Created on {dateTime(order.createdAt)}</span><Badge className="od-fulfilment-badge" variant="info">{fulfilmentLabel}</Badge><Badge className="od-fulfilment-status" variant={delivery.variant}>{['delivered', 'picked_up'].includes(delivery.key) && <Check size={14} />}{delivery.label}</Badge><span className="od-source-badge">{sourceNode}</span>{order.paymentStatus && <Badge className="od-header-payment" variant={PAYMENT_STATUS_VARIANT[order.paymentStatus] || 'neutral'}>Payment {formatPaymentStatus(order.paymentStatus)}</Badge>}</div></div>
-      <div className="od-header-actions">{primaryActions}<button className="od-button od-send" disabled title="Invoice sending will be available after integration"><Send size={14} />Send Invoice</button><details className="od-more"><summary className="od-button"><MoreVertical size={14} />More Actions<ChevronDown size={12} /></summary><div className="od-more-menu">{moreActions}</div></details></div>
+      {/* Disabled "Send Invoice" placeholder removed: the working action is in the WhatsApp section below.
+          To restore, import Send from lucide-react and put this before the More Actions <details>:
+          <button className="od-button od-send" disabled title="Invoice sending will be available after integration"><Send size={14} />Send Invoice</button> */}
+      <div className="od-header-actions">{primaryActions}<details className="od-more"><summary className="od-button"><MoreVertical size={14} />More Actions<ChevronDown size={12} /></summary><div className="od-more-menu">{moreActions}</div></details></div>
     </header>
     {alerts}
     <section className="od-card od-overview"><div className="od-customer"><h2>Customer</h2><div className="od-customer-content"><div className="od-avatar"><UserRound size={49} strokeWidth={1.4} /></div><div><Link className="od-customer-name" to={`/admin/customers/${order.customerId}`}>{order.customerName}</Link><p><Phone size={13} />{shown(order.customerPhone)}</p><p><Mail size={13} />{shown(order.customerEmail)}</p><p><MapPin size={14} />{shown(address)}</p><div className="od-contact-actions">{order.customerPhone ? <a href={`tel:${order.customerPhone}`} className="od-button od-green"><Phone size={13} />Call Customer</a> : <button className="od-button od-green" disabled><Phone size={13} />Call Customer</button>}<MapAction href={mapsHref}><MapPin size={13} />Open Location</MapAction></div></div></div></div>
@@ -173,7 +184,7 @@ export default function OrderDetailView({ order, creator, delivery, progress, ti
       <Panel title={<><FileText size={16} />Notes</>} extra={<button className="od-button" disabled title="Adding notes will be available after integration"><Plus size={13} />Add Note</button>}><div className="od-notes"><p>{order.notes || 'No notes added.'}</p><div><time>{dateTime(order.createdAt)}</time><span>By {creator?.name || '—'}</span></div></div></Panel>
       {returns}
     </div><aside className="od-side"><Panel title="Order Summary"><dl className="od-totals"><div><dt>Subtotal</dt><dd>{formatCurrency(order.subtotal)}</dd></div><div><dt>Discount</dt><dd>-{formatCurrency(order.discount)}</dd></div><div><dt>Tax</dt><dd>{formatCurrency(order.tax)}</dd></div><div className="od-total"><dt>Total Amount</dt><dd>{formatCurrency(order.total)}</dd></div></dl></Panel>
-      <Panel title="Payment Summary" extra={paymentBadge}><dl className="od-totals"><div><dt>Payment Method</dt><dd className="od-capitalize">{shown(order.paymentMethod || order.paymentType)}</dd></div>{order.paymentStatus && <><div><dt>Paid Amount</dt><dd>{formatCurrency(order.paidAmount || 0)}</dd></div><div><dt>Remaining Amount</dt><dd>{formatCurrency(order.remainingAmount || 0)}</dd></div></>}{order.demoPayment && <><div><dt>Previous Balance</dt><dd>{formatCurrency(order.demoPayment.previousBalance)}</dd></div><div><dt>Total Due</dt><dd>{formatCurrency(order.demoPayment.totalDue)}</dd></div><div><dt>Paid</dt><dd>{formatCurrency(order.demoPayment.paid)}</dd></div><div><dt>Remaining Balance</dt><dd>{formatCurrency(order.demoPayment.remaining)}</dd></div></>}</dl><p className="od-payment-note"><Info size={17} />{order.demoPayment ? 'Demo payment figures for manual testing — not persisted.' : order.paymentStatus ? ((order.remainingAmount || 0) > 0 ? 'Payment is pending. Invoice and payment records determine the remaining balance.' : 'Payment amounts reflect the invoice and recorded payments.') : 'Receivables are created once this order is invoiced, not at placement.'}</p></Panel>
+      <Panel title="Payment Summary" extra={paymentBadge}><dl className="od-totals"><div><dt>Payment Method</dt><dd className="od-capitalize">{shown(order.paymentMethod || order.paymentType)}</dd></div>{order.paymentStatus && <><div><dt>Paid Amount</dt><dd>{formatCurrency(order.paidAmount || 0)}</dd></div><div><dt>Remaining Amount</dt><dd>{formatCurrency(order.remainingAmount || 0)}</dd></div></>}{order.demoPayment && <><div><dt>Previous Balance</dt><dd>{formatCurrency(order.demoPayment.previousBalance)}</dd></div><div><dt>Total Due</dt><dd>{formatCurrency(order.demoPayment.totalDue)}</dd></div><div><dt>Paid</dt><dd>{formatCurrency(order.demoPayment.paid)}</dd></div><div><dt>Remaining Balance</dt><dd>{formatCurrency(order.demoPayment.remaining)}</dd></div></>}</dl><p className="od-payment-note"><Info size={17} />{order.demoPayment ? 'Demo payment figures for manual testing — not persisted.' : order.paymentStatus ? (PAYMENT_NOTE[order.paymentStatus] || 'Payment amounts reflect the invoice and recorded payments.') : 'Receivables are created once this order is invoiced, not at placement.'}</p></Panel>
       <Panel
         title="Activity Timeline"
         className="od-activity-card"
