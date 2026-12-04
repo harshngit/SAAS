@@ -14,6 +14,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+!.env.production
 # Plain (no-dot) env file some tooling writes here - was accidentally committed once (contained a
 # live Google Maps key); .env.local is the real local-dev file and is already covered above.
 env
