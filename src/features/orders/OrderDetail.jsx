@@ -1303,6 +1303,7 @@ export default function OrderDetail() {
         }}
         onBlocked={loadOrder}
         initialCustomer={{ id: order.customerId, name: order.customerName, outstandingBalance: order.remainingAmount || 0 }}
+        initialOrder={{ id: order.id, label: order.orderNumber }}
         partner={{ id: currentUser?.id, name: currentUser?.name, role: currentUser?.role }}
       />
     </div>

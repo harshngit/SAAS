@@ -33,7 +33,10 @@ const money = (value) => Math.round((Number(value) || 0) * 100) / 100
 // the customer (e.g. Order Detail's "Record Payment"), pass { id, name, phone,
 // outstandingBalance } to skip the search step and land straight on the payment form. The
 // outstanding balance is still refreshed from the backend before the form is usable.
-export default function CollectPaymentDrawer({ isOpen, onClose, onRecorded, onBlocked, partner, initialCustomer }) {
+// `initialOrder` (optional, { id, label }) - the order the drawer was opened from. It starts
+// selected so the money is not recorded as a general collection by mistake; the user can still
+// change or clear it. Only used together with `initialCustomer`.
+export default function CollectPaymentDrawer({ isOpen, onClose, onRecorded, onBlocked, partner, initialCustomer, initialOrder }) {
   const { showToast } = useToast()
 
   const [shouldRender, setShouldRender] = useState(false)
@@ -76,6 +79,10 @@ export default function CollectPaymentDrawer({ isOpen, onClose, onRecorded, onBl
       setShouldRender(true)
       if (initialCustomer?.id) {
         selectCustomer(initialCustomer)
+        if (initialOrder?.id) {
+          setOrderId(initialOrder.id)
+          setOrderLabel(initialOrder.label || 'Order')
+        }
       }
       const raf = requestAnimationFrame(() => requestAnimationFrame(() => setIsVisible(true)))
       return () => cancelAnimationFrame(raf)
