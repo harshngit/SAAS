@@ -641,13 +641,39 @@ export default function CustomerForm({
   const isFirstSection = activeSectionIndex <= 0
   const isLastSection = activeSectionIndex === formSections.length - 1
 
-  const goToPreviousSection = () => {
-    if (isFirstSection) return
-    setActiveSection(formSections[activeSectionIndex - 1].id)
+  const sectionOfField = (name) => formSections.find((sectionItem) => sectionItem.fields.some((field) => field.name === name))
+
+  // Marks the fields of ONE tab that are empty or wrong, right away (the red dot and the message under the field come from
+  // `errors`). Other tabs' messages are left as they are. Returns how many fields on that tab need attention.
+  const checkSection = (sectionId) => {
+    const tabErrors = Object.fromEntries(Object.entries(collectErrors()).filter(([name, message]) => message && sectionOfField(name)?.id === sectionId))
+    setErrors((current) => ({
+      ...Object.fromEntries(Object.entries(current).filter(([name]) => sectionOfField(name)?.id !== sectionId)),
+      ...tabErrors,
+    }))
+    return Object.keys(tabErrors).length
   }
 
+  // Leaving a tab (Back, a tab button) marks what is missing on it but never traps the person there.
+  const openSection = (sectionId) => {
+    if (sectionId !== activeSection) checkSection(activeSection)
+    setActiveSection(sectionId)
+  }
+
+  const goToPreviousSection = () => {
+    if (isFirstSection) return
+    openSection(formSections[activeSectionIndex - 1].id)
+  }
+
+  // Next checks only the open tab: a problem keeps the person on it, marks the fields and says how many need attention.
   const goToNextSection = () => {
     if (isLastSection) return
+    const count = checkSection(activeSection)
+    if (count > 0) {
+      setSubmitError(`${count} required field${count > 1 ? 's need' : ' needs'} attention on the "${activeFormSection.title}" tab before you continue.`)
+      return
+    }
+    setSubmitError('')
     setActiveSection(formSections[activeSectionIndex + 1].id)
   }
 
@@ -958,7 +984,9 @@ export default function CustomerForm({
     updateField('profileImage', result.file.file_id || result.file.url || '')
   }
 
-  const validate = () => {
+  // Every rule of the form as a plain result (nothing is set here): Save runs all of it, Next / leaving a tab only the part
+  // that belongs to that tab.
+  const collectErrors = () => {
     const nextErrors = {}
 
     if (!formData.customerName.trim()) nextErrors.customerName = 'Customer name is required.'
@@ -989,6 +1017,11 @@ export default function CustomerForm({
     else if (/e/i.test(String(formData.creditLimit))) nextErrors.creditLimit = 'Enter a plain number, not scientific notation.'
 
     for (const key of Object.keys(nextErrors)) { if (!visibleErrors(nextErrors)[key]) delete nextErrors[key] }
+    return nextErrors
+  }
+
+  const validate = () => {
+    const nextErrors = collectErrors()
     setErrors(nextErrors)
 
     const errorFieldNames = Object.keys(nextErrors)
@@ -1224,12 +1257,14 @@ export default function CustomerForm({
               {formSections.map((sectionItem) => {
                 const Icon = sectionItem.icon
                 const isActive = sectionItem.id === activeSection
+                // A tab that holds a field with an error is marked red, so the person does not have to guess where it is.
+                const hasError = Object.entries(errors).some(([name, message]) => message && sectionOfField(name)?.id === sectionItem.id)
 
                 return (
                   <button
                     key={sectionItem.id}
                     type="button"
-                    onClick={() => setActiveSection(sectionItem.id)}
+                    onClick={() => openSection(sectionItem.id)}
                     className={`flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium transition-all ${
                       isActive
                         ? 'bg-surface text-primary-700 shadow-(--shadow-xs) ring-1 ring-neutral-200'
@@ -1237,7 +1272,8 @@ export default function CustomerForm({
                     }`}
                   >
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{sectionItem.title}</span>
+                    <span className={`truncate ${hasError ? 'text-red-600' : ''}`}>{sectionItem.title}</span>
+                    {hasError && <span className="ml-auto size-2 shrink-0 rounded-full bg-red-500" aria-label="This tab has an error" />}
                   </button>
                 )
               })}
