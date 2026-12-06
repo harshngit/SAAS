@@ -384,6 +384,19 @@ export async function updateCustomer(customerId, payload) {
       headers: authHeader(),
     })
 
+    // Documents the person removed in the form are deleted only now - after the update itself went through. A document
+    // that is already gone (404) counts as removed. If one cannot be deleted the customer IS saved, but the form stays
+    // open with that message so the person can try again. No status is returned on purpose: a refused status would make
+    // the form delete the new uploads that this update already attached.
+    const removedIds = Array.isArray(payload?.removedDocumentIds) ? payload.removedDocumentIds.filter(Boolean) : []
+    if (removedIds.length > 0) {
+      const outcomes = await Promise.all(removedIds.map((documentId) => deleteCustomerDocument(customerId, documentId)))
+      const failed = outcomes.find((outcome) => !outcome.success && outcome.status !== 404)
+      if (failed) {
+        return { success: false, error: `Customer saved, but a document could not be removed: ${failed.error}` }
+      }
+    }
+
     return { success: true, customer: normalizeSectionedCustomer(data) }
   } catch (error) {
     const errorData = error.response?.data
@@ -533,7 +546,7 @@ export async function deleteCustomerDocument(customerId, documentId) {
       'Unable to delete this document. Please try again.',
     )
 
-    return { success: false, error: message }
+    return { success: false, error: message, status: error.response?.status }
   }
 }
 

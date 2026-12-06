@@ -2696,6 +2696,9 @@ export default function CompanySettings() {
   const [fileUploadErrors, setFileUploadErrors] = useState({});
   const [uploadedFileNames, setUploadedFileNames] = useState({});
   const [uploadedFileTypes, setUploadedFileTypes] = useState({});
+  // "Other business documents" the person pressed Remove on: what they showed before (to restore on Cancel). The DELETE
+  // only runs on Save.
+  const [pendingOtherDocsClear, setPendingOtherDocsClear] = useState(null);
   const activeNavItem =
     settingsNav.find((item) => item.id === activeTab) || settingsNav[0];
   const handledCompletionNavigationRef = useRef("");
@@ -3141,6 +3144,14 @@ export default function CompanySettings() {
 
     if (files.length === 0) return;
 
+    if (name === "otherBusinessDocumentsFile" && pendingOtherDocsClear) {
+      setFileUploadErrors((prev) => ({
+        ...prev,
+        [name]: "The existing documents are marked for removal. Save (or Cancel) first, then upload new files.",
+      }));
+      return;
+    }
+
     const oversizedFile = files.find((file) => file.size > maxCompanyFileSize);
 
     if (oversizedFile) {
@@ -3250,24 +3261,15 @@ export default function CompanySettings() {
     setFileUploadErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  const handleRemoveOtherBusinessDocuments = async (name) => {
+  // Remove only marks the saved documents; the DELETE runs on Save (Cancel brings them back).
+  const handleRemoveOtherBusinessDocuments = (name) => {
     setFileUploadErrors((prev) => ({ ...prev, [name]: "" }));
-    setUploadingFiles((prev) => ({ ...prev, [name]: true }));
-
-    const result = await clearOrganizationOtherDocuments();
-
-    setUploadingFiles((prev) => ({ ...prev, [name]: false }));
-
-    if (!result.success) {
-      setFileUploadErrors((prev) => ({ ...prev, [name]: result.error }));
-      return;
-    }
-
-    handleRemoveFile(name);
-    showToast({
-      title: "Documents removed",
-      message: "Other business documents removed successfully.",
+    setPendingOtherDocsClear({
+      value: companyData[name],
+      name: uploadedFileNames[name],
+      type: uploadedFileTypes[name],
     });
+    handleRemoveFile(name);
   };
 
   const handleRemoveLogo = (name) => {
@@ -3295,6 +3297,15 @@ export default function CompanySettings() {
 
   const handleCancel = () => {
     resetCompanyData();
+    if (pendingOtherDocsClear) {
+      const { value, name, type } = pendingOtherDocsClear;
+      setCompanyData((prev) => ({ ...prev, otherBusinessDocumentsFile: value }));
+      setPendingOtherDocsClear(null);
+      setTimeout(() => {
+        setUploadedFileNames((prev) => ({ ...prev, otherBusinessDocumentsFile: name }));
+        setUploadedFileTypes((prev) => ({ ...prev, otherBusinessDocumentsFile: type }));
+      }, 0);
+    }
     clearPendingLogo();
     clearPendingSignature();
     setUploadedFileNames({});
@@ -3406,6 +3417,16 @@ export default function CompanySettings() {
         setSaveError(result.error);
       }
       return;
+    }
+
+    if (pendingOtherDocsClear) {
+      const clearResult = await clearOrganizationOtherDocuments();
+      if (!clearResult.success) {
+        setIsSaving(false);
+        setSaveError(`Settings saved, but the other documents could not be removed: ${clearResult.error}`);
+        return;
+      }
+      setPendingOtherDocsClear(null);
     }
 
     const nextOrganization = result.organization || loadedOrganization;
@@ -4347,6 +4368,9 @@ export default function CompanySettings() {
                     multiple
                     {...getUploadFieldState("otherBusinessDocumentsFile")}
                   /></ConfiguredField>
+                  {pendingOtherDocsClear && (
+                    <p className="text-xs font-medium text-amber-700">Other business documents will be removed when you press Save.</p>
+                  )}
                 </div>
               </section>
             ) : activeTab === "additional-info" ? (

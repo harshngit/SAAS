@@ -512,7 +512,7 @@ function DocumentThumbnail({ preview }) {
 // Same card layout as Company Settings' Documents tab (thumbnail box + Preview/Upload/Remove),
 // kept visually consistent across the app - just fed from this form's own richer preview data
 // (real image/PDF thumbnails, and a horizontal strip for the "other documents" multi-file slot).
-function CustomerUploadField({ field, value, previews, onChange, onRemove, error, uploading = false, unsaved = false }) {
+function CustomerUploadField({ field, value, previews, onChange, onRemove, onUndoRemove, error, uploading = false, unsaved = false, pendingRemoval = false }) {
   const hasValue = Boolean(value)
   const primaryPreview = previews?.[0]
   const extraPreviews = previews?.slice(1) || []
@@ -527,12 +527,12 @@ function CustomerUploadField({ field, value, previews, onChange, onRemove, error
               {field.label}
               {field.required && <span className="text-red-500"> *</span>}
             </p>
-            <Badge variant={uploading ? 'info' : unsaved ? 'warning' : hasValue ? 'success' : 'neutral'}>
-              {uploading ? 'Uploading…' : unsaved ? 'Not saved yet' : hasValue ? 'Uploaded' : 'Not uploaded'}
+            <Badge variant={uploading ? 'info' : pendingRemoval ? 'danger' : unsaved ? 'warning' : hasValue ? 'success' : 'neutral'}>
+              {uploading ? 'Uploading…' : pendingRemoval ? 'Will be removed on Save' : unsaved ? 'Not saved yet' : hasValue ? 'Uploaded' : 'Not uploaded'}
             </Badge>
           </div>
           {field.description && <p className="mt-0.5 text-xs text-neutral-500">{field.description}</p>}
-          {hasValue && !uploading && <p className="mt-1 truncate text-xs font-medium text-primary-700">{value}</p>}
+          {hasValue && !uploading && <p className={`mt-1 truncate text-xs font-medium ${pendingRemoval ? 'text-neutral-400 line-through' : 'text-primary-700'}`}>{value}</p>}
 
           {extraPreviews.length > 0 && (
             <div className="mt-2">
@@ -573,11 +573,11 @@ function CustomerUploadField({ field, value, previews, onChange, onRemove, error
             <button
               type="button"
               disabled={!hasValue || uploading}
-              onClick={onRemove}
+              onClick={pendingRemoval ? onUndoRemove : onRemove}
               className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-surface px-3.5 text-xs font-medium tracking-tight text-neutral-700 transition-all hover:border-primary-300 hover:bg-primary-50/60 hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
-              Remove
+              {pendingRemoval ? 'Undo remove' : 'Remove'}
             </button>
           </div>
           {error && <span className="mt-2 block text-xs text-red-600">{error}</span>}
@@ -615,6 +615,8 @@ export default function CustomerForm({
   const stagedFileIdsRef = useRef({})
   // The documents already on the customer being edited, per field: what a field shows again when its waiting upload is removed.
   const savedDocumentsRef = useRef({})
+  // Saved documents the person pressed Remove on, per field. Nothing is deleted until Save; Back leaves them as they were.
+  const [removedDocuments, setRemovedDocuments] = useState({})
   const [uploadingField, setUploadingField] = useState('')
   const [documentsError, setDocumentsError] = useState('')
   const [profileImageUploading, setProfileImageUploading] = useState(false)
@@ -663,6 +665,7 @@ export default function CustomerForm({
     })
     setUploadedFileUrls({})
     stagedFileIdsRef.current = {}
+    setRemovedDocuments({})
     setProfileImageError('')
     setProfileImageUploading(false)
   }, [customer, currentUser, initialCustomer, isOpen, isSalesOfficer, salesOfficerOptions, uploads])
@@ -762,7 +765,7 @@ export default function CustomerForm({
     const staged = multiple ? [...(stagedFileIdsRef.current[name] || []), ...fileIds] : fileIds[0] || ''
     stagedFileIdsRef.current[name] = staged
 
-    const kept = multiple ? uploadPreviewsRef.current[name] || [] : []
+    const kept = multiple && !removedDocuments[name] ? uploadPreviewsRef.current[name] || [] : []
     const shown = [...kept, ...toUploadPreviews(result.files, selectedFiles)]
     uploadPreviewsRef.current = { ...uploadPreviewsRef.current, [name]: shown }
     setUploadPreviews(uploadPreviewsRef.current)
@@ -867,41 +870,28 @@ export default function CustomerForm({
       return
     }
 
-    // Existing customer: these documents are already attached server-side, so removing the
-    // field must actually delete them there too, not just clear the local preview. A customer
-    // PATCH can't do this - the backend silently ignores `null`/`[]` in the documents section
-    // (live-verified) - so detaching still goes through the dedicated per-document delete.
-    const docsToDelete = (uploadPreviews[name] || []).filter((doc) => doc.id)
-    if (docsToDelete.length === 0) {
+    // Existing customer: the documents are attached server-side, so Remove only MARKS them. The DELETE calls run on Save (after
+    // the customer PATCH succeeded, see updateCustomer); Back without saving leaves the saved files exactly as they were.
+    const docsToRemove = (uploadPreviewsRef.current[name] || uploadPreviews[name] || []).filter((doc) => doc.id)
+    if (docsToRemove.length === 0) {
       updateField(name, '')
       return
     }
 
     setDocumentsError('')
-    setUploadingField(name)
+    setRemovedDocuments((current) => ({ ...current, [name]: docsToRemove }))
+  }
 
-    const results = await Promise.all(docsToDelete.map((doc) => deleteCustomerDocument(customerId, doc.id)))
-    setUploadingField('')
-
-    const failure = results.find((result) => !result.success)
-    if (failure) {
-      setDocumentsError(failure.error)
-      return
-    }
-
-    delete savedDocumentsRef.current[name]
-    setUploadPreviews((current) => {
-      revokeUploadPreviewUrls(current[name])
-      const { [name]: removed, ...remaining } = current
-      void removed
-      uploadPreviewsRef.current = remaining
-      return remaining
+  const handleUploadUndoRemove = (name) => {
+    setRemovedDocuments((current) => {
+      const { [name]: restored, ...others } = current
+      void restored
+      return others
     })
-    updateField(name, '')
   }
 
   // A waiting upload counts as a change even when its file name matches the saved one.
-  const hasChanges = !customer || Object.keys(uploadedFileUrls).length > 0 || JSON.stringify(normalizeComparableForm(formData)) !== JSON.stringify(normalizeComparableForm(initialFormData))
+  const hasChanges = !customer || Object.keys(uploadedFileUrls).length > 0 || Object.keys(removedDocuments).length > 0 || JSON.stringify(normalizeComparableForm(formData)) !== JSON.stringify(normalizeComparableForm(initialFormData))
 
   const updateField = (field, value) => {
     setFormData((current) => {
@@ -1031,6 +1021,8 @@ export default function CustomerForm({
       creditLimit: Number(formData.creditLimit) || 0,
       notes: formData.notes.trim(),
       isActive: formData.status !== 'inactive' && formData.status !== 'blacklisted',
+      // Saved documents marked with Remove: deleted only now, after the customer update succeeded.
+      removedDocumentIds: Object.values(removedDocuments).flat().map((doc) => doc.id).filter(Boolean),
     }
 
     // Files named in this save may end up on the customer; only a definite rejection hands them back.
@@ -1182,6 +1174,8 @@ export default function CustomerForm({
           previews={uploadPreviews[field.name]}
           onChange={(files) => handleUploadChange(field.name, files)}
           onRemove={() => handleUploadRemove(field.name)}
+          onUndoRemove={() => handleUploadUndoRemove(field.name)}
+          pendingRemoval={Boolean(removedDocuments[field.name]) && !uploadedFileUrls[field.name]}
           error={errors[field.name]}
           uploading={uploadingField === field.name}
           unsaved={Boolean(customer?.id && uploadedFileUrls[field.name])}
