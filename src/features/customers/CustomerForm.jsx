@@ -513,7 +513,9 @@ function DocumentThumbnail({ preview }) {
 // kept visually consistent across the app - just fed from this form's own richer preview data
 // (real image/PDF thumbnails, and a horizontal strip for the "other documents" multi-file slot).
 function CustomerUploadField({ field, value, previews, onChange, onRemove, onUndoRemove, error, uploading = false, unsaved = false, pendingRemoval = false }) {
-  const hasValue = Boolean(value)
+  // The label follows the real documents: an empty list ([] is truthy in JS) or an empty string means nothing is uploaded.
+  const hasValue = Array.isArray(value) ? value.length > 0 : Boolean(value)
+  const valueText = Array.isArray(value) ? `${value.length} file(s)` : value
   const primaryPreview = previews?.[0]
   const extraPreviews = previews?.slice(1) || []
 
@@ -532,7 +534,7 @@ function CustomerUploadField({ field, value, previews, onChange, onRemove, onUnd
             </Badge>
           </div>
           {field.description && <p className="mt-0.5 text-xs text-neutral-500">{field.description}</p>}
-          {hasValue && !uploading && <p className={`mt-1 truncate text-xs font-medium ${pendingRemoval ? 'text-neutral-400 line-through' : 'text-primary-700'}`}>{value}</p>}
+          {hasValue && !uploading && <p className={`mt-1 truncate text-xs font-medium ${pendingRemoval ? 'text-neutral-400 line-through' : 'text-primary-700'}`}>{valueText}</p>}
 
           {extraPreviews.length > 0 && (
             <div className="mt-2">
