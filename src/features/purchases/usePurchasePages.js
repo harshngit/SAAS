@@ -8,9 +8,10 @@ const empty = { key: null, rows: [], total: 0, page: 0, loading: false, loadingM
 
 // Purchases for a screen that has to offer ALL of them: the newest 100 in one request, then 100 more each time the
 // person asks (loadMore). Pages are never fetched in a loop - every request is slow on this backend.
-// `supplierId` narrows the list to one supplier; `enabled: false` loads nothing.
-export function usePurchasePages({ supplierId = '', enabled = true } = {}) {
-  const key = enabled ? `supplier:${supplierId}` : null
+// `supplierId` narrows the list to one supplier; `search`, `status` and `paymentStatus` are answered by the server too
+// (GET /purchases), so a search reaches purchases that are not loaded yet; `enabled: false` loads nothing.
+export function usePurchasePages({ supplierId = '', enabled = true, search = '', status = '', paymentStatus = '' } = {}) {
+  const key = enabled ? `supplier:${supplierId}|q:${search}|s:${status}|p:${paymentStatus}` : null
   const [state, setState] = useState(empty)
   // Only the latest request may write: a slow answer for a supplier that is no longer selected is dropped.
   const latest = useRef(0)
@@ -21,7 +22,7 @@ export function usePurchasePages({ supplierId = '', enabled = true } = {}) {
     setState((current) => (page === 1
       ? { ...empty, key, loading: true }
       : { ...current, loadingMore: true, error: '' }))
-    const result = await listPurchases({ supplier_id: supplierId || undefined, page, page_size: PURCHASE_PAGE_SIZE })
+    const result = await listPurchases({ supplier_id: supplierId || undefined, search: search || undefined, status: status || undefined, payment_status: paymentStatus || undefined, page, page_size: PURCHASE_PAGE_SIZE })
     if (request !== latest.current) return
     setState((current) => {
       if (!result.success) return { ...current, loading: false, loadingMore: false, error: result.error }
@@ -31,7 +32,7 @@ export function usePurchasePages({ supplierId = '', enabled = true } = {}) {
       const rows = [...kept, ...result.purchases.filter((row) => !seen.has(row.id))]
       return { key, rows, total: result.total, page, loading: false, loadingMore: false, error: '' }
     })
-  }, [key, supplierId])
+  }, [key, supplierId, search, status, paymentStatus])
 
   useEffect(() => {
     if (!key) {

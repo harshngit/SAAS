@@ -22,6 +22,10 @@ const Select = forwardRef(function Select(
     // Lets the user commit whatever they typed as the value even when it matches no option -
     // e.g. a free-text UOM/tag field that also offers common picks. No effect unless searchable.
     creatable = false,
+    // Opt-in server-side search: the options already ARE the server's answer, so they are not filtered again here;
+    // onSearchQuery(text) is called with what the person types while the menu is open ('' when it opens).
+    serverSearch = false,
+    onSearchQuery,
     // Opt-in: `value`/`onChange` carry an array instead of a single value, the menu stays open
     // across picks (toggling membership) instead of closing after one, and the trigger shows
     // "N selected" instead of a single label. Every other Select consumer is unaffected.
@@ -53,7 +57,7 @@ const Select = forwardRef(function Select(
       ? selectedOptions[0].label
       : `${selectedOptions.length} selected`
   const visibleOptions = useMemo(() => {
-    if (!searchable) return options
+    if (!searchable || serverSearch) return options
 
     const normalizedQuery = searchQuery.trim().toLowerCase()
     if (!normalizedQuery) return options
@@ -61,7 +65,7 @@ const Select = forwardRef(function Select(
     return options.filter((option) =>
       `${option.label} ${option.searchText || ''}`.toLowerCase().includes(normalizedQuery),
     )
-  }, [options, searchable, searchQuery])
+  }, [options, searchable, serverSearch, searchQuery])
   const trimmedSearchQuery = searchQuery.trim()
   const showCreateOption =
     creatable &&
@@ -89,6 +93,11 @@ const Select = forwardRef(function Select(
     }
     setSearchQuery(isOpen ? '' : selectedOption?.label || '')
   }, [searchable, isOpen, selectedOption?.label, multiple, multiTriggerLabel])
+
+  useEffect(() => {
+    if (searchable && isOpen && onSearchQuery) onSearchQuery(searchQuery.trim())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchable, isOpen, searchQuery])
 
   useEffect(() => {
     const handlePointerDown = (event) => {

@@ -107,7 +107,14 @@ export default function SupplierInvoiceForm() {
   // Real-mode reference data
   const [realSuppliers, setRealSuppliers] = useState([])
   // The selected supplier's purchases, 100 at a time (see usePurchasePages).
-  const purchasePages = usePurchasePages({ supplierId: form.supplierId, enabled: !DEMO_MODE && Boolean(form.supplierId) })
+  // Typing in the picker asks the server (debounced), so a purchase that is not among the loaded ones can be found.
+  const [purchaseQuery, setPurchaseQuery] = useState('')
+  const [purchaseSearch, setPurchaseSearch] = useState('')
+  useEffect(() => {
+    const timeout = setTimeout(() => setPurchaseSearch(purchaseQuery), 350)
+    return () => clearTimeout(timeout)
+  }, [purchaseQuery])
+  const purchasePages = usePurchasePages({ supplierId: form.supplierId, search: purchaseSearch, enabled: !DEMO_MODE && Boolean(form.supplierId) })
   const realPurchases = useMemo(
     () => purchasePages.rows.filter((p) => BILLABLE_PURCHASE_STATUSES.has(String(p.status).toLowerCase())),
     [purchasePages.rows],
@@ -314,6 +321,9 @@ export default function SupplierInvoiceForm() {
       })
       return
     }
+    // Keep the chosen purchase's label: a later search may no longer list it.
+    const chosen = realPurchases.find((purchase) => purchase.id === purchaseId)
+    setLinkedPurchase(chosen ? { id: chosen.id, label: chosen.purchaseNumber || chosen.invoiceNumber } : null)
     update({ purchaseId })
     if (!purchaseId) {
       update({ purchaseId: '', items: [emptyItem()] })
@@ -456,6 +466,8 @@ export default function SupplierInvoiceForm() {
                 disabled={!form.supplierId}
                 placeholder="Search purchase number"
                 searchable
+                serverSearch={!DEMO_MODE}
+                onSearchQuery={setPurchaseQuery}
               />
               {purchasePages.error && !purchasePages.hasMore && (
                 <p role="alert" className="text-xs text-red-600">

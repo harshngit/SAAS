@@ -5,6 +5,7 @@ import { PAGE_SIZE_CHOICES } from '../../components/ui/PaginationFooter'
 const DEFAULT_VIEW = {
   search: '',
   supplierFilter: 'all',
+  supplierLabel: '',
   purchaseStatusFilter: 'all',
   receivingStatusFilter: 'all',
   paymentStatusFilter: 'all',
@@ -21,6 +22,7 @@ const DEFAULT_VIEW = {
 const URL_NAMES = {
   search: 'q',
   supplierFilter: 'supplier',
+  supplierLabel: 'supplier_name',
   purchaseStatusFilter: 'status',
   receivingStatusFilter: 'receiving',
   paymentStatusFilter: 'payment',
