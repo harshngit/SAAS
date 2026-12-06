@@ -783,16 +783,17 @@ export const REPORT_CONFIG = {
     category: 'financial',
     description: 'Assets, liabilities and equity as of a single date.',
     // A point-in-time statement, not a date-range report - suppresses the generic Date From/To
-    // panel in favour of the single `as_of_date` filter below.
+    // panel in favour of the single "As of" date in the toolbar (sent as as_of_date, default today).
     noAsOfDate: true,
+    asOfInline: true,
+    // An empty/"unconfigured" ledger shows a plain set-up message instead of a table of zero rows.
+    unconfiguredMessage: true,
     supportsSearch: true,
     // A statement line (Section/Particulars/Amount) is not an individually-exportable document -
     // no confirmed id field exists for one, and row export isn't meaningful here the way it is
     // for a real transaction row. Only the top-level full Export PDF/Excel applies.
     supportsRowExport: false,
-    filters: [
-      { key: 'as_of_date', type: 'date', label: 'As Of Date' },
-    ],
+    filters: [],
     summaryCards: [],
     columns: [
       col('section', 'Section', 'status'),
@@ -806,6 +807,7 @@ export const REPORT_CONFIG = {
     category: 'financial',
     description: 'Breakdown of one Balance Sheet schedule.',
     noAsOfDate: true,
+    asOfInline: true,
     supportsSearch: true,
     requiredFilterKey: 'schedule',
     requiredFilterPrompt: 'Select a schedule to see its breakdown.',
@@ -817,7 +819,6 @@ export const REPORT_CONFIG = {
       // invoice_type/section/line_item, which are all explicitly documented) - left as free text
       // rather than guessing a list of valid values.
       { key: 'schedule', type: 'text', label: 'Schedule' },
-      { key: 'as_of_date', type: 'date', label: 'As Of Date' },
     ],
     summaryCards: [],
     columns: [

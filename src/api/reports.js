@@ -2,6 +2,7 @@ import { useAuthStore } from '../store/authStore'
 import { apiClient } from './client'
 import { DEMO_MODE } from '../config/demoMode'
 import { getDemoReport } from '../features/reports/reportsDemoData'
+import { planErrorCode } from './entitlements'
 
 function formatApiError(errorData, fallbackMessage = 'Something went wrong. Please try again.') {
   if (!errorData) {
@@ -71,7 +72,7 @@ export async function getReport(type, filters = {}) {
       'Unable to load this report. Please try again.',
     )
 
-    return { success: false, error: message, status: error.response?.status }
+    return { success: false, error: message, status: error.response?.status, code: planErrorCode(error) }
   }
 }
 

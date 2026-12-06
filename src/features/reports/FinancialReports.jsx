@@ -21,6 +21,7 @@ import { useEntitlements } from '../../entitlements/EntitlementsContext'
 import { REPORT_TYPE_TO_ENTITLEMENT_KEY } from '../../entitlements/entitlementKeys'
 import PlanRestricted from '../../entitlements/PlanRestricted'
 import { DEMO_MODE } from '../../config/demoMode'
+import { toLocalDateString } from '../../utils/format'
 import { PERIOD_OPTIONS, getDateRangeForPeriod } from './reportConstants'
 import { getReportConfig, resolveValidGroupBy } from './reportConfig'
 import { resolveColumns } from './reportDataUtils'
@@ -94,6 +95,9 @@ export default function FinancialReports({
   const [report, setReport] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [loadErrorCode, setLoadErrorCode] = useState(null)
+  // Point-in-time statements (Balance Sheet) use one "As of" date, default today, instead of a period range.
+  const [asOfDate, setAsOfDate] = useState(() => toLocalDateString(new Date()))
   const [isExporting, setIsExporting] = useState('')
   const [exportError, setExportError] = useState('')
 
@@ -255,7 +259,8 @@ export default function FinancialReports({
   // a searchParams change, reportType/groupBy already match by the time this runs and it's a no-op.
   useEffect(() => {
     const urlReport = searchParams.get('report')
-    const nextType = lockReportType ? defaultReport : getReportConfig(urlReport) ? urlReport : DEFAULT_REPORT
+    // No (or an unknown) ?report= falls back to THIS page's own default (Balance Sheet, GST, ...), not always to Sales.
+    const nextType = lockReportType ? defaultReport : getReportConfig(urlReport) ? urlReport : getReportConfig(defaultReport) ? defaultReport : DEFAULT_REPORT
     const urlGroupBy = searchParams.get('group_by')
 
     if (nextType !== reportType) {
@@ -297,9 +302,10 @@ export default function FinancialReports({
       params.date_from = dateFrom
       params.date_to = dateTo
     }
+    if (config?.asOfInline && asOfDate) params.as_of_date = asOfDate
     if (config?.fixedParams) Object.assign(params, config.fixedParams)
     return params
-  }, [filters, search, page, pageSize, groupBy, config, dateFrom, dateTo])
+  }, [filters, search, page, pageSize, groupBy, config, dateFrom, dateTo, asOfDate])
 
   // Guards against out-of-order responses: if the user switches report/filters again before an
   // in-flight request resolves, only the LATEST request's result is ever applied - an older,
@@ -333,6 +339,7 @@ export default function FinancialReports({
     const requestId = ++requestIdRef.current
     setIsLoading(true)
     setLoadError('')
+    setLoadErrorCode(null)
     setReport(null)
 
     const result = await getReport(reportType, requestParams)
@@ -344,6 +351,7 @@ export default function FinancialReports({
       // A 400 here means the request sent a filter this report doesn't support - should be
       // prevented by reportConfig's own per-report filter scoping, but if it ever happens, this
       // reads as an honest, actionable message rather than raw backend JSON.
+      setLoadErrorCode(result.code || null)
       setLoadError(result.status === 400 ? 'One or more selected filters are not supported for this report.' : result.error)
       return
     }
@@ -388,6 +396,13 @@ export default function FinancialReports({
   const currentPage = pagination?.page ?? page
 
   const isDemoUnavailable = loadError === 'demo-unavailable'
+  const isPlanBlocked = Boolean(loadError) && loadErrorCode === 'PLAN_FEATURE_NOT_AVAILABLE'
+  // Balance Sheet before any opening balances/transactions exist: the backend says status "unconfigured" (all totals 0).
+  // This is a set-up state, not an error and not "no matching records".
+  const isUnconfigured = Boolean(config?.unconfiguredMessage) && Boolean(report) && !loadError && (
+    report.summary?.status === 'unconfigured' || report.summary?.completeness_status === 'unconfigured' || report.meta?.completeness_status === 'unconfigured'
+    || (rows.length === 0 && !Number(report.summary?.total_assets) && !Number(report.summary?.total_liabilities) && !Number(report.summary?.total_equity))
+  )
   const hasData = config?.isSpecialView === 'pnl'
     ? Object.keys(report?.summary || {}).length > 0
     : rows.length > 0
@@ -474,7 +489,7 @@ export default function FinancialReports({
 
   // The report body sits straight on the card like every other list (Customers, Expenses): when there is data the
   // table runs edge to edge with no second box around it; messages / loaders / empty states keep their own padding.
-  const showData = isReportEntitled(reportType) && !isLoading && !(loadError && !isDemoUnavailable) && !isDemoUnavailable && !missingRequiredFilter && hasData
+  const showData = isReportEntitled(reportType) && !isLoading && !(loadError && !isDemoUnavailable) && !isDemoUnavailable && !missingRequiredFilter && !isUnconfigured && hasData
 
   return (
     <div className="listing-page space-y-4">
@@ -506,6 +521,20 @@ export default function FinancialReports({
                   onChange={(event) => handlePeriodChange(event.target.value)}
                   className="w-36"
                   triggerClassName="h-9 rounded-xl bg-surface py-1.5 text-xs"
+                />
+              )}
+
+              {config?.asOfInline && (
+                <DatePicker
+                  value={asOfDate}
+                  onChange={(value) => { if (value) { setAsOfDate(value); setPage(1) } }}
+                  max={toLocalDateString(new Date())}
+                  displayFormat="dd MMM yyyy"
+                  ariaLabel="As of date"
+                  title="As of date"
+                  className="w-44"
+                  triggerClassName="h-9 rounded-xl bg-surface py-1.5 text-xs"
+                  placeholder="As of date"
                 />
               )}
 
@@ -544,7 +573,10 @@ export default function FinancialReports({
             </div>
           </div>
 
-          {config?.noAsOfDate && (
+          {config?.asOfInline && (
+            <p className="text-xs font-medium text-neutral-400">Position as of the selected date (default: today).</p>
+          )}
+          {config?.noAsOfDate && !config?.asOfInline && (
             <p className="text-xs font-medium text-neutral-400">Current ageing position - this report reflects balances as of right now, not a historical date range.</p>
           )}
           {config?.valuationNote && (
@@ -564,6 +596,8 @@ export default function FinancialReports({
             <PlanRestricted description={`${config?.label || 'This report'} is not included in your current plan.`} />
           ) : isLoading ? (
             <LoadingSpinner variant="report" columns={columns} stats={config?.summaryCards?.length || 0} chart label={`Loading ${config?.label || 'report'}…`} />
+          ) : isPlanBlocked ? (
+            <PlanRestricted description={`${config?.label || 'This report'} is not included in your current plan.`} />
           ) : loadError && !isDemoUnavailable ? (
             <EmptyState
               icon={FileSpreadsheet}
@@ -575,6 +609,8 @@ export default function FinancialReports({
             <EmptyState icon={FileSpreadsheet} title="Not available in demo mode" description="This report isn't simulated in demo mode. Connect the real backend to view it." />
           ) : missingRequiredFilter ? (
             <EmptyState icon={FileSpreadsheet} title="Select a filter to continue" description={config?.requiredFilterPrompt || 'This report needs one more selection before it can load.'} />
+          ) : isUnconfigured ? (
+            <EmptyState icon={FileSpreadsheet} title="Setup baaki hai" description="Balance Sheet abhi set up nahi hai. Accounts ke opening balances ya transactions jodne ke baad data dikhega." />
           ) : !hasData ? (
             <EmptyState icon={FileSpreadsheet} title="No report data found" description="No records match the selected filters." />
           ) : (
