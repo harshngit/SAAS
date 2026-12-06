@@ -24,6 +24,7 @@ import Select from '../../components/ui/Select'
 import { ROLES } from '../../auth/roles'
 import { listCustomerDocuments } from '../../api/customers'
 import { INDIAN_STATES, stateOptionsFor } from '../../constants/indianStates'
+import { LEAD_SOURCES, leadSourceOptionsFor } from '../../constants/leadSources'
 import { deleteFile, getFileUrl, uploadFile, uploadFiles as uploadGenericFiles } from '../../api/files'
 import { useStagedUploads } from '../../hooks/useStagedUploads'
 import { formatCurrency } from '../../utils/format'
@@ -133,7 +134,7 @@ const optionValues = {
   currency: ['INR', 'USD', 'AED', 'SGD', 'GBP'],
   paymentTerms: ['Net 15', 'Net 30', 'Advance', 'Immediate', 'Due on Receipt'],
   preferredPaymentMethod: ['Cash', 'Card', 'UPI', 'Bank Transfer', 'Cheque'],
-  leadSource: ['Website', 'Referral', 'Advertisement', 'Walk-in', 'Sales Visit', 'Marketplace'],
+  leadSource: LEAD_SOURCES,
   territory: ['North', 'South', 'East', 'West', 'Central'],
   customerPriority: ['Low', 'Medium', 'High', 'VIP'],
 }
@@ -1110,7 +1111,7 @@ export default function CustomerForm({
 
     if (field.input === 'select') {
       // State: every Indian state / UT, searchable; a saved value that is not in the list is still shown and kept.
-      const options = field.name === 'customerType' ? customerTypeOptions : field.name === 'state' ? stateOptionsFor(formData.state) : toOptions(optionValues[field.name] || [])
+      const options = field.name === 'customerType' ? customerTypeOptions : field.name === 'state' ? stateOptionsFor(formData.state) : field.name === 'leadSource' ? leadSourceOptionsFor(formData.leadSource) : toOptions(optionValues[field.name] || [])
 
       return (
         <Select

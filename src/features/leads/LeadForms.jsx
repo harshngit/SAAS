@@ -6,7 +6,8 @@ import { LocateFixed, X } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
-import { LEAD_SEGMENT_OPTIONS, LEAD_SOURCE_OPTIONS, LEAD_TYPE_OPTIONS, leadInterestedProductList, manualStatusOptionsFor } from '../../api/leads'
+import { leadSourceOptionsFor } from '../../constants/leadSources'
+import { LEAD_SEGMENT_OPTIONS, LEAD_TYPE_OPTIONS, leadInterestedProductList, manualStatusOptionsFor } from '../../api/leads'
 import { formatLeadStatus } from './leadActivity'
 import InterestedProductsField from './InterestedProductsField'
 import MapPickerModal from '../../components/ui/MapPickerModal'
@@ -124,7 +125,7 @@ export function LeadEditForm({ isOpen = true, lead, salespersonOptions, saving, 
         <ConfiguredField module="lead" name="leadSource"><Select
           label="Lead Source"
           required
-          options={LEAD_SOURCE_OPTIONS}
+          options={leadSourceOptionsFor(formData.leadSource)}
           value={formData.leadSource}
           onChange={(event) => updateField('leadSource', event.target.value)}
           error={errors.leadSource}

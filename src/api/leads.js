@@ -2,8 +2,17 @@ import { useAuthStore } from '../store/authStore'
 import { getPagedData } from './paging'
 import { apiClient } from './client'
 import { parseMapsCoordinates } from './customers'
+import { LEAD_SOURCE_ERROR, LEAD_SOURCE_OPTIONS, isAllowedLeadSource } from '../constants/leadSources'
 
+export { LEAD_SOURCE_OPTIONS }
+
+// A refused Lead Source comes back as a raw validation text ("lead_source: Value error, ..."): shown in plain words instead.
 function formatApiError(errorData, fallbackMessage = 'Something went wrong. Please try again.') {
+  const message = formatRawApiError(errorData, fallbackMessage)
+  return /lead_source/i.test(message) ? LEAD_SOURCE_ERROR : message
+}
+
+function formatRawApiError(errorData, fallbackMessage = 'Something went wrong. Please try again.') {
   if (!errorData) {
     return fallbackMessage
   }
@@ -13,7 +22,7 @@ function formatApiError(errorData, fallbackMessage = 'Something went wrong. Plea
   }
 
   if (Array.isArray(errorData)) {
-    return errorData.map((error) => formatApiError(error)).filter(Boolean).join(', ')
+    return errorData.map((error) => formatRawApiError(error)).filter(Boolean).join(', ')
   }
 
   if (typeof errorData === 'object') {
@@ -23,11 +32,11 @@ function formatApiError(errorData, fallbackMessage = 'Something went wrong. Plea
     }
 
     if (errorData.message || errorData.error) {
-      return formatApiError(errorData.message || errorData.error)
+      return formatRawApiError(errorData.message || errorData.error)
     }
 
     return Object.entries(errorData)
-      .map(([field, value]) => `${field}: ${formatApiError(value)}`)
+      .map(([field, value]) => `${field}: ${formatRawApiError(value)}`)
       .join(', ')
   }
 
@@ -77,15 +86,6 @@ export function manualStatusOptionsFor(currentStatus) {
   return LEAD_MANUAL_STATUS_OPTIONS.filter((option) => allowed.has(option.value))
 }
 
-export const LEAD_SOURCE_OPTIONS = [
-  { value: 'Website', label: 'Website' },
-  { value: 'Referral', label: 'Referral' },
-  { value: 'Walk-in', label: 'Walk-in' },
-  { value: 'Phone Call', label: 'Phone Call' },
-  { value: 'Campaign', label: 'Campaign' },
-  { value: 'Social Media', label: 'Social Media' },
-  { value: 'Data Calling', label: 'Data Calling' },
-]
 
 // What kind of business the lead is (carries over as the customer type on conversion).
 export const LEAD_TYPE_OPTIONS = [
@@ -109,11 +109,14 @@ export const LEAD_SEGMENT_OPTIONS = [
 ].map((value) => ({ value, label: value }))
 
 function buildLeadBody(payload) {
+  const leadSource = payload.leadSource || payload.lead_source || ''
   const body = {
-    lead_source: payload.leadSource || payload.lead_source || '',
     mobile_number: (payload.mobileNumber || payload.mobile_number || '').trim(),
     lead_status: payload.leadStatus || payload.lead_status || 'new',
   }
+  // A value that is not an allowed source (an older lead, e.g. "Phone Call") is left out of the request, so the lead
+  // can still be saved until someone picks a new source; the backend keeps what it has.
+  if (isAllowedLeadSource(leadSource) || !leadSource) body.lead_source = leadSource
 
   // Lead <-> Customer relationship fields (`customer_id`, `converted_customer_id`) are NEVER
   // sent from the normal create/edit form (crm_changes Phase 1 §8/§14). That link is only
