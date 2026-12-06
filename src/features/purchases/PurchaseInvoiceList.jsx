@@ -17,7 +17,8 @@ import EntitySearchSelect from '../reports/components/EntitySearchSelect'
 import { formatCurrency } from '../../utils/format'
 import { isWithinDateRange, resolveDateRange } from '../../utils/dateRange'
 import { DEMO_MODE } from '../../config/demoMode'
-import { deletePurchase, listPurchases } from '../../api/purchases'
+import { deletePurchase, getPurchasesSummary, listPurchases } from '../../api/purchases'
+import LoadErrorNotice from '../../components/ui/LoadErrorNotice'
 import { listSuppliers } from '../../api/suppliers'
 import { deriveReceivingStatus, derivePaymentStatus, derivePurchaseOutstanding, derivePurchaseStatus, getPurchaseActions } from './purchaseHelpers'
 import { DEMO_PURCHASES_ENABLED, demoPurchasesResolved, isDemoPurchase } from './purchaseDemoData'
@@ -61,7 +62,8 @@ export default function PurchaseInvoiceList() {
 
   const [purchases, setPurchases] = useState([])
   const [total, setTotal] = useState(0)
-  const [counts, setCounts] = useState({ all: null, pendingReceipts: null })
+  // Totals over every page for the current filters (GET /purchases/summary).
+  const [summary, setSummary] = useState({ data: null, error: '', loading: true })
   const [isLoading, setIsLoading] = useState(true)
   const [listError, setListError] = useState('')
 
@@ -111,10 +113,10 @@ export default function PurchaseInvoiceList() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
 
-  // One page at a time from the server: page, page_size, search, sort and the supplier / status filters all go to
-  // GET /purchases. Only the purchase date range has no API parameter - it narrows the page that is on screen.
+  // One page at a time from the server: page, page_size, search, sort, the supplier / status filters and the purchase date
+  // range all go to GET /purchases.
   const serverSort = headerSortBy ? sortParams : { sort_by: 'purchase_date', sort_order: sortFilter === 'oldest' ? 'asc' : 'desc' }
-  const filterKey = [searchTerm, supplierFilter, purchaseStatusFilter, receivingStatusFilter, paymentStatusFilter, serverSort.sort_by, serverSort.sort_order].join('|')
+  const filterKey = [searchTerm, supplierFilter, purchaseStatusFilter, receivingStatusFilter, paymentStatusFilter, dateFrom, dateTo, serverSort.sort_by, serverSort.sort_order].join('|')
   // The page number belongs to the filters it was chosen under: any change of search, filter or sort is page 1 again
   // (computed, not an effect, so the old page is never requested with the new filters).
   const [pageState, setPageState] = useState({ page: initialView.page, key: filterKey })
@@ -140,10 +142,21 @@ export default function PurchaseInvoiceList() {
         && (purchaseStatusFilter === 'all' || derivePurchaseStatus(purchase).key === purchaseStatusFilter)
         && (receivingStatusFilter === 'all' || deriveReceivingStatus(purchase).key === receivingStatusFilter)
         && (paymentStatusFilter === 'all' || derivePaymentStatus(purchase).key === paymentStatusFilter)
+        && isWithinDateRange(purchase.purchaseDate || purchase.invoiceDate, dateFrom, dateTo)
       ))
       setPurchases(matching.slice((page - 1) * pageSize, page * pageSize))
       setTotal(matching.length)
-      setCounts({ all: all.length, pendingReceipts: all.filter((purchase) => ['confirmed', 'closed'].includes(derivePurchaseStatus(purchase).key) && deriveReceivingStatus(purchase).key !== 'fully_received').length })
+      const live = matching.filter((purchase) => derivePurchaseStatus(purchase).key !== 'cancelled')
+      setSummary({
+        loading: false,
+        error: '',
+        data: {
+          count: matching.length,
+          totalValue: live.reduce((sum, purchase) => sum + (purchase.total || 0), 0),
+          outstanding: live.reduce((sum, purchase) => sum + (derivePurchaseOutstanding(purchase) || 0), 0),
+          pendingReceipts: live.filter((purchase) => ['confirmed'].includes(derivePurchaseStatus(purchase).key) && deriveReceivingStatus(purchase).key !== 'fully_received').length,
+        },
+      })
       setIsLoading(false)
       return
     }
@@ -156,6 +169,8 @@ export default function PurchaseInvoiceList() {
       status: purchaseStatusFilter,
       receiving_status: receivingStatusFilter,
       payment_status: paymentStatusFilter,
+      date_from: dateFrom || undefined,
+      date_to: dateTo || undefined,
       ...serverSort,
     })
     // A slower answer for an earlier page / search must never overwrite the one the person is waiting for.
@@ -178,22 +193,29 @@ export default function PurchaseInvoiceList() {
     loadPurchases()
   }, [loadPurchases])
 
-  // The overview numbers that a single page cannot give: three one-row requests (just the totals), once per visit.
-  const loadCounts = useCallback(async () => {
+  // The overview cards: totals over every page for the same filters as the list (not the sort / page). A newer request wins.
+  const summarySeq = useRef(0)
+  const summaryKey = [searchTerm, supplierFilter, purchaseStatusFilter, receivingStatusFilter, paymentStatusFilter, dateFrom, dateTo].join('|')
+  const loadSummary = useCallback(async () => {
     if (DEMO_MODE) return
-    const [every, notReceived, partlyReceived] = await Promise.all([
-      listPurchases({ page: 1, page_size: 1 }),
-      listPurchases({ page: 1, page_size: 1, status: 'confirmed', receiving_status: 'not_received' }),
-      listPurchases({ page: 1, page_size: 1, status: 'confirmed', receiving_status: 'partially_received' }),
-    ])
-    setCounts({
-      all: every.success ? every.total : null,
-      pendingReceipts: notReceived.success && partlyReceived.success ? notReceived.total + partlyReceived.total : null,
+    const request = ++summarySeq.current
+    setSummary((current) => ({ ...current, loading: true, error: '' }))
+    const result = await getPurchasesSummary({
+      search: searchTerm || undefined,
+      supplier_id: supplierFilter === 'all' ? undefined : supplierFilter,
+      status: purchaseStatusFilter,
+      receiving_status: receivingStatusFilter,
+      payment_status: paymentStatusFilter,
+      date_from: dateFrom || undefined,
+      date_to: dateTo || undefined,
     })
-  }, [])
+    if (request !== summarySeq.current) return
+    setSummary(result.success ? { data: result.summary, error: '', loading: false } : { data: null, error: result.error, loading: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summaryKey])
   useEffect(() => {
-    loadCounts()
-  }, [loadCounts])
+    loadSummary()
+  }, [loadSummary])
 
   const searchSuppliers = useCallback(async (query) => {
     const result = await listSuppliers({ search: query, page: 1, page_size: 25 })
@@ -202,12 +224,6 @@ export default function PurchaseInvoiceList() {
   }, [])
 
   const hasActiveFilter = Boolean(searchTerm) || supplierFilter !== 'all' || purchaseStatusFilter !== 'all' || receivingStatusFilter !== 'all' || paymentStatusFilter !== 'all' || datePreset !== 'all'
-  // The date range is the one filter the API cannot apply; it narrows the rows of the page on screen.
-  const visibleRows = useMemo(
-    () => (datePreset === 'all' ? purchases : purchases.filter((purchase) => isWithinDateRange(purchase.purchaseDate || purchase.invoiceDate, dateFrom, dateTo))),
-    [purchases, datePreset, dateFrom, dateTo],
-  )
-
   const viewQuery = purchasesViewQuery({
     search, supplierFilter, supplierLabel, purchaseStatusFilter, receivingStatusFilter, paymentStatusFilter, sortFilter, datePreset, customFrom, customTo,
     sortBy: headerSortBy,
@@ -219,13 +235,6 @@ export default function PurchaseInvoiceList() {
     rememberPurchasesView(basePath, viewQuery)
     if (searchParams.toString() !== viewQuery) setSearchParams(viewQuery, { replace: true })
   }, [basePath, viewQuery, searchParams, setSearchParams])
-
-  // Totals over everything come from the server counts; the money cards can only add up the page on screen.
-  const stats = useMemo(() => {
-    const pageValue = purchases.reduce((sum, purchase) => sum + (purchase.total || 0), 0)
-    const pageOutstanding = purchases.reduce((sum, purchase) => sum + (derivePurchaseOutstanding(purchase) || 0), 0)
-    return { total: counts.all, pageValue, pageOutstanding, pendingReceipts: counts.pendingReceipts }
-  }, [purchases, counts])
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
@@ -251,7 +260,7 @@ export default function PurchaseInvoiceList() {
     setIsDeleting(false)
     setDeleteTarget(null)
     loadPurchases()
-    loadCounts()
+    loadSummary()
   }
 
   return (
@@ -261,11 +270,12 @@ export default function PurchaseInvoiceList() {
       </div>
 
       <ListOverview>
-      <ListSummary loading={isLoading} className="grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={ClipboardList} iconVariant="primary" label="Total Purchases" value={stats.total ?? '—'} />
-        <StatCard icon={IndianRupee} iconVariant="info" label="Value (this page)" value={formatCurrency(stats.pageValue)} />
-        <StatCard icon={IndianRupee} iconVariant="warning" label="Outstanding (this page)" value={formatCurrency(stats.pageOutstanding)} />
-        <StatCard icon={PackageSearch} iconVariant="success" label="Pending Receipts" value={stats.pendingReceipts ?? '—'} />
+      {summary.error && <LoadErrorNotice className="mb-3" message={`Couldn't load the totals. ${summary.error}`} onRetry={loadSummary} />}
+      <ListSummary loading={summary.loading && !summary.data} className="grid-cols-2 lg:grid-cols-4">
+        <StatCard icon={ClipboardList} iconVariant="primary" label="Total Purchases" value={summary.data ? summary.data.count : '—'} />
+        <StatCard icon={IndianRupee} iconVariant="info" label="Total Purchase Value" value={summary.data ? formatCurrency(summary.data.totalValue) : '—'} />
+        <StatCard icon={IndianRupee} iconVariant="warning" label="Outstanding Payable" value={summary.data ? formatCurrency(summary.data.outstanding) : '—'} />
+        <StatCard icon={PackageSearch} iconVariant="success" label="Pending Receipts" value={summary.data ? summary.data.pendingReceipts : '—'} />
       </ListSummary>
       </ListOverview>
 
@@ -309,7 +319,7 @@ export default function PurchaseInvoiceList() {
                     <label className="flex flex-col gap-2 text-sm font-medium text-neutral-700">Payment Status
                       <Select options={paymentStatusFilterOptions} value={draft.paymentStatusFilter} onChange={(event) => set('paymentStatusFilter', event.target.value)} />
                     </label>
-                    <FilterDateRange label="Purchase Date (this page only)" draft={draft} set={set} errors={errors} />
+                    <FilterDateRange label="Purchase Date" draft={draft} set={set} errors={errors} />
                     <label className="flex flex-col gap-2 text-sm font-medium text-neutral-700">Sort By
                       <Select options={sortOptions} value={draft.sortFilter} onChange={(event) => set('sortFilter', event.target.value)} />
                     </label>
@@ -344,13 +354,13 @@ export default function PurchaseInvoiceList() {
                 Create Purchase
               </Button>
             </div>
-          ) : visibleRows.length === 0 ? (
-            <p className="py-10 text-center text-sm text-neutral-500">{total > 0 && datePreset !== 'all' ? 'No purchases on this page fall in the selected date range. Try another page.' : 'No purchases match the selected filters.'}</p>
+          ) : purchases.length === 0 ? (
+            <p className="py-10 text-center text-sm text-neutral-500">No purchases match the selected filters.</p>
           ) : (
             <>
               {/* Mobile cards */}
               <div className="space-y-3 p-4 md:hidden">
-                {visibleRows.map((purchase) => {
+                {purchases.map((purchase) => {
                   const purchaseStatus = derivePurchaseStatus(purchase)
                   const receiving = deriveReceivingStatus(purchase)
                   const payment = derivePaymentStatus(purchase)
@@ -405,7 +415,7 @@ export default function PurchaseInvoiceList() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {visibleRows.map((purchase) => {
+                  {purchases.map((purchase) => {
                     const purchaseStatus = derivePurchaseStatus(purchase)
                     const receiving = deriveReceivingStatus(purchase)
                     const payment = derivePaymentStatus(purchase)

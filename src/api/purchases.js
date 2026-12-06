@@ -291,6 +291,9 @@ export async function listPurchases(params = {}) {
     if (params.page_size !== undefined) queryParams.page_size = params.page_size
     if (params.sort_by) queryParams.sort_by = params.sort_by
     if (params.sort_order) queryParams.sort_order = params.sort_order
+    // Inclusive range on the purchase date (YYYY-MM-DD), answered by the server.
+    if (params.date_from) queryParams.date_from = params.date_from
+    if (params.date_to) queryParams.date_to = params.date_to
 
     const { data } = await apiClient.get('/purchases', {
       headers: authHeader(),
@@ -304,6 +307,49 @@ export async function listPurchases(params = {}) {
     const message = formatApiError(
       errorData?.detail || errorData?.message || errorData?.error || errorData,
       'Unable to load purchases. Please try again.',
+    )
+
+    return { success: false, error: message }
+  }
+}
+
+// Totals of every purchase the list would show with the same filters, all pages: GET /purchases/summary.
+// { count, total_value (cancelled excluded), outstanding (cancelled excluded), pending_receipts, pending_receipts_value }.
+export async function getPurchasesSummary(params = {}) {
+  try {
+    const queryParams = {}
+    const all = (value) => value && value !== 'all'
+    const supplierId = params.supplier_id || params.supplierId
+    if (supplierId) queryParams.supplier_id = supplierId
+    const warehouseId = params.warehouse_id || params.warehouseId
+    if (warehouseId) queryParams.warehouse_id = warehouseId
+    if (all(params.status)) queryParams.status = params.status
+    const receivingStatus = params.receiving_status || params.receivingStatus
+    if (all(receivingStatus)) queryParams.receiving_status = receivingStatus
+    const paymentStatus = params.payment_status || params.paymentStatus
+    if (all(paymentStatus)) queryParams.payment_status = paymentStatus
+    if (params.search) queryParams.search = params.search
+    if (params.tag) queryParams.tag = params.tag
+    if (params.date_from) queryParams.date_from = params.date_from
+    if (params.date_to) queryParams.date_to = params.date_to
+
+    const { data } = await apiClient.get('/purchases/summary', { headers: authHeader(), params: queryParams })
+    const number = (value) => Number(value) || 0
+    return {
+      success: true,
+      summary: {
+        count: number(data?.count),
+        totalValue: number(data?.total_value),
+        outstanding: number(data?.outstanding),
+        pendingReceipts: number(data?.pending_receipts),
+        pendingReceiptsValue: number(data?.pending_receipts_value),
+      },
+    }
+  } catch (error) {
+    const errorData = error.response?.data
+    const message = formatApiError(
+      errorData?.detail || errorData?.message || errorData?.error || errorData,
+      'Unable to load the purchase totals. Please try again.',
     )
 
     return { success: false, error: message }
