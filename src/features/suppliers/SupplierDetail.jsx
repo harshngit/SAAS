@@ -32,6 +32,7 @@ import { useToast } from '../../components/ui/toastContext'
 import { formatPaymentTerms, normalizeApiSupplier, supplierFormFallback } from './supplierUtils'
 import { normalizeApiProduct } from '../products/productUtils'
 import { DEMO_EMPTY, DEMO_MODE } from '../../config/demoMode'
+import { usePermission } from '../../auth/usePermission'
 import { getProductId, getSupplierProducts, syncSupplierProductM2M } from './supplierProductUtils'
 import {
   demoProducts,
@@ -93,6 +94,9 @@ function DetailField({ label, value, className = '' }) {
 }
 
 export default function SupplierDetail() {
+  // Record Payment is a supplier_payments:create action.
+  const { can: canDo } = usePermission()
+  const canRecordSupplierPayment = DEMO_MODE || canDo('supplier_payments', 'create')
   const { id } = useParams()
   const navigate = useNavigate()
   const { showToast } = useToast()
@@ -1066,12 +1070,12 @@ export default function SupplierDetail() {
         subtitle="Every payment recorded against this supplier"
         className="p-0"
         bodyClassName="p-0"
-        actions={
+        actions={canRecordSupplierPayment ? (
           <Button type="button" size="sm" onClick={() => setRecordDrawerOpen(true)}>
             <Plus className="size-4" aria-hidden="true" />
             Record Payment
           </Button>
-        }
+        ) : null}
       >
         <div className="px-5 pb-5">
           {paymentsError ? (

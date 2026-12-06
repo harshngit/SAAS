@@ -7,6 +7,8 @@ import { formatCurrency } from '../../utils/format'
 import { paymentStatusMeta } from '../supplierInvoices/supplierInvoiceHelpers'
 import { ageingBucket, dueCondition } from './payableHelpers'
 import { getDemoPayable } from './payableDemoData'
+import { usePermission } from '../../auth/usePermission'
+import { DEMO_MODE } from '../../config/demoMode'
 
 function formatDate(value) {
   if (!value) return '—'
@@ -25,6 +27,9 @@ function Detail({ label, value }) {
 }
 
 export default function PayableQuickView({ invoiceId, isOpen, refreshKey = 0, onClose, onRecordPayment, onOpenInvoice }) {
+  // Recording a payment is a supplier_payments:create action; without it the button is not shown.
+  const { can } = usePermission()
+  const canRecordPayment = DEMO_MODE || can('supplier_payments', 'create')
   useEffect(() => {
     if (!isOpen) return undefined
     document.body.style.overflow = 'hidden'
@@ -80,7 +85,7 @@ export default function PayableQuickView({ invoiceId, isOpen, refreshKey = 0, on
         </div>
 
         <div className="flex gap-3 border-t border-neutral-100 px-6 py-4">
-          <Button
+          {canRecordPayment && <Button
             type="button"
             className="flex-1"
             disabled={payable.outstanding <= 0}
@@ -89,7 +94,7 @@ export default function PayableQuickView({ invoiceId, isOpen, refreshKey = 0, on
           >
             <IndianRupee className="size-4" aria-hidden="true" />
             Record Payment
-          </Button>
+          </Button>}
           <Button type="button" variant="outline" className="flex-1" onClick={onOpenInvoice}>
             <ExternalLink className="size-4" aria-hidden="true" />
             Open Supplier Invoice
