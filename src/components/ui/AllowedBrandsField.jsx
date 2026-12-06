@@ -2,11 +2,11 @@ import { X } from 'lucide-react'
 import Select from './Select'
 import Button from './Button'
 
-export default function AllowedBrandsField({ selection, disabled = false }) {
+export default function AllowedBrandsField({ selection, disabled = false, label = "Allowed brands" }) {
   const { brands, selectedIds, setSelectedIds, loading, error, reload } = selection
   return (
     <div className="space-y-2">
-      <Select key={selectedIds.join(',')} label="Allowed brands" value="" searchable
+      <Select key={selectedIds.join(',')} label={label} value="" searchable
         disabled={disabled || loading || Boolean(error)}
         placeholder={loading ? 'Loading brands...' : 'Select brands'}
         options={brands.filter((brand) => brand.is_active !== false && !selectedIds.includes(brand.id)).map((brand) => ({ value: brand.id, label: brand.name }))}
