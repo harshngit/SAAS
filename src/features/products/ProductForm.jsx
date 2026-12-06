@@ -24,7 +24,8 @@ import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import { listCategories, listSubcategoryVariants, getCategoryBrands } from '../../api/categories'
 import { useFormFieldSettings } from '../../fieldSettings/useFormFieldSettings'
-import { listSuppliers } from '../../api/suppliers'
+import { getSupplierBrands, listSuppliers } from '../../api/suppliers'
+import LoadErrorNotice from '../../components/ui/LoadErrorNotice'
 import { mapProductBackendField } from '../../api/products'
 import { getAcceptedTypesLabel, getUploadFileError, PRODUCT_FIELD_FILE_KIND } from '../../utils/uploadFileRules'
 import { getFileUrl, uploadFile } from '../../api/files'
@@ -478,6 +479,12 @@ export default function ProductForm({
   const [formData, setFormData] = useState(emptyForm)
   const [initialFormData, setInitialFormData] = useState(emptyForm)
   const [categoryOptions, setCategoryOptions] = useState([])
+  // Categories / suppliers: 'loading' | 'ready' | 'error'. Save waits for the categories; a failed load shows Retry.
+  const [lookupStatus, setLookupStatus] = useState({ categories: 'loading', suppliers: 'loading' })
+  const [lookupTick, setLookupTick] = useState(0)
+  // The brands the chosen Preferred Supplier carries (GET /suppliers/{id}/brands). Brand options are limited to them.
+  const [supplierBrands, setSupplierBrands] = useState({ supplierId: '', ids: null, status: 'idle', error: '' })
+  const [supplierBrandsTick, setSupplierBrandsTick] = useState(0)
   const [subCategoryOptionsAll, setSubCategoryOptionsAll] = useState([])
   const [supplierOptions, setSupplierOptions] = useState([])
   const [categoryBrandOptions, setCategoryBrandOptions] = useState([])
@@ -586,9 +593,13 @@ export default function ProductForm({
   }, [product, isOpen, uploads])
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return undefined
 
+    let cancelled = false
+    setLookupStatus({ categories: 'loading', suppliers: 'loading' })
     Promise.all([listCategories(), listSuppliers()]).then(([categoriesResult, suppliersResult]) => {
+      if (cancelled) return
+      setLookupStatus({ categories: categoriesResult.success ? 'ready' : 'error', suppliers: suppliersResult.success ? 'ready' : 'error' })
       if (categoriesResult.success) {
         const allCategories = categoriesResult.categories
           .map((category) => ({
@@ -617,7 +628,8 @@ export default function ProductForm({
         )
       }
     })
-  }, [isOpen])
+    return () => { cancelled = true }
+  }, [isOpen, lookupTick])
 
   // Category is the only source of Brand options. Supplier choices do not
   // override the category's allowed list, including an unrestricted category.
@@ -653,6 +665,31 @@ export default function ProductForm({
     : categoryBrandOptions
   const brandFieldDisabled = !formData.categoryId || isLoadingCategoryBrands || loadedBrandCategoryId !== formData.categoryId || Boolean(categoryBrandsError)
   const effectiveCategoryOptions = categoryOptions
+
+  useEffect(() => {
+    const supplierId = formData.preferredSupplierId
+    if (!isOpen || !supplierId) {
+      setSupplierBrands({ supplierId: '', ids: null, status: 'idle', error: '' })
+      return undefined
+    }
+    let cancelled = false
+    setSupplierBrands({ supplierId, ids: null, status: 'loading', error: '' })
+    getSupplierBrands(supplierId).then((result) => {
+      if (cancelled) return
+      setSupplierBrands(result.success
+        ? { supplierId, ids: new Set(result.links.map((link) => String(link.brandId))), status: 'ready', error: '' }
+        : { supplierId, ids: null, status: 'error', error: result.error })
+    })
+    return () => { cancelled = true }
+  }, [isOpen, formData.preferredSupplierId, supplierBrandsTick])
+
+  // With a supplier chosen, only the brands that supplier carries (and the category allows) are offered. A brand picked
+  // before the supplier changed stays visible, flagged with an error under the field, so the pair is fixed BEFORE Save.
+  const supplierBrandsReady = Boolean(formData.preferredSupplierId) && supplierBrands.supplierId === formData.preferredSupplierId && supplierBrands.status === 'ready'
+  const supplierBrandOptions = supplierBrandsReady ? withCurrentOption(effectiveBrandOptions.filter((option) => supplierBrands.ids.has(option.value)), formData.brandId, effectiveBrandOptions) : effectiveBrandOptions
+  const brandSupplierMismatch = Boolean(formData.brandId) && supplierBrandsReady && !supplierBrands.ids.has(String(formData.brandId))
+  const brandSupplierError = brandSupplierMismatch ? `${formData.preferredSupplier ? formData.preferredSupplier.split(' · ')[0] : 'This supplier'} is not linked to ${formData.brand || 'this brand'}. Pick a brand this supplier carries, change the supplier, or link them under Suppliers > Brands & Products.` : ''
+  const supplierBrandsLoading = Boolean(formData.preferredSupplierId) && Boolean(formData.brandId) && supplierBrands.status === 'loading'
 
   // "Parent › Sub" in the dropdown itself (crm_changes18/19 - sub category names are now only
   // unique per parent) - `bareLabel` keeps the plain name for what actually gets stored/shown
@@ -811,6 +848,10 @@ export default function ProductForm({
     if (formData.name.trim().length > 150) nextErrors.name = 'Product name must be 150 characters or fewer.'
     if (!formData.productCode.trim()) nextErrors.productCode = 'Product code / SKU is required.'
     if (!formData.category) nextErrors.category = 'Category is required.'
+    // Save waits for the category list to have loaded (a failed load must be retried first).
+    if (!forNavigation && lookupStatus.categories !== 'ready') nextErrors.category = lookupStatus.categories === 'loading' ? 'Categories are still loading - wait a moment, then save.' : "Categories couldn't be loaded - press Retry under the Category field, then save."
+    if (!forNavigation && brandSupplierMismatch) nextErrors.brand = brandSupplierError
+    if (!forNavigation && supplierBrandsLoading) nextErrors.brand = "Checking the supplier's brands - wait a moment, then save."
     if (!forNavigation && formData.brandId && brandFieldDisabled) nextErrors.brand = categoryBrandsError || 'Wait for the Category brands to load before saving.'
     if (!formData.subCategoryId) nextErrors.subCategory = 'Sub Category is required.'
     if (isUuidLike(formData.productType)) nextErrors.productType = 'Enter a Product Type name, not a category ID.'
@@ -1233,12 +1274,14 @@ export default function ProductForm({
       }
       if (field.name === 'category') {
         return (
+          <div className="flex flex-col gap-2">
           <Select
             {...commonProps}
             className="w-full max-w-full"
             triggerClassName="w-full max-w-full"
             options={effectiveCategoryOptions}
-            placeholder="Select a category"
+            disabled={lookupStatus.categories === 'loading'}
+            placeholder={lookupStatus.categories === 'loading' ? 'Loading categories...' : 'Select a category'}
             onChange={(event) => {
               setFormData((current) => ({
                 ...current,
@@ -1260,6 +1303,8 @@ export default function ProductForm({
             }}
             searchable
           />
+          {lookupStatus.categories === 'error' && <LoadErrorNotice message="Couldn't load the categories." onRetry={() => setLookupTick((tick) => tick + 1)} />}
+          </div>
         )
       }
 
@@ -1307,11 +1352,11 @@ export default function ProductForm({
             label={field.label}
             className="w-full max-w-full"
             triggerClassName="w-full max-w-full"
-            options={effectiveBrandOptions}
+            options={supplierBrandOptions}
             value={formData.brandId}
             disabled={brandFieldDisabled}
             onChange={(event) => {
-              const option = effectiveBrandOptions.find((opt) => opt.value === event.target.value)
+              const option = supplierBrandOptions.find((opt) => opt.value === event.target.value)
               // Optional catalog metadata does not reset the Category hierarchy.
               setFormData((current) => ({
                 ...current,
@@ -1320,8 +1365,8 @@ export default function ProductForm({
               }))
               setErrors((current) => ({ ...current, brand: '' }))
             }}
-            error={errors.brand || categoryBrandsError}
-            placeholder={!formData.categoryId ? 'Select a category first' : isLoadingCategoryBrands ? 'Loading brands...' : 'Search and select a brand'}
+            error={errors.brand || brandSupplierError || categoryBrandsError}
+            placeholder={!formData.categoryId ? 'Select a category first' : isLoadingCategoryBrands || supplierBrands.status === 'loading' ? 'Loading brands...' : supplierBrandsReady && supplierBrandOptions.length === 0 ? 'No brand of this category is linked to the supplier' : 'Search and select a brand'}
             searchable
           />
         )
@@ -1329,6 +1374,7 @@ export default function ProductForm({
 
       if (field.name === 'preferredSupplier') {
         return (
+          <div className="flex flex-col gap-2">
           <Select
             label={field.label}
             className="w-full max-w-full"
@@ -1347,6 +1393,8 @@ export default function ProductForm({
             placeholder="Search and select a supplier"
             searchable
           />
+          {supplierBrands.status === 'error' && formData.preferredSupplierId && <LoadErrorNotice message="Couldn't load this supplier's brands, so the Brand list is not limited to them." onRetry={() => setSupplierBrandsTick((tick) => tick + 1)} />}
+          </div>
         )
       }
 

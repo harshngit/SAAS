@@ -445,6 +445,9 @@ export default function ProductDetail() {
 
           <div className="border-t border-neutral-100 pt-4">
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-neutral-400">Pricing</p>
+            {product.variants.length > 0 && sellingPrices.length > 0 ? (
+              <p className="text-sm text-neutral-600">Price is set per variant: <span className="font-semibold text-neutral-900">{priceRange}</span>. See the Variants table for each variant's purchase price, MRP and selling price.</p>
+            ) : (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <Field label="Purchase Price" value={product.purchasePrice !== '' && product.purchasePrice != null ? formatCurrency(product.purchasePrice) : ''} />
               <Field label="MRP" value={product.mrp !== '' ? formatCurrency(product.mrp) : ''} />
@@ -452,6 +455,7 @@ export default function ProductDetail() {
               <Field label="Dealer Price" value={product.dealerPrice !== '' ? formatCurrency(product.dealerPrice) : ''} />
               <Field label="Discount %" value={product.discountPercent !== '' ? `${product.discountPercent}%` : ''} />
             </div>
+            )}
           </div>
 
           <div className="border-t border-neutral-100 pt-4">

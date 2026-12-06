@@ -158,3 +158,24 @@ export function priceRange(variants) {
   const max = Math.max(...prices)
   return min === max ? formatCurrency(min) : `${formatCurrency(min)} - ${formatCurrency(max)}`
 }
+
+// A product with variants keeps its prices on the variants (the product-level price is 0), so a screen must not show that 0.
+// Returns the variants' selling prices, or null when the product has no priced variant.
+export function variantSellingPrices(product) {
+  const prices = (product?.variants || []).map((variant) => variant.sellingPrice).filter((price) => price !== '' && price != null).map(Number).filter(Number.isFinite)
+  return prices.length ? prices : null
+}
+
+// What a list shows in its Price column: the plain price, or "From ₹<lowest variant price>" when the variants differ.
+export function productPriceLabel(product) {
+  const prices = variantSellingPrices(product)
+  if (!prices) return formatCurrency(Number(product?.price ?? 0) || 0)
+  const min = Math.min(...prices)
+  return min === Math.max(...prices) ? formatCurrency(min) : `From ${formatCurrency(min)}`
+}
+
+// The number to sort / total by: the lowest variant price for a variant product.
+export function productListPrice(product) {
+  const prices = variantSellingPrices(product)
+  return prices ? Math.min(...prices) : Number(product?.price ?? 0) || 0
+}

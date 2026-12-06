@@ -25,7 +25,7 @@ import { listSuppliers } from '../../api/suppliers'
 import { addProductAttachments, createProduct, deleteProduct, getProduct, listProducts, updateProduct } from '../../api/products'
 import { getFileUrl } from '../../api/files'
 import { formatCurrency } from '../../utils/format'
-import { normalizeApiProduct } from './productUtils'
+import { normalizeApiProduct, productListPrice, productPriceLabel } from './productUtils'
 import ProductForm from './ProductForm'
 
 const productStatusTabs = [
@@ -228,7 +228,7 @@ export default function ProductList() {
     if (sortBy) {
       const direction = sortOrder === 'desc' ? -1 : 1
       const text = (value) => String(value ?? '').trim().toLowerCase()
-      const priceOf = (product) => Number(product.price ?? product.variants?.[0]?.sellingPrice ?? 0) || 0
+      const priceOf = (product) => productListPrice(product)
       const keyOf = {
         name: (product) => text(product.name),
         brand: (product) => text(product.brand),
@@ -258,7 +258,7 @@ export default function ProductList() {
     total: summaryProducts.length,
     active: summaryProducts.filter((product) => product.status === 'active').length,
     inactive: summaryProducts.filter((product) => product.status !== 'active').length,
-    value: summaryProducts.reduce((sum, product) => sum + Number(product.price ?? product.variants?.[0]?.sellingPrice ?? 0), 0),
+    value: summaryProducts.reduce((sum, product) => sum + productListPrice(product), 0),
   }), [summaryProducts])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / Number(pageSize)))
@@ -273,7 +273,7 @@ export default function ProductList() {
     : [...new Set([...current, ...visibleProducts.map((product) => product.id)])])
 
   const exportProducts = (onlySelected = false) => {
-    const rows = [['Product', 'Brand', 'Category', 'Variants', 'Price', 'Status'], ...filteredProducts.filter((product) => !onlySelected || selectedIds.includes(product.id)).map((product) => [product.name, product.brand, product.categoryLabel || product.category, product.variants.length, Number(product.price ?? product.variants?.[0]?.sellingPrice ?? 0) || 0, product.status])]
+    const rows = [['Product', 'Brand', 'Category', 'Variants', 'Price', 'Status'], ...filteredProducts.filter((product) => !onlySelected || selectedIds.includes(product.id)).map((product) => [product.name, product.brand, product.categoryLabel || product.category, product.variants.length, productListPrice(product), product.status])]
     exportRowsToExcel('products', rows, 'Products')
   }
 
@@ -594,7 +594,7 @@ export default function ProductList() {
                       {product.variants.length} {product.variants.length === 1 ? 'size' : 'sizes'}
                     </td>
                     <td className="px-6 py-5 font-medium text-neutral-700">
-                      {formatCurrency(Number(product.price ?? product.variants?.[0]?.sellingPrice ?? 0))}
+                      {productPriceLabel(product)}
                     </td>
                     <td className="px-6 py-5">
                       <Badge variant={product.status === 'active' ? 'success' : 'danger'}>
