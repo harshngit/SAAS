@@ -29,6 +29,7 @@ import { formatCurrency } from '../../utils/format'
 import { getDemoSupplierProductNames, getProductId } from './supplierProductUtils'
 import { PAYMENT_TERMS_OPTIONS } from './supplierUtils'
 import { demoProducts } from './supplierDemoData'
+import { stateOptionsFor } from '../../constants/indianStates'
 
 const gstNumberPattern = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -442,7 +443,7 @@ export default function SupplierForm({
               <ConfiguredField module="supplier" name="address"><Input label="Address" as="textarea" value={formData.address} onChange={(event) => updateField('address', event.target.value)} error={errors.address} required /></ConfiguredField>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <ConfiguredField module="supplier" name="city"><Input label="City" value={formData.city} onChange={(event) => updateField('city', event.target.value)} error={errors.city} required /></ConfiguredField>
-                <ConfiguredField module="supplier" name="state"><Input label="State" value={formData.state} onChange={(event) => updateField('state', event.target.value)} /></ConfiguredField>
+                <ConfiguredField module="supplier" name="state"><Select label="State" searchable placeholder="Select state" options={stateOptionsFor(formData.state)} value={formData.state} onChange={(event) => updateField('state', event.target.value)} /></ConfiguredField>
                 <ConfiguredField module="supplier" name="pinCode"><Input label="PIN Code" value={formData.pinCode} onChange={(event) => updateField('pinCode', event.target.value)} /></ConfiguredField>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

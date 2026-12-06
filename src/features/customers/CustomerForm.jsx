@@ -23,6 +23,7 @@ import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import { ROLES } from '../../auth/roles'
 import { listCustomerDocuments } from '../../api/customers'
+import { INDIAN_STATES, stateOptionsFor } from '../../constants/indianStates'
 import { deleteFile, getFileUrl, uploadFile, uploadFiles as uploadGenericFiles } from '../../api/files'
 import { useStagedUploads } from '../../hooks/useStagedUploads'
 import { formatCurrency } from '../../utils/format'
@@ -125,7 +126,7 @@ const optionValues = {
     { value: 'prospect', label: 'Prospect' },
   ],
   country: ['India', 'United States', 'United Arab Emirates', 'Singapore', 'United Kingdom'],
-  state: ['Andhra Pradesh', 'Delhi', 'Gujarat', 'Karnataka', 'Maharashtra', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh'],
+  state: INDIAN_STATES,
   taxCategory: ['Registered', 'Unregistered', 'Exempt'],
   currency: ['INR', 'USD', 'AED', 'SGD', 'GBP'],
   paymentTerms: ['Net 15', 'Net 30', 'Advance', 'Immediate', 'Due on Receipt'],
@@ -1068,12 +1069,14 @@ export default function CustomerForm({
     }
 
     if (field.input === 'select') {
-      const options = field.name === 'customerType' ? customerTypeOptions : toOptions(optionValues[field.name] || [])
+      // State: every Indian state / UT, searchable; a saved value that is not in the list is still shown and kept.
+      const options = field.name === 'customerType' ? customerTypeOptions : field.name === 'state' ? stateOptionsFor(formData.state) : toOptions(optionValues[field.name] || [])
 
       return (
         <Select
           {...commonProps}
           options={options}
+          searchable={field.name === 'state'}
           placeholder={`Select ${field.label.toLowerCase()}`}
         />
       )

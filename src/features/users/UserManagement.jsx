@@ -44,6 +44,7 @@ import { createUser, listRoles, listUsers, permanentlyDeleteUser, updateUserStat
 import { getSystemRoleFromRoleName, normalizeApiUser, staffRoleOptions } from './userRoleUtils'
 import ResetPasswordModal from './ResetPasswordModal'
 import DeleteStaffModal from './DeleteStaffModal'
+import { INDIAN_STATE_OPTIONS, stateOptionsFor } from '../../constants/indianStates'
 
 const staffRoleSelectOptions = staffRoleOptions.map((role) => ({
   value: role,
@@ -541,7 +542,7 @@ export default function UserManagement() {
   const effectiveIdentityProofOptions = identityProofOptions
   const effectiveSystemStatusOptions = systemStatusOptions
   const effectiveEmergencyRelationshipOptions = []
-  const effectiveStateOptions = []
+  const effectiveStateOptions = INDIAN_STATE_OPTIONS
   const effectiveWorkLocationOptions = []
   const effectiveFilterTabs = [
     { value: 'all', label: 'All' },
@@ -1120,7 +1121,7 @@ export default function UserManagement() {
                 </StaffField>
                 <StaffField description="State or province." format="Text or dropdown" required={false}>
                   {effectiveStateOptions.length > 0 ? (
-                    <Select label="State" name="state" options={effectiveStateOptions} value={formData.state} onChange={handleFormChange} />
+                    <Select label="State" name="state" searchable placeholder="Select state" options={stateOptionsFor(formData.state)} value={formData.state} onChange={handleFormChange} />
                   ) : (
                     <Input label="State" name="state" value={formData.state} onChange={handleFormChange} />
                   )}

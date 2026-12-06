@@ -36,6 +36,7 @@ import { useAuthStore } from '../../store/authStore'
 import { toDateOnly } from '../../utils/dateOnly'
 import { isValidEmail } from '../../utils/email'
 import { INDIAN_MOBILE_ERROR, normalizeIndianMobile } from '../../utils/indianMobile'
+import { INDIAN_STATE_OPTIONS, stateOptionsFor } from '../../constants/indianStates'
 
 const staffRoleSelectOptions = staffRoleOptions.map((role) => ({
   value: role,
@@ -349,7 +350,7 @@ export default function UserEdit() {
   const effectiveNationalityOptions = []
   const effectiveEmergencyRelationshipOptions = []
   const effectiveCountryOptions = []
-  const effectiveStateOptions = []
+  const effectiveStateOptions = INDIAN_STATE_OPTIONS
   const effectiveEmploymentTypeOptions = employmentTypeOptions
   const effectiveEmployeeStatusOptions = employeeStatusOptions
   const effectiveWorkLocationOptions = []
@@ -911,7 +912,9 @@ export default function UserEdit() {
                 {effectiveStateOptions.length > 0 ? (
                   <Select
                     label="State"
-                    options={effectiveStateOptions}
+                    searchable
+                    placeholder="Select state"
+                    options={stateOptionsFor(formData.state)}
                     value={formData.state}
                     onChange={(event) => setFormData({ ...formData, state: event.target.value })}
                   />

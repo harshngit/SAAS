@@ -59,6 +59,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { useToast } from "../../components/ui/toastContext";
 import OnlinePayments from "../settings/OnlinePayments";
+import { INDIAN_STATE_OPTIONS, stateOptionsFor } from "../../constants/indianStates";
 
 const maxCompanyFileSize = 5 * 1024 * 1024;
 const supportedCompanyFileExtensions = /\.(doc|docx|pdf)$/i;
@@ -408,18 +409,7 @@ const financialYearOptions = [
   { value: "2026-2027", label: "2026-2027" },
 ];
 
-const stateOptions = [
-  { value: "Andhra Pradesh", label: "Andhra Pradesh" },
-  { value: "Delhi", label: "Delhi" },
-  { value: "Gujarat", label: "Gujarat" },
-  { value: "Karnataka", label: "Karnataka" },
-  { value: "Maharashtra", label: "Maharashtra" },
-  { value: "Rajasthan", label: "Rajasthan" },
-  { value: "Tamil Nadu", label: "Tamil Nadu" },
-  { value: "Telangana", label: "Telangana" },
-  { value: "Uttar Pradesh", label: "Uttar Pradesh" },
-  { value: "West Bengal", label: "West Bengal" },
-];
+const stateOptions = INDIAN_STATE_OPTIONS;
 
 const countryOptions = [
   { value: "india", label: "India" },
@@ -3909,7 +3899,8 @@ export default function CompanySettings() {
                         name="state"
                         placeholder="Select state"
                         value={companyData.state}
-                        options={stateOptions}
+                        options={stateOptionsFor(companyData.state)}
+                        searchable
                         onChange={handleChange}
                         disabled={!isActiveSectionEditing}
                         required
