@@ -45,6 +45,8 @@ const fieldByDocumentType = Object.fromEntries(
 const gstNumberPattern = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 // Same convention already used for phone validation at signup (src/auth/Register.jsx) - not a
 // new rule invented for Customers.
+// India's PIN code: exactly 6 digits.
+const pinCodePattern = /^[0-9]{6}$/
 const phonePattern = /^\+?[0-9][0-9\s-]{9,14}$/
 
 const today = new Date().toISOString().slice(0, 10)
@@ -206,10 +208,10 @@ const formSections = [
   section('Address Information', [
     { name: 'billingAddress', label: 'Billing Address', description: 'Invoice or billing address.', type: 'Multi-line Text', required: true, input: 'textarea' },
     { name: 'shippingAddress', label: 'Shipping Address', description: 'Delivery address.', type: 'Multi-line Text', input: 'textarea' },
-    { name: 'city', label: 'City', description: 'City.', type: 'Text' },
-    { name: 'state', label: 'State', description: 'State or province.', type: 'Dropdown/Text', input: 'select' },
-    { name: 'country', label: 'Country', description: 'Country.', type: 'Dropdown', input: 'select' },
-    { name: 'pinZipCode', label: 'PIN/ZIP Code', description: 'Postal code.', type: 'Text' },
+    { name: 'city', label: 'City', description: 'City.', type: 'Text', required: true },
+    { name: 'state', label: 'State', description: 'State or province.', type: 'Dropdown/Text', required: true, input: 'select' },
+    { name: 'country', label: 'Country', description: 'Country.', type: 'Dropdown', required: true, input: 'select' },
+    { name: 'pinZipCode', label: 'PIN/ZIP Code', description: 'Postal code.', type: 'Text', required: true },
     { name: 'googleMapsLocation', label: 'Google Maps Location', description: 'Geo-location of customer.', type: 'Map Picker', input: 'map', placeholder: 'Click Pick, or paste a Google Maps link / coordinates' },
   ]),
   section('Business & Tax Information', [
@@ -976,6 +978,11 @@ export default function CustomerForm({
     }
     if (formData.gstNumber && !gstNumberPattern.test(formData.gstNumber.trim().toUpperCase())) nextErrors.gstNumber = 'Enter a valid GST number.'
     if (!formData.billingAddress.trim()) nextErrors.billingAddress = 'Billing address is required.'
+    if (!formData.city.trim()) nextErrors.city = 'City is required.'
+    if (!String(formData.state || '').trim()) nextErrors.state = 'State is required.'
+    if (!String(formData.country || '').trim()) nextErrors.country = 'Country is required.'
+    if (!String(formData.pinZipCode || '').trim()) nextErrors.pinZipCode = 'PIN/ZIP code is required.'
+    else if (String(formData.country || '').trim().toLowerCase() === 'india' && !pinCodePattern.test(String(formData.pinZipCode).trim())) nextErrors.pinZipCode = 'Enter a valid 6-digit PIN code.'
     if (!formData.assignedSalesOfficerId) nextErrors.assignedSalesOfficerId = 'Assign a sales representative.'
     if (formData.creditLimit !== '' && !Number.isFinite(Number(formData.creditLimit))) nextErrors.creditLimit = 'Enter a valid amount.'
     else if (Number(formData.creditLimit) < 0) nextErrors.creditLimit = 'Credit limit cannot be negative.'
