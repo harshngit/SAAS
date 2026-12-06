@@ -1,4 +1,5 @@
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import PaginationFooter from '../../components/ui/PaginationFooter'
 import { ListOverview, ListSummary, ListStatCard as StatCard } from '../../components/ui/ListPresentation'
 import ListActionMenu from '../../components/ui/ListActionMenu'
@@ -102,7 +103,9 @@ export default function PayablesList() {
   // ageing / search; the date range is applied locally as before.
   const dateActive = !DEMO_MODE
 
+  const latestRequest = useLatestRequest()
   const loadReal = useCallback(async () => {
+    const token = latestRequest.start()
     if (DEMO_MODE || dateActive) return
     setServerLoading(true)
     setServerError('')
@@ -115,6 +118,7 @@ export default function PayablesList() {
         page_size: pageSize,
         ...sortParams,
       })
+    if (!latestRequest.isLatest(token)) return
     setServerLoading(false)
     if (!listResult.success) {
       setServerPayables([])
@@ -124,7 +128,7 @@ export default function PayablesList() {
     }
     setServerPayables(listResult.payables)
     setServerTotal(listResult.total)
-  }, [dateActive, ageingFilter, page, pageSize, paymentStatusFilter, search, supplierFilter, sortParams])
+  }, [dateActive, ageingFilter, latestRequest, page, pageSize, paymentStatusFilter, search, supplierFilter, sortParams])
 
   useEffect(() => {
     loadReal()

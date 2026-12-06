@@ -12,18 +12,36 @@ export default function EntitySearchSelect({ value, selectedLabel, onChange, fet
   const [open, setOpen] = useState(false)
   const [options, setOptions] = useState([])
   const [isLoading, setIsLoading] = useState(false)
+  // fetchOptions may THROW to say the list could not be loaded: that shows a short message with Retry instead of an
+  // empty list. A slow answer to an older query never replaces the newer one (request counter).
+  const [loadError, setLoadError] = useState(false)
+  const [retryTick, setRetryTick] = useState(0)
+  const requestSeq = useRef(0)
   const containerRef = useRef(null)
 
   useEffect(() => {
     if (!open) return undefined
     setIsLoading(true)
+    setLoadError(false)
     const timeout = setTimeout(async () => {
-      const result = await fetchOptions(query.trim())
-      setOptions(result)
+      const seq = ++requestSeq.current
+      try {
+        const result = await fetchOptions(query.trim())
+        if (seq !== requestSeq.current) return
+        setOptions(result || [])
+      } catch {
+        if (seq !== requestSeq.current) return
+        setOptions([])
+        setLoadError(true)
+      }
       setIsLoading(false)
     }, 300)
-    return () => clearTimeout(timeout)
-  }, [query, open, fetchOptions])
+    return () => {
+      clearTimeout(timeout)
+      // The query changed or the list closed: whatever is still on its way is out of date.
+      requestSeq.current += 1
+    }
+  }, [query, open, fetchOptions, retryTick])
 
   useEffect(() => {
     if (!open) return undefined
@@ -70,6 +88,11 @@ export default function EntitySearchSelect({ value, selectedLabel, onChange, fet
           <div className="max-h-56 overflow-y-auto app-scrollbar py-1">
             {isLoading ? (
               <p className="px-3 py-3 text-sm text-neutral-400">Searching…</p>
+            ) : loadError ? (
+              <div role="alert" className="flex items-center justify-between gap-2 px-3 py-3 text-xs text-red-700">
+                <span>Couldn't load the list.</span>
+                <button type="button" onClick={() => setRetryTick((tick) => tick + 1)} className="font-semibold underline underline-offset-2">Retry</button>
+              </div>
             ) : options.length === 0 ? (
               <p className="px-3 py-3 text-sm text-neutral-400">{query ? 'No matches.' : 'Type to search.'}</p>
             ) : (

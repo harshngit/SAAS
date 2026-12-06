@@ -20,6 +20,7 @@ import { listOrders, getOrder } from '../../api/orders'
 import { ORDER_STATUS_VARIANT, formatOrderStatus, getDeliveryStatus } from '../orders/orderHelpers'
 import { listProducts } from '../../api/products'
 import { loadSummaryRows } from '../../utils/listSummary'
+import LoadErrorNotice from '../../components/ui/LoadErrorNotice'
 import { productVariants, selectedProductValues, validateVariantItems } from '../../utils/productVariants'
 import { listWarehouses } from '../../api/warehouses'
 import { formatCurrency, formatCurrencyExact } from '../../utils/format'
@@ -661,6 +662,13 @@ function CreateSalesInvoiceForm() {
 
   const [customers, setCustomers] = useState([])
   const [products, setProducts] = useState([])
+  const [productsError, setProductsError] = useState('')
+  const retryProducts = async () => {
+    setProductsError('')
+    const result = await loadSummaryRows(listProducts, 'products', { is_active: true })
+    if (result.success) setProducts(result.products)
+    else setProductsError(result.error || 'Could not load products.')
+  }
   const [warehouses, setWarehouses] = useState([])
   const [isLoadingOptions, setIsLoadingOptions] = useState(true)
 
@@ -698,6 +706,7 @@ function CreateSalesInvoiceForm() {
       if (!isMounted) return
       if (customersResult.success) setCustomers(customersResult.customers)
       if (productsResult.success) setProducts(productsResult.products)
+      else setProductsError(productsResult.error || 'Could not load products.')
       if (warehousesResult.success) {
         setWarehouses(warehousesResult.warehouses)
         const defaultWarehouse = warehousesResult.warehouses.find((warehouse) => warehouse.isDefault)
@@ -1084,6 +1093,7 @@ function CreateSalesInvoiceForm() {
 
             <div className="rounded-2xl border border-neutral-100 bg-surface p-5 shadow-(--shadow-card)">
               <p className="text-sm font-semibold text-neutral-900">Invoice Items</p>
+              {productsError && products.length === 0 && <LoadErrorNotice className="mt-3" message={productsError} onRetry={retryProducts} />}
               <div className="mt-4 overflow-x-auto rounded-xl border border-neutral-100">
                 <table className="w-full min-w-3xl text-left text-sm">
                   <thead>

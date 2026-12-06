@@ -18,6 +18,13 @@ export const apiClient = axios.create({
 // 20 s default above, and the GET-only retry logic is unchanged.
 export const HEAVY_WRITE_TIMEOUT_MS = 60000
 
+// A request that ran out of time is NOT "the server did not respond": the server may still be working on it, and a write may
+// even have been saved. Screens use this for a clear message instead.
+export function isTimeoutError(error) {
+  return !error?.response && (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT' || /timeout/i.test(error?.message || ''))
+}
+export const TIMEOUT_MESSAGE = 'The server is taking longer than usual to finish this. It may still complete - check the list / refresh before trying again.'
+
 const refreshClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 20000,

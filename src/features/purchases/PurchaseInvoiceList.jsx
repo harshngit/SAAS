@@ -197,7 +197,8 @@ export default function PurchaseInvoiceList() {
 
   const searchSuppliers = useCallback(async (query) => {
     const result = await listSuppliers({ search: query, page: 1, page_size: 25 })
-    return result.success ? result.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name })) : []
+    if (!result.success) throw new Error(result.error || 'Unable to load suppliers.')
+    return result.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))
   }, [])
 
   const hasActiveFilter = Boolean(searchTerm) || supplierFilter !== 'all' || purchaseStatusFilter !== 'all' || receivingStatusFilter !== 'all' || paymentStatusFilter !== 'all' || datePreset !== 'all'

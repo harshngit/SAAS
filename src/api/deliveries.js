@@ -1,5 +1,5 @@
 import { useAuthStore } from '../store/authStore'
-import { apiClient, HEAVY_WRITE_TIMEOUT_MS } from './client'
+import { apiClient, HEAVY_WRITE_TIMEOUT_MS, TIMEOUT_MESSAGE, isTimeoutError } from './client'
 
 function formatApiError(errorData, fallbackMessage = 'Something went wrong. Please try again.') {
   if (!errorData) {
@@ -62,6 +62,10 @@ export function readLoadFailure(detail, fallback = '') {
 }
 
 function formatVehicleLoadError(error) {
+  if (isTimeoutError(error)) {
+    return { message: TIMEOUT_MESSAGE, status: null }
+  }
+
   if (!error.response) {
     return { message: 'Server did not respond. Please retry or contact support.', status: null }
   }

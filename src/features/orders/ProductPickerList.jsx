@@ -6,6 +6,7 @@ import { AlertTriangle, ChevronDown, Minus, Package, Pencil, Plus, Search } from
 import { formatCurrency } from '../../utils/format'
 import { getFileUrl } from '../../api/files'
 import { formatVariantCurrency } from '../products/productUtils'
+import LoadErrorNotice from '../../components/ui/LoadErrorNotice'
 
 const productCategoryOf = (product) =>
   readableClassification(product.category?.name || product.category_name || '')
@@ -33,6 +34,8 @@ export default function ProductPickerList({
   products,
   orderItems,
   isLoading,
+  loadError = '',
+  onRetry,
   onSetQuantity,
   onUpdateItem,
   onRoundBlur,
@@ -118,6 +121,8 @@ export default function ProductPickerList({
       <div className={`mt-2 ${listMaxHeightClass} space-y-2 overflow-y-auto px-1.5 py-1`}>
         {isLoading ? (
           <p className="rounded-2xl border border-neutral-100 px-3 py-6 text-center text-sm text-neutral-400">Loading products…</p>
+        ) : loadError && products.length === 0 ? (
+          <LoadErrorNotice message={loadError} onRetry={onRetry} />
         ) : filtered.length === 0 ? (
           <p className="rounded-2xl border border-neutral-100 px-3 py-6 text-center text-sm text-neutral-400">No products found.</p>
         ) : (

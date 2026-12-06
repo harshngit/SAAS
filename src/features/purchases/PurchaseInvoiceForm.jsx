@@ -16,6 +16,7 @@ import { createPurchase, getPurchase, updatePurchase } from '../../api/purchases
 import { listProducts } from '../../api/products'
 import { isActiveProduct } from '../../utils/activeProducts'
 import { loadSummaryRows } from '../../utils/listSummary'
+import LoadErrorNotice from '../../components/ui/LoadErrorNotice'
 import { listSuppliers, getSupplier } from '../../api/suppliers'
 import { listWarehouses } from '../../api/warehouses'
 import { normalizeApiSupplier } from '../suppliers/supplierUtils'
@@ -76,6 +77,13 @@ export default function PurchaseInvoiceForm() {
 
   const [suppliers, setSuppliers] = useState([])
   const [products, setProducts] = useState([])
+  const [productsError, setProductsError] = useState('')
+  const retryProducts = async () => {
+    setProductsError('')
+    const result = await loadSummaryRows(listProducts, 'products', isEditing ? {} : { is_active: true })
+    if (result.success) setProducts(result.products.map((product) => normalizeApiProduct(product)))
+    else setProductsError(result.error || 'Could not load products.')
+  }
   const [warehouses, setWarehouses] = useState([])
   const [isLoadingOptions, setIsLoadingOptions] = useState(true)
   const [supplierSnapshot, setSupplierSnapshot] = useState(null)
@@ -103,6 +111,7 @@ export default function PurchaseInvoiceForm() {
     Promise.all([listSuppliers(), loadSummaryRows(listProducts, 'products', isEditing ? {} : { is_active: true }), listWarehouses()]).then(([suppliersResult, productsResult, warehousesResult]) => {
       if (suppliersResult.success) setSuppliers(suppliersResult.suppliers)
       if (productsResult.success) setProducts(productsResult.products.map((product) => normalizeApiProduct(product)))
+      else setProductsError(productsResult.error || 'Could not load products.')
       if (warehousesResult.success) setWarehouses(warehousesResult.warehouses)
       setIsLoadingOptions(false)
     })
@@ -524,6 +533,7 @@ export default function PurchaseInvoiceForm() {
         )}
 
         <Card title="Items">
+          {productsError && products.length === 0 && <LoadErrorNotice className="mb-3" message={productsError} onRetry={retryProducts} />}
           {formState.supplierId && (
             <p className="mb-3 text-xs text-neutral-500">Products linked to this supplier are shown first.</p>
           )}

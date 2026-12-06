@@ -1,4 +1,5 @@
 import { SkeletonValue } from '../../components/ui/Skeleton'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
 import { loadSummaryRows } from '../../utils/listSummary'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -192,8 +193,10 @@ export default function CustomerList() {
     }
   }, [currentUser?.id, currentUser?.name, currentUser?.role, isSalesOfficer])
 
+  const latestRequest = useLatestRequest()
   const loadCustomers = useCallback(async () => {
     setIsLoading(true)
+    const token = latestRequest.start()
     setListError('')
 
     const queryParams = {
@@ -214,6 +217,7 @@ export default function CustomerList() {
       loadStaffUsers(),
     ])
 
+    if (!latestRequest.isLatest(token)) return
     if (summaryResult.success) setSummaryCustomers(summaryResult.customers.map(normalizeCustomer))
 
     if (!customerResult.success) {
@@ -225,7 +229,7 @@ export default function CustomerList() {
 
     setCustomers(customerResult.customers.map(normalizeCustomer))
     setIsLoading(false)
-  }, [currentUser?.id, isAdmin, isSalesOfficer, loadStaffUsers, salesOfficerFilter, searchTerm, sortParams, statusFilter, typeFilter])
+  }, [currentUser?.id, isAdmin, isSalesOfficer, latestRequest, loadStaffUsers, salesOfficerFilter, searchTerm, sortParams, statusFilter, typeFilter])
 
   useEffect(() => {
     loadCustomers()

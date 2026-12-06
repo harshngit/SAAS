@@ -1,4 +1,5 @@
 import { SkeletonValue } from '../../components/ui/Skeleton'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
 import { useToast } from '../../components/ui/toastContext'
 import { isRefusedSave } from '../../hooks/useStagedUploads'
@@ -138,7 +139,9 @@ export default function ProductList() {
     )
   }, [])
 
+  const latestRequest = useLatestRequest()
   const loadProducts = useCallback(async ({ refreshSummary = false } = {}) => {
+    const token = latestRequest.start()
     setIsLoading(true)
     setListError('')
 
@@ -150,6 +153,7 @@ export default function ProductList() {
       is_active: statusFilter === 'all' ? undefined : statusFilter === 'active',
     })
 
+    if (!latestRequest.isLatest(token)) return
     if (result.success && filtersAreDefault) {
       // Same data as the unfiltered summary: no second request.
       setSummaryProducts(result.products.map(normalizeApiProduct))
@@ -171,7 +175,7 @@ export default function ProductList() {
 
     setProducts(result.products.map((product) => normalizeApiProduct(product)))
     setIsLoading(false)
-  }, [categoryFilter, searchTerm, statusFilter])
+  }, [categoryFilter, latestRequest, searchTerm, statusFilter])
 
   useEffect(() => {
     loadProducts()

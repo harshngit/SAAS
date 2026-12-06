@@ -41,7 +41,8 @@ export default function PurchaseInvoices() {
   })
   const searchSuppliers = useCallback(async (query) => {
     const result = await listSuppliers({ search: query, page: 1, page_size: 25 })
-    return result.success ? result.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name })) : []
+    if (!result.success) throw new Error(result.error || 'Unable to load suppliers.')
+    return result.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))
   }, [])
   const invoices = purchasePages.rows
   // Only the very first load replaces the table with a spinner; a new search keeps the toolbar on screen.

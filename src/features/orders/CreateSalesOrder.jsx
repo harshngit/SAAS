@@ -126,6 +126,8 @@ export default function CreateSalesOrder({ restrictToVehicleStock = false }) {
   const [prefillNotice, setPrefillNotice] = useState('')
 
   const [availableProducts, setAvailableProducts] = useState([])
+  // The product list failing to load is told to the person (with Retry) instead of an empty picker.
+  const [productsError, setProductsError] = useState('')
   const [customerRecords, setCustomerRecords] = useState([])
   const [warehouses, setWarehouses] = useState([])
   const [isLoadingOptions, setIsLoadingOptions] = useState(true)
@@ -175,6 +177,15 @@ export default function CreateSalesOrder({ restrictToVehicleStock = false }) {
   const [showPreview, setShowPreview] = useState(false)
   const [paidAmount, setPaidAmount] = useState('')
 
+  const retryProducts = async () => {
+    setProductsError('')
+    setIsLoadingOptions(true)
+    const result = await loadSummaryRows(listProducts, 'products', !editOrderId && !duplicateFromId && !sourceQuotationId ? { is_active: true } : {})
+    if (result.success) setAvailableProducts(result.products)
+    else setProductsError(result.error || 'Could not load products.')
+    setIsLoadingOptions(false)
+  }
+
   useEffect(() => {
     let isMounted = true
 
@@ -190,6 +201,7 @@ export default function CreateSalesOrder({ restrictToVehicleStock = false }) {
       if (!isMounted) return
 
       if (productsResult.success) setAvailableProducts(productsResult.products)
+      else setProductsError(productsResult.error || 'Could not load products.')
       if (customersResult.success) {
         setCustomerRecords(customersResult.customers)
         if (preselectedCustomerId && customersResult.customers.some((customer) => customer.id === preselectedCustomerId)) {
@@ -1056,6 +1068,8 @@ export default function CreateSalesOrder({ restrictToVehicleStock = false }) {
                 products={pickableProducts(availableProducts, orderItems.map((item) => item.productId))}
                 orderItems={orderItems}
                 isLoading={isLoadingOptions}
+                loadError={productsError}
+                onRetry={retryProducts}
                 onSetQuantity={setPickerQuantity}
                 onUpdateItem={updateOrderItem}
                 onRoundBlur={roundMoneyOnBlur}

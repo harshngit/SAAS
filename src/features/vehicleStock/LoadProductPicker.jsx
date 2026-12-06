@@ -12,7 +12,8 @@ export default function LoadProductPicker({ value, selectedLabel, onPick, placeh
 
   const fetchOptions = useCallback(async (search) => {
     const result = await listProducts({ search, is_active: true, page_size: 50 })
-    if (!result.success) return []
+    // Throwing lets the picker show "Couldn't load the list" with Retry instead of an empty list.
+    if (!result.success) throw new Error(result.error || 'Unable to load products.')
     return result.products
       .filter((product) => product.is_active !== false)
       .map((product) => {

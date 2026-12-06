@@ -138,13 +138,14 @@ export default function FinancialReports({
 
   const searchEntity = useCallback(async (entity, query) => {
     if (entity === 'product') {
-      const { options } = await listProductOptions(query)
+      const { success, options } = await listProductOptions(query)
+      if (!success) throw new Error('Unable to load products.')
       return options.map((item) => ({ value: item.id, label: item.name, hint: item.sku || '' }))
     }
     const fetcher = entity === 'customer' ? listCustomers : listSuppliers
     const key = entity === 'customer' ? 'customers' : 'suppliers'
     const result = await fetcher({ search: query })
-    if (!result.success) return []
+    if (!result.success) throw new Error(result.error || 'Unable to load the list.')
     return (result[key] || []).slice(0, 50).map((item) => ({ value: item.id, label: item.name }))
   }, [])
 
@@ -652,6 +653,13 @@ export default function FinancialReports({
   )
 }
 
+// "Category" -> "Categories" (adding a plain "s" gave "All Categorys").
+function pluralLabel(label = '') {
+  if (/[^aeiou]y$/i.test(label)) return label.replace(/y$/i, 'ies')
+  if (/(s|x|ch|sh)$/i.test(label)) return `${label}es`
+  return `${label}s`
+}
+
 function ReportFilterControl({ filter, value, selectedLabel, onChange, entityOptions, searchEntity }) {
   if (filter.type === 'toggle') {
     return (
@@ -705,7 +713,7 @@ function ReportFilterControl({ filter, value, selectedLabel, onChange, entityOpt
         />
       )
     }
-    const options = [{ value: '', label: `All ${filter.label}s` }, ...(entityOptions[filter.entity] || [])]
+    const options = [{ value: '', label: `All ${pluralLabel(filter.label)}` }, ...(entityOptions[filter.entity] || [])]
     return (
       <Select
         searchable

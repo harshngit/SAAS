@@ -1,5 +1,5 @@
 import { useAuthStore } from '../store/authStore'
-import { apiClient } from './client'
+import { apiClient, HEAVY_WRITE_TIMEOUT_MS, TIMEOUT_MESSAGE, isTimeoutError } from './client'
 
 function formatApiError(errorData, fallbackMessage = 'Something went wrong. Please try again.') {
   if (!errorData) {
@@ -153,6 +153,7 @@ function normalizeSession(session) {
 // 400 (insufficient stock, partner already has an active run, ...) carries a readable string. Both
 // are turned into one { message, code, status, ... } so a screen never shows a raw dict or "Something went wrong".
 export function readVehicleLoadError(error, { action = 'edit', fallback = 'Unable to save the vehicle load. Please try again.' } = {}) {
+  if (isTimeoutError(error)) return { message: TIMEOUT_MESSAGE, code: 'TIMEOUT', status: null }
   if (!error?.response) return { message: 'Server did not respond. Please retry or contact support.', code: '', status: null }
   const status = error.response.status
   const data = error.response.data
@@ -219,6 +220,7 @@ export async function loadVehicleStock(payload) {
 
     const { data } = await apiClient.post('/vehicle-stock/loading', requestBody, {
       headers: authHeader(),
+      timeout: HEAVY_WRITE_TIMEOUT_MS,
     })
 
     return { success: true, session: normalizeSession(data) }
@@ -268,6 +270,7 @@ export async function addExtraLoad(sessionId, items) {
 
     const { data } = await apiClient.post(`/vehicle-stock/${sessionId}/extra-load`, requestBody, {
       headers: authHeader(),
+      timeout: HEAVY_WRITE_TIMEOUT_MS,
     })
 
     return { success: true, session: normalizeSession(data) }
@@ -300,6 +303,7 @@ export async function editVehicleLoad(sessionId, items) {
 
     const { data } = await apiClient.patch(`/vehicle-stock/${encodeURIComponent(sessionId)}/items`, requestBody, {
       headers: authHeader(),
+      timeout: HEAVY_WRITE_TIMEOUT_MS,
     })
 
     return { success: true, session: normalizeSession(data) }
@@ -325,6 +329,7 @@ export async function endOfDayReturn(sessionId, items) {
 
     const { data } = await apiClient.post(`/vehicle-stock/${sessionId}/end-of-day`, requestBody, {
       headers: authHeader(),
+      timeout: HEAVY_WRITE_TIMEOUT_MS,
     })
 
     return { success: true, session: normalizeSession(data) }
@@ -495,6 +500,7 @@ export async function reconcileVehicleStock(sessionId, { items, notes } = {}) {
 
     const { data } = await apiClient.post(`/vehicle-stock/${sessionId}/reconcile`, requestBody, {
       headers: authHeader(),
+      timeout: HEAVY_WRITE_TIMEOUT_MS,
     })
 
     return { success: true, reconciliation: normalizeReconciliation(data) }

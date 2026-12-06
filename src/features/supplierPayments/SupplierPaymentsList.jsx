@@ -1,4 +1,5 @@
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import PaginationFooter from '../../components/ui/PaginationFooter'
 import { ListOverview, ListSummary, ListStatCard as StatCard } from '../../components/ui/ListPresentation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -150,7 +151,9 @@ export default function SupplierPaymentsList() {
     setPage(1)
   }
 
+  const latestRequest = useLatestRequest()
   const loadReal = useCallback(async () => {
+    const token = latestRequest.start()
     if (DEMO_MODE) return
     setIsLoading(true)
     setLoadError('')
@@ -168,6 +171,7 @@ export default function SupplierPaymentsList() {
       search: search.trim() || undefined,
       ...effectiveSort,
     })
+    if (!latestRequest.isLatest(token)) return
     setIsLoading(false)
     if (!result.success) {
       setRealPayments([])
@@ -178,7 +182,7 @@ export default function SupplierPaymentsList() {
     const kept = dateTo ? result.payments.filter((payment) => String(payment.paymentDate || '').slice(0, 10) <= dateTo) : result.payments
     setRealPayments(kept)
     setRealTotal(Math.max(0, result.total - (result.payments.length - kept.length)))
-  }, [page, pageSize, statusFilter, modeFilter, dateFrom, dateTo, search, supplierFilter, effectiveSort])
+  }, [latestRequest, page, pageSize, statusFilter, modeFilter, dateFrom, dateTo, search, supplierFilter, effectiveSort])
 
   useEffect(() => {
     loadReal()

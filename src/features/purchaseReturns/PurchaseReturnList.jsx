@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import { Plus, RotateCcw, Truck, CheckCircle2, PackageX } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Badge from '../../components/ui/Badge'
@@ -90,7 +91,9 @@ export default function PurchaseReturnList() {
     return () => clearTimeout(handle)
   }, [searchTerm])
 
+  const latestRequest = useLatestRequest()
   const loadReal = useCallback(async () => {
+    const token = latestRequest.start()
     if (PURCHASE_RETURNS_DEMO_ENABLED) return
     setIsLoading(true)
     setLoadError('')
@@ -106,6 +109,7 @@ export default function PurchaseReturnList() {
       ...sortParams,
     })
 
+    if (!latestRequest.isLatest(token)) return
     if (!result.success) {
       setRealReturns([])
       setTotal(0)
@@ -117,7 +121,7 @@ export default function PurchaseReturnList() {
     setRealReturns(result.purchaseReturns)
     setTotal(result.total ?? result.purchaseReturns.length)
     setIsLoading(false)
-  }, [statusFilter, supplierFilter, dateFrom, dateTo, debouncedSearch, page, pageSize, sortParams])
+  }, [statusFilter, supplierFilter, dateFrom, dateTo, debouncedSearch, latestRequest, page, pageSize, sortParams])
 
   useEffect(() => {
     loadReal()

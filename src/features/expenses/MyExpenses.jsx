@@ -488,7 +488,7 @@ export default function MyExpenses() {
                   {f.label}
                 </button>
               ))}
-              <DateRangeFilter preset={datePreset} onPresetChange={setDatePreset} customFrom={customFrom} customTo={customTo} onCustomChange={({ from, to }) => { setCustomFrom(from); setCustomTo(to) }} className="w-44" />
+              <DateRangeFilter preset={datePreset} onPresetChange={setDatePreset} customFrom={customFrom} customTo={customTo} onCustomChange={({ from, to }) => { setCustomFrom(from); setCustomTo(to) }} requireApply className="w-44" />
               <input
                 type="search"
                 value={search}

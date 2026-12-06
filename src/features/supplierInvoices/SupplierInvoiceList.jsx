@@ -1,4 +1,5 @@
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import PaginationFooter from '../../components/ui/PaginationFooter'
 import { ListOverview, ListSummary, ListStatCard as StatCard } from '../../components/ui/ListPresentation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -141,7 +142,9 @@ export default function SupplierInvoiceList() {
   // complete list and filters + paginates it here; otherwise it pages on the server as before.
   const dateActive = !DEMO_MODE && datePreset !== 'all'
 
+  const latestRequest = useLatestRequest()
   const load = useCallback(async () => {
+    const token = latestRequest.start()
     if (DEMO_MODE || dateActive) return
     setServerLoading(true)
     setServerError('')
@@ -155,6 +158,7 @@ export default function SupplierInvoiceList() {
       page_size: pageSize,
       ...effectiveSort,
     })
+    if (!latestRequest.isLatest(token)) return
     setServerLoading(false)
     if (!result.success) {
       setServerInvoices([])
@@ -164,7 +168,7 @@ export default function SupplierInvoiceList() {
     }
     setServerInvoices(result.invoices)
     setServerTotal(result.total)
-  }, [dateActive, lifecycleFilter, page, pageSize, paymentStatusFilter, search, supplierFilter, verificationFilter, effectiveSort])
+  }, [dateActive, latestRequest, lifecycleFilter, page, pageSize, paymentStatusFilter, search, supplierFilter, verificationFilter, effectiveSort])
 
   useEffect(() => {
     load()

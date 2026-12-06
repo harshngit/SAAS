@@ -1,4 +1,5 @@
 import { SkeletonValue } from '../../components/ui/Skeleton'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import { loadSummaryRows } from '../../utils/listSummary'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -92,7 +93,9 @@ export default function SupplierList() {
     setPage(1)
   }
 
+  const latestRequest = useLatestRequest()
   const loadSuppliers = useCallback(async () => {
+    const token = latestRequest.start()
     setIsLoading(true)
     setListError('')
 
@@ -111,6 +114,7 @@ export default function SupplierList() {
       ...sortParams,
     }), loadSummaryRows(listSuppliers, 'suppliers')])
 
+    if (!latestRequest.isLatest(token)) return
     if (summaryResult.success) setSummarySuppliers(summaryResult.suppliers.map(normalizeApiSupplier))
 
     if (!result.success) {
@@ -122,7 +126,7 @@ export default function SupplierList() {
 
     setSuppliers(result.suppliers.map((supplier) => normalizeApiSupplier(supplier)))
     setIsLoading(false)
-  }, [categoryFilter, searchTerm, statusFilter, useDemoSuppliers, sortParams])
+  }, [categoryFilter, latestRequest, searchTerm, statusFilter, useDemoSuppliers, sortParams])
 
   const loadSupplierCategoryOptions = useCallback(async () => {
     if (DEMO_MODE) {

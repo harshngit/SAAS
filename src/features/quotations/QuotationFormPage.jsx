@@ -116,9 +116,19 @@ export default function QuotationFormPage() {
   const [products, setProducts] = useState([])
   const [salespeople, setSalespeople] = useState([])
   const [isLoadingOptions, setIsLoadingOptions] = useState(true)
+  const [productsError, setProductsError] = useState('')
   const [isLoadingSource, setIsLoadingSource] = useState(isEdit || Boolean(fromId))
   const [lockedMessage, setLockedMessage] = useState('')
   const [quickAddOpen, setQuickAddOpen] = useState(false)
+
+  const retryProducts = async () => {
+    setProductsError('')
+    setIsLoadingOptions(true)
+    const result = await loadSummaryRows(listProducts, 'products', !editId && !fromId ? { is_active: true } : {})
+    if (result.success) setProducts(result.products)
+    else setProductsError(result.error || 'Could not load products.')
+    setIsLoadingOptions(false)
+  }
 
   useEffect(() => {
     let isMounted = true
@@ -142,6 +152,7 @@ export default function QuotationFormPage() {
         )
       }
       if (productsResult.success) setProducts(productsResult.products)
+      else setProductsError(productsResult.error || 'Could not load products.')
       if (isSalesOfficer) {
         setSalespeople(currentUser?.id ? [{ id: currentUser.id, name: currentUser.name || 'Current user' }] : [])
       } else if (usersResult.success) {
@@ -633,6 +644,8 @@ export default function QuotationFormPage() {
                 products={pickableProducts(products, formData.items.map((item) => item.productId))}
                 orderItems={formData.items}
                 isLoading={isLoadingOptions}
+                loadError={productsError}
+                onRetry={retryProducts}
                 onSetQuantity={setPickerQuantity}
                 onUpdateItem={updateItemField}
                 onRoundBlur={roundItemOnBlur}
