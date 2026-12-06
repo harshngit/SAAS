@@ -1250,9 +1250,10 @@ export default function ProductForm({
       error: errors[field.name],
       // validate() always requires Product Code / SKU while it is visible, even though the org
       // field catalog lists sku as optional - so it always carries the red asterisk.
+      // Same for Purchase Price and Selling Price (validate() always demands them for a product without variants).
       // Same for Category and Sub Category: validate() below always demands both, so the asterisk must not depend on
       // the organization's field settings (an org marking them "optional" would otherwise show no * yet still block).
-      required: (required(field.name, field.required) || ['productCode', 'category', 'subCategory'].includes(field.name)) && !(formData.hasVariants && ['purchasePrice', 'sellingPrice'].includes(field.name)),
+      required: (required(field.name, field.required) || ['productCode', 'category', 'subCategory', 'purchasePrice', 'sellingPrice'].includes(field.name)) && !(formData.hasVariants && ['purchasePrice', 'sellingPrice'].includes(field.name)),
       maxLength: field.maxLength,
       placeholder: field.placeholder,
     }
@@ -1627,7 +1628,7 @@ export default function ProductForm({
                     <th className="px-3 py-3">SKU</th>
                     <th className="px-3 py-3 text-center">Stock</th>
                     <th className="px-3 py-3">Purchase Price</th>
-                    <th className="px-3 py-3">Selling Price</th>
+                    <th className="px-3 py-3">Selling Price <span className="text-red-500" title="Required for a new variant">*</span></th>
                     <th className="px-3 py-3">MRP</th>
                     <th className="px-3 py-3">Wholesale Price</th>
                     <th className="px-3 py-3">Dealer Price</th>
