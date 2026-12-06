@@ -206,6 +206,7 @@ const staffRequiredFieldsBySection = {
     { key: 'designation', label: 'Designation' },
     { key: 'employmentType', label: 'Employment Type' },
     { key: 'dateOfJoining', label: 'Date of Joining' },
+    { key: 'shift', label: 'Shift' },
     { key: 'employeeStatus', label: 'Employee Status' },
   ],
   5: [
@@ -494,6 +495,8 @@ export default function UserManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [formError, setFormError] = useState('')
   const [phoneError, setPhoneError] = useState('')
+  // Shift is required here (the backend treats it as optional): the error shows under the field as soon as it is left empty.
+  const [shiftTouched, setShiftTouched] = useState(false)
   const [emailError, setEmailError] = useState('')
   const [planLimitReached, setPlanLimitReached] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -506,6 +509,7 @@ export default function UserManagement() {
   const [permanentDeleteError, setPermanentDeleteError] = useState('')
   const [isDeletingUser, setIsDeletingUser] = useState(false)
   const [formData, setFormData] = useState(initialStaffFormData)
+  const shiftError = shiftTouched && !String(formData.shift || '').trim() ? 'Shift is required.' : ''
   const [uploadPreviews, setUploadPreviews] = useState({})
   const [uploadedFileUrls, setUploadedFileUrls] = useState({})
   const [uploadingField, setUploadingField] = useState('')
@@ -597,6 +601,7 @@ export default function UserManagement() {
     setPlanLimitReached(false)
     setPhoneError('')
     setEmailError('')
+    setShiftTouched(false)
     setActiveStaffSection('1')
     setUploadPreviews((current) => {
       Object.values(current).forEach(revokeUploadPreviewUrls)
@@ -799,6 +804,7 @@ export default function UserManagement() {
         .map((field) => field.label)
 
       if (missingRequiredFields.length > 0) {
+        if (missingRequiredFields.includes('Shift')) setShiftTouched(true)
         setActiveStaffSection(sectionNumber)
         setFormError(`Please complete required fields: ${missingRequiredFields.join(', ')}.`)
         return false
@@ -1175,8 +1181,8 @@ export default function UserManagement() {
                     <Input label="Work Location" name="workLocation" value={formData.workLocation} onChange={handleFormChange} />
                   )}
                 </StaffField>
-                <StaffField description="Assigned work shift." format="Dropdown" required={false}>
-                  <Select label="Shift" name="shift" options={effectiveShiftOptions} value={formData.shift} onChange={handleFormChange} />
+                <StaffField description="Assigned work shift." format="Dropdown" required>
+                  <Select label="Shift" name="shift" options={effectiveShiftOptions} value={formData.shift} onChange={handleFormChange} onBlur={() => setShiftTouched(true)} error={shiftError} required />
                 </StaffField>
                 <StaffField description="Current employment state." format="Dropdown" required>
                   <Select label="Employee Status" name="employeeStatus" options={effectiveEmployeeStatusOptions} value={formData.employeeStatus} onChange={handleFormChange} required />

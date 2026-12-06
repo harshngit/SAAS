@@ -256,6 +256,9 @@ export default function UserEdit() {
   const [isSavingAccountStatus, setIsSavingAccountStatus] = useState(false)
   const [error, setError] = useState('')
   const [phoneError, setPhoneError] = useState('')
+  // Shift is required here (the backend treats it as optional): the error shows under the field as soon as it is left empty.
+  const [shiftTouched, setShiftTouched] = useState(false)
+  const shiftError = shiftTouched && !String(formData.shift || '').trim() ? 'Shift is required.' : ''
   const [emailError, setEmailError] = useState('')
   const [profilePictureFile, setProfilePictureFile] = useState(null)
   const [profilePictureRemoved, setProfilePictureRemoved] = useState(false)
@@ -491,6 +494,11 @@ export default function UserEdit() {
     if (!formData.phone.trim() || (phoneChanged && !normalizedPhone)) {
       setPhoneError(formData.phone.trim() ? INDIAN_MOBILE_ERROR : 'Mobile number is required.')
       setActiveSection('2')
+      return
+    }
+    if (!String(formData.shift || '').trim()) {
+      setShiftTouched(true)
+      setActiveSection('4')
       return
     }
     const emailChanged = formData.email.trim() !== String(user?.email || '').trim()
@@ -1001,9 +1009,12 @@ export default function UserEdit() {
                 )}
                 <Select
                   label="Shift"
+                  required
                   options={effectiveShiftOptions}
                   value={formData.shift}
                   onChange={(event) => setFormData({ ...formData, shift: event.target.value })}
+                  onBlur={() => setShiftTouched(true)}
+                  error={shiftError}
                 />
                 <Select
                   label="Employee Status"
