@@ -18,7 +18,8 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { usePermission } from '../../auth/usePermission'
-import { ROLES } from '../../auth/roles'
+import { ROLES, roleMenus, resolveWorkspaceRole } from '../../auth/roles'
+import { useEntitlements } from '../../entitlements/EntitlementsContext'
 import { listCustomers } from '../../api/customers'
 import { listOrders } from '../../api/orders'
 import { listQuotations } from '../../api/quotations'
@@ -29,6 +30,66 @@ import { listSuperAdminOrganizations } from '../../api/superadmin'
 
 const RESULTS_PER_DOMAIN = 5
 const MIN_QUERY_LENGTH = 2
+const MAX_PAGE_LINKS = 16
+
+// Words people type for a page that its sidebar label does not contain ("stock" -> Inventory, "vendor" -> Suppliers). Matched
+// against the end of the page path, so the same words work for every role's menu.
+const PAGE_SYNONYMS = [
+  [/\/categories$/, 'category sub category subcategory classification'],
+  [/\/brands$/, 'brand manufacturer'],
+  [/\/products$/, 'product item sku barcode catalog variant price mrp'],
+  [/\/suppliers$/, 'supplier vendor'],
+  [/\/inventory$/, 'stock quantity batch adjustment'],
+  [/\/warehouses$/, 'warehouse godown storage location'],
+  [/\/purchases$/, 'purchase buy po grn goods receipt'],
+  [/\/purchase-returns$/, 'purchase return debit note'],
+  [/\/orders$/, 'order sale order'],
+  [/\/sales-returns$/, 'sales return credit note'],
+  [/\/deliveries$/, 'delivery dispatch partner pod'],
+  [/\/vehicle-stock$/, 'vehicle load loading end of day'],
+  [/\/vehicles$/, 'vehicle truck van'],
+  [/\/receivables$/, 'receivable outstanding due ageing customer balance'],
+  [/\/payables$/, 'payable bills ageing supplier due'],
+  [/\/supplier-payments$/, 'payment to supplier paid'],
+  [/\/collections$/, 'collection cash collect reconcile'],
+  [/\/expenses/, 'expense reimbursement claim'],
+  [/\/reports/, 'report analytics profit loss gst cash flow balance sheet'],
+  [/\/invoices$/, 'invoice bill billing'],
+  [/\/users$/, 'staff employee user team'],
+  [/\/attendance$/, 'attendance check in present'],
+  [/\/leaves$/, 'leave holiday time off'],
+  [/\/roles$/, 'role permission access'],
+  [/\/company-settings$/, 'company organization business profile gst logo'],
+  [/\/plans$/, 'plan subscription upgrade pricing'],
+  [/\/billing-history$/, 'billing subscription payments history'],
+  [/\/audit-logs$/, 'audit log history activity'],
+  [/\/theme-settings$/, 'theme appearance branding colour color'],
+  [/\/object-fields$/, 'fields custom fields form settings'],
+  [/\/leads$/, 'lead enquiry prospect'],
+  [/\/quotations$/, 'quotation quote estimate'],
+  [/\/customers$/, 'customer client buyer'],
+  [/\/visits/, 'visit check in field'],
+]
+
+// "categories" / "category", "orders" / "order": compare words without their plural ending.
+const stem = (word) => word.replace(/ies$/, 'y').replace(/([^s])s$/, '$1')
+const stemmed = (text) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(stem)
+
+// How well a page matches what was typed: 0 = no match. Every typed word has to match (as the start of a word, or inside
+// one for words of 3+ letters) in the page name, its section or its synonyms.
+function scorePage(page, termWords) {
+  if (!termWords.length) return 0
+  const label = stemmed(page.label)
+  const rest = [...stemmed(page.section || ''), ...stemmed(page.synonyms || '')]
+  let score = 0
+  for (const word of termWords) {
+    const inLabel = label.some((part) => part.startsWith(word)) ? 3 : label.some((part) => word.length >= 3 && part.includes(word)) ? 2 : 0
+    const inRest = rest.some((part) => part.startsWith(word)) ? 1 : rest.some((part) => word.length >= 3 && part.includes(word)) ? 1 : 0
+    if (!inLabel && !inRest) return 0
+    score += inLabel || inRest
+  }
+  return score
+}
 const DEBOUNCE_MS = 300
 
 // The topbar carries .theme-glass (backdrop-filter: blur) in Image background mode, and a
@@ -170,7 +231,8 @@ const QUICK_LINKS = [
 export default function UniversalSearch({ className = '', inputClassName = '', placeholder }) {
   const navigate = useNavigate()
   const currentUser = useAuthStore((state) => state.currentUser)
-  const { can } = usePermission()
+  const { can, role } = usePermission()
+  const { hasFeature } = useEntitlements()
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -188,15 +250,35 @@ export default function UniversalSearch({ className = '', inputClassName = '', p
     return domain.module ? can(domain.module, 'view') : true
   })
 
+  // Every page in this person's sidebar (same permission + plan checks as the Sidebar), so anything in the menu can be found
+  // by name, by its section ("finance") or by a related word ("stock"). The older keyword shortcuts add the rest.
   const matchingQuickLinks = useMemo(() => {
     const term = query.trim().toLowerCase()
     if (term.length < MIN_QUERY_LENGTH) return []
-    return QUICK_LINKS.filter((link) => {
-      const path = link.pathByRole[currentUser?.role]
-      if (!path) return false
-      return link.label.toLowerCase().includes(term) || link.keywords.some((keyword) => keyword.includes(term))
+    const termWords = stemmed(term)
+    const workspaceRole = resolveWorkspaceRole({ role, currentUser })
+    const pages = []
+    ;(workspaceRole ? roleMenus[workspaceRole] || [] : []).forEach((group) => {
+      group.items.forEach((item) => {
+        if (item.module && !can(item.module, item.action || 'view')) return
+        if (item.feature && !hasFeature(item.feature)) return
+        const synonyms = PAGE_SYNONYMS.filter(([pattern]) => pattern.test(item.path.split('?')[0])).map(([, words]) => words).join(' ')
+        pages.push({ label: item.label, icon: item.icon, path: item.path, section: group.section, synonyms })
+      })
     })
-  }, [query, currentUser?.role])
+    const seen = new Set(pages.map((page) => page.path.split('?')[0] + (page.path.split('?')[1] || '')))
+    QUICK_LINKS.forEach((link) => {
+      const path = link.pathByRole[currentUser?.role]
+      if (path && !seen.has(path)) pages.push({ label: link.label, icon: link.icon, path, section: '', synonyms: link.keywords.join(' ') })
+    })
+    return pages
+      .map((page) => ({ page, score: scorePage(page, termWords) }))
+      .filter((entry) => entry.score > 0)
+      .sort((left, right) => right.score - left.score)
+      .slice(0, MAX_PAGE_LINKS)
+      .map((entry) => entry.page)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, role, currentUser, hasFeature])
 
   useEffect(() => {
     const term = query.trim()
@@ -260,7 +342,7 @@ export default function UniversalSearch({ className = '', inputClassName = '', p
   }
 
   const handleSelectQuickLink = (link) => {
-    const path = link.pathByRole[currentUser?.role]
+    const path = link.path
     setIsOpen(false)
     setQuery('')
     navigate(path)
@@ -314,7 +396,7 @@ export default function UniversalSearch({ className = '', inputClassName = '', p
               </p>
               {matchingQuickLinks.map((link) => (
                 <button
-                  key={link.label}
+                  key={link.path}
                   type="button"
                   onClick={() => handleSelectQuickLink(link)}
                   className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-neutral-50"
@@ -322,7 +404,10 @@ export default function UniversalSearch({ className = '', inputClassName = '', p
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700">
                     <link.icon className="size-4" aria-hidden="true" />
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-900">{link.label}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-neutral-900">{link.label}</span>
+                    {link.section && <span className="block truncate text-xs text-neutral-400">{link.section}</span>}
+                  </span>
                   <ArrowRight className="size-3.5 shrink-0 text-neutral-300" aria-hidden="true" />
                 </button>
               ))}
