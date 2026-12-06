@@ -3,7 +3,8 @@ import { useCategoryBrandSelection } from '../../hooks/useCategoryBrandSelection
 import { usePermission } from '../../auth/usePermission'
 import { useCallback, useEffect, useMemo, useRef, useState, useId } from 'react'
 import { ArrowLeft, ImageIcon, Info, Layers, Network, Plus, RotateCcw, Tag, Trash2, Upload, X } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import ProductAssignmentBanner from './ProductAssignmentBanner'
 import { createCategory, createSubcategoryVariant, listCategories, setCategoryBrands } from '../../api/categories'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
@@ -76,6 +77,8 @@ function CategoryImageUpload({ image, name, disabled, onChange, onRemove, label,
 
 export default function CategoryFormPage() {
   const navigate = useNavigate()
+  // Opened for a product (e.g. from its detail page): the banner shows where that product is assigned today.
+  const productId = useSearchParams()[0].get('productId') || ''
   const { can } = usePermission()
   const canSetBrands = can('products', 'edit')
   const brandSelection = useCategoryBrandSelection(null, canSetBrands)
@@ -289,11 +292,13 @@ export default function CategoryFormPage() {
           </span>
           <div>
             <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">Create Category</h2>
-            <p className="mt-0.5 text-sm text-neutral-500">Add a new category and organize products with optional subcategories.</p>
+            <p className="mt-0.5 text-sm text-neutral-500">{productId ? 'Create a new category or manage categories for products.' : 'Add a new category and organize products with optional subcategories.'}</p>
           </div>
         </div>
         <Badge variant="neutral">Draft</Badge>
       </div>
+
+      {productId && <ProductAssignmentBanner productId={productId} categories={categories} />}
 
       {formError && (
         <div className="whitespace-pre-line rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-sm text-red-700">
