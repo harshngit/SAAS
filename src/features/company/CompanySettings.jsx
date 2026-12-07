@@ -2491,7 +2491,9 @@ function buildCompanyDataFromProfile(user, organization) {
       organization?.otherBusinessDocumentsFile ||
       "",
     adminName: user?.name || "",
-    adminEmail: user?.email || "",
+    // The Authorized Person email is the organization's own value. The login user's email only pre-fills the box when
+    // the organization has none; Save never sends a value the person did not type (see changedOrganizationSettings).
+    adminEmail: organization?.auth_person_email || organization?.authPersonEmail || user?.email || "",
     adminPhone: user?.phone || "",
     ownerDirectorName:
       organization?.auth_person_name ||
@@ -2636,6 +2638,19 @@ function buildOrganizationSettingsRequest(companyData) {
   };
 }
 
+// Save sends only what the person changed. The form is pre-filled with fallbacks (the login user's email/name/phone,
+// placeholder company details), so sending the whole form would write those fallbacks over the saved values.
+const sameSettingValue = (a, b) => (a ?? "") === (b ?? "");
+
+function changedOrganizationSettings(companyData, savedCompanyData) {
+  const next = buildOrganizationSettingsRequest(companyData);
+  const saved = buildOrganizationSettingsRequest(savedCompanyData);
+
+  return Object.fromEntries(
+    Object.entries(next).filter(([key, value]) => !sameSettingValue(value, saved[key])),
+  );
+}
+
 export default function CompanySettings() {
   const { visible } = useFormFieldSettings('company')
   const { showToast } = useToast();
@@ -2652,6 +2667,15 @@ export default function CompanySettings() {
   const [loadedUser, setLoadedUser] = useState(currentUser);
   const [loadedOrganization, setLoadedOrganization] =
     useState(currentOrganization);
+  // "Other business documents" are loaded from their own endpoint; this is what the form showed after that load.
+  const [otherDocsBaseline, setOtherDocsBaseline] = useState(null);
+  // What the server last gave us, in form shape: the baseline Save compares against.
+  const savedCompanyData = useMemo(() => {
+    const data = buildCompanyDataFromProfile(loadedUser, loadedOrganization);
+    return otherDocsBaseline === null
+      ? data
+      : { ...data, otherBusinessDocumentsFile: otherDocsBaseline };
+  }, [loadedUser, loadedOrganization, otherDocsBaseline]);
   const [overview, setOverview] = useState(null);
   const [isLoadingOverview, setIsLoadingOverview] = useState(true);
   const [overviewError, setOverviewError] = useState("");
@@ -2727,6 +2751,7 @@ export default function CompanySettings() {
   }
 
   const resetCompanyData = useCallback(() => {
+    setOtherDocsBaseline(null);
     setCompanyData(buildCompanyDataFromProfile(loadedUser, loadedOrganization));
   }, [loadedOrganization, loadedUser]);
 
@@ -2897,6 +2922,7 @@ export default function CompanySettings() {
         const otherDocuments = buildOtherDocumentsFieldState(
           otherDocumentsResult.documents,
         );
+        setOtherDocsBaseline(otherDocuments.urls);
         setCompanyData((prev) => ({
           ...prev,
           otherBusinessDocumentsFile: otherDocuments.urls,
@@ -3413,8 +3439,10 @@ export default function CompanySettings() {
       };
     }
 
-    const organizationPayload =
-      buildOrganizationSettingsRequest(nextCompanyData);
+    const organizationPayload = changedOrganizationSettings(
+      nextCompanyData,
+      savedCompanyData,
+    );
 
     // receipt_banner_url is sent only when it was changed here (Remove = null), so a save of anything else never
     // touches it, and it is a separate field from banner_url.
@@ -3443,7 +3471,10 @@ export default function CompanySettings() {
 
       result = userResult.success ? organizationResult : userResult;
     } else if (isEditableSection) {
-      result = await updateOrganizationSettings(organizationPayload);
+      // Nothing changed: there is nothing to send, and the saved values stay exactly as they are.
+      result = Object.keys(organizationPayload).length
+        ? await updateOrganizationSettings(organizationPayload)
+        : { success: true };
     } else {
       result = { success: true };
     }
@@ -3484,6 +3515,7 @@ export default function CompanySettings() {
 
     setLoadedUser(nextUser);
     setLoadedOrganization(nextOrganization);
+    setOtherDocsBaseline(null);
     setCompanyData(buildCompanyDataFromProfile(nextUser, nextOrganization));
     clearPendingLogo();
     clearPendingSignature();
@@ -3557,6 +3589,7 @@ export default function CompanySettings() {
 
   const handleCompletionSaved = (nextOrganization) => {
     setLoadedOrganization(nextOrganization);
+    setOtherDocsBaseline(null);
     setCompanyData(buildCompanyDataFromProfile(loadedUser, nextOrganization));
   };
 
