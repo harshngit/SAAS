@@ -134,7 +134,7 @@ export async function updateOrganizationSettings(payload) {
       'Unable to save company settings. Please try again.',
     )
 
-    return { success: false, error: message }
+    return { success: false, error: message, status: error.response?.status }
   }
 }
 

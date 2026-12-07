@@ -54,7 +54,9 @@ import {
   uploadOrganizationSignature,
 } from "../../api/organizations";
 import { updateUser } from "../../api/users";
-import { getFileUrl } from "../../api/files";
+import { getFileUrl, uploadFile } from "../../api/files";
+import { isRefusedSave, useStagedUploads } from "../../hooks/useStagedUploads";
+import ReceiptBannerField from "./ReceiptBannerField";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { useToast } from "../../components/ui/toastContext";
@@ -253,6 +255,7 @@ const initialCompanyData = {
   stampSealUrl: "",
   letterheadFile: "",
   bannerUrl: "",
+  receiptBannerUrl: "",
   qrCodeUrl: "",
   upiId: "",
   bankAccountDetails: "",
@@ -2376,6 +2379,8 @@ function buildCompanyDataFromProfile(user, organization) {
       organization?.letterheadFile ||
       "",
     bannerUrl: organization?.banner_url || organization?.bannerUrl || "",
+    // Its own field (not banner_url). Missing on an older backend = no banner.
+    receiptBannerUrl: organization?.receipt_banner_url || "",
     qrCodeUrl:
       organization?.payment_qr_url ||
       organization?.paymentQrUrl ||
@@ -2689,6 +2694,12 @@ export default function CompanySettings() {
   // "Other business documents" the person pressed Remove on: what they showed before (to restore on Cancel). The DELETE
   // only runs on Save.
   const [pendingOtherDocsClear, setPendingOtherDocsClear] = useState(null);
+  // Receipt Banner: uploaded right away, attached only by Save. A file this page uploaded and nobody saved is deleted
+  // when it is replaced, removed, cancelled or the page is left (useStagedUploads).
+  const receiptUploads = useStagedUploads();
+  const [receiptBannerError, setReceiptBannerError] = useState("");
+  const [receiptBannerUploadError, setReceiptBannerUploadError] = useState("");
+  const receiptBannerRetryRef = useRef(null);
   const activeNavItem =
     settingsNav.find((item) => item.id === activeTab) || settingsNav[0];
   const handledCompletionNavigationRef = useRef("");
@@ -3251,6 +3262,34 @@ export default function CompanySettings() {
     setFileUploadErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
+  const handleReceiptBannerSelect = async (file) => {
+    receiptBannerRetryRef.current = file;
+    setSaveError("");
+    setReceiptBannerError("");
+    setReceiptBannerUploadError("");
+    setUploadingFiles((prev) => ({ ...prev, receiptBannerUrl: true }));
+    const result = await uploadFile(file);
+    setUploadingFiles((prev) => ({ ...prev, receiptBannerUrl: false }));
+
+    const path = result.success ? result.file?.path || result.file?.url : "";
+    if (!path) {
+      setReceiptBannerUploadError(result.error || "The file uploaded, but the server did not return its address.");
+      return;
+    }
+    receiptUploads.remember(result.file);
+    // Replacing an upload that was never saved removes that file; a saved banner is left alone.
+    receiptUploads.discard(companyData.receiptBannerUrl);
+    setCompanyData((prev) => ({ ...prev, receiptBannerUrl: path }));
+  };
+
+  const handleReceiptBannerRemove = () => {
+    setSaveError("");
+    setReceiptBannerError("");
+    setReceiptBannerUploadError("");
+    receiptUploads.discard(companyData.receiptBannerUrl);
+    setCompanyData((prev) => ({ ...prev, receiptBannerUrl: "" }));
+  };
+
   // Remove only marks the saved documents; the DELETE runs on Save (Cancel brings them back).
   const handleRemoveOtherBusinessDocuments = (name) => {
     setFileUploadErrors((prev) => ({ ...prev, [name]: "" }));
@@ -3287,6 +3326,9 @@ export default function CompanySettings() {
 
   const handleCancel = () => {
     resetCompanyData();
+    receiptUploads.discardAll();
+    setReceiptBannerError("");
+    setReceiptBannerUploadError("");
     if (pendingOtherDocsClear) {
       const { value, name, type } = pendingOtherDocsClear;
       setCompanyData((prev) => ({ ...prev, otherBusinessDocumentsFile: value }));
@@ -3374,6 +3416,16 @@ export default function CompanySettings() {
     const organizationPayload =
       buildOrganizationSettingsRequest(nextCompanyData);
 
+    // receipt_banner_url is sent only when it was changed here (Remove = null), so a save of anything else never
+    // touches it, and it is a separate field from banner_url.
+    const receiptBanner = nextCompanyData.receiptBannerUrl || "";
+    if (receiptBanner !== (loadedOrganization?.receipt_banner_url || "")) {
+      organizationPayload.receipt_banner_url = receiptBanner || null;
+    }
+    setReceiptBannerError("");
+    const willSend = activeTab === "account" || isEditableSection;
+    const sentUploads = willSend ? receiptUploads.take(organizationPayload) : [];
+
     if (activeTab === "account") {
       const userResult = await updateUser(currentUser.id, {
         name: companyData.ownerDirectorName.trim(),
@@ -3396,8 +3448,17 @@ export default function CompanySettings() {
       result = { success: true };
     }
 
+    // Only a definite refusal (4xx) hands the uploaded file back to be cleaned up later.
+    receiptUploads.settle(sentUploads, { rejected: !result.success && isRefusedSave(result.status) });
+
     if (!result.success) {
       setIsSaving(false);
+      // A refused Receipt Banner carries a ready message: it belongs under that field.
+      if (/receipt banner/i.test(result.error || "")) {
+        setReceiptBannerError(result.error);
+        setSaveError("Settings were not saved. Check the Receipt Banner under Branding & Identity.");
+        return;
+      }
       // 409 "Email already registered" (any casing, any firm/platform account - see
       // crm_changes15.md "Email uniqueness made reliable") belongs on the Email field itself,
       // not the generic banner, and nothing else in that request was saved.
@@ -4073,6 +4134,16 @@ export default function CompanySettings() {
                     onRemove={handleRemoveFile}
                     disabled={!isActiveSectionEditing}
                     {...getUploadFieldState("bannerUrl")}
+                  /></ConfiguredField>
+                  <ConfiguredField module="company" name="receiptBannerUrl"><ReceiptBannerField
+                    value={companyData.receiptBannerUrl}
+                    uploading={Boolean(uploadingFiles.receiptBannerUrl)}
+                    disabled={!isActiveSectionEditing}
+                    error={receiptBannerError}
+                    uploadError={receiptBannerUploadError}
+                    onSelect={handleReceiptBannerSelect}
+                    onRemove={handleReceiptBannerRemove}
+                    onRetry={() => receiptBannerRetryRef.current && handleReceiptBannerSelect(receiptBannerRetryRef.current)}
                   /></ConfiguredField>
                 </div>
               </section>
