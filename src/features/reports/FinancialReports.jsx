@@ -611,7 +611,7 @@ export default function FinancialReports({
           ) : missingRequiredFilter ? (
             <EmptyState icon={FileSpreadsheet} title="Select a filter to continue" description={config?.requiredFilterPrompt || 'This report needs one more selection before it can load.'} />
           ) : isUnconfigured ? (
-            <EmptyState icon={FileSpreadsheet} title="Setup baaki hai" description="Balance Sheet abhi set up nahi hai. Accounts ke opening balances ya transactions jodne ke baad data dikhega." />
+            <EmptyState icon={FileSpreadsheet} title="Setup pending" description="The Balance Sheet is not set up yet. Data will appear once opening balances or transactions are added to your accounts." />
           ) : !hasData ? (
             <EmptyState icon={FileSpreadsheet} title="No report data found" description="No records match the selected filters." />
           ) : (

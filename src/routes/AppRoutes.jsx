@@ -71,6 +71,7 @@ const SupplierList = lazy(() => import('../features/suppliers/SupplierList'))
 const SupplierDetail = lazy(() => import('../features/suppliers/SupplierDetail'))
 const CategoryList = lazy(() => import('../features/categories/CategoryList'))
 const CategoryFormPage = lazy(() => import('../features/categories/CategoryFormPage'))
+const CategoryDetail = lazy(() => import('../features/categories/CategoryDetail'))
 const BrandList = lazy(() => import('../features/brands/BrandList'))
 const CreateSalesOrder = lazy(() => import('../features/orders/CreateSalesOrder'))
 const OrderList = lazy(() => import('../features/orders/OrderList'))
@@ -445,6 +446,14 @@ export default function AppRoutes() {
             element={
               <RequirePermissionRoute module="products" action="create">
                 <CategoryFormPage />
+              </RequirePermissionRoute>
+            }
+          />
+          <Route
+            path="/admin/categories/:id"
+            element={
+              <RequirePermissionRoute module="products" action="view">
+                <CategoryDetail />
               </RequirePermissionRoute>
             }
           />
