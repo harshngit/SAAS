@@ -171,6 +171,12 @@ export default function ProductDetail() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [isFormOpen, setIsFormOpen] = useState(false)
+  // Where the Edit form opens: null = the first section (plain Edit); otherwise one of the entry points below.
+  const [formEntry, setFormEntry] = useState(null)
+  const openForm = (entry = null) => {
+    setFormEntry(entry)
+    setIsFormOpen(true)
+  }
   const [isSaving, setIsSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [formErrorFields, setFormErrorFields] = useState([])
@@ -288,12 +294,13 @@ export default function ProductDetail() {
     : product.sellingPrice !== '' && product.purchasePrice !== '' && product.sellingPrice != null && product.purchasePrice != null ? [Number(product.sellingPrice) - Number(product.purchasePrice)] : []
   const profitText = rangeText(profits) || '—'
   const galleryImages = [...new Set([product.coverImage, ...(product.images || [])].filter(Boolean).map((image) => getFileUrl(image)))]
+  // [label, saved file, the Edit form's field name] - Upload / Replace opens the form on that very field.
   const documentSlots = [
-    ['Catalog / Brochure', product.catalogBrochure],
-    ['Product Manual', product.productManual],
-    ['Product Datasheet', product.productDatasheet],
-    ['Compliance Certificate', product.complianceCertificate],
-    ['Warranty Document', product.warrantyDocument],
+    ['Catalog / Brochure', product.catalogBrochure, 'catalogBrochure'],
+    ['Product Manual', product.productManual, 'productManual'],
+    ['Product Datasheet', product.productDatasheet, 'productDatasheet'],
+    ['Compliance Certificate', product.complianceCertificate, 'complianceCertificate'],
+    ['Warranty Document', product.warrantyDocument, 'warrantyDocument'],
   ]
 
   const handleSaveProduct = async (productData) => {
@@ -400,6 +407,7 @@ export default function ProductDetail() {
           setIsFormOpen(false)
         }}
         product={product}
+        entry={formEntry}
         onSave={handleSaveProduct}
         saving={isSaving}
         formError={formError}
@@ -453,7 +461,7 @@ export default function ProductDetail() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" className="rounded-full" onClick={() => setIsFormOpen(true)}>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={() => openForm()}>
             <Edit className="size-4" aria-hidden="true" />
             Edit
           </Button>
@@ -555,7 +563,7 @@ export default function ProductDetail() {
 
       {product.variants.length > 0 && (
         <SectionCard icon={Layers} title="Variants" count={product.variants.length} subtitle="Size, tax and pricing configuration for this product."
-          actions={<Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => setIsFormOpen(true)}><Plus className="size-4" aria-hidden="true" />Add Variant</Button>}>
+          actions={<Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => openForm({ kind: 'add-variant' })}><Plus className="size-4" aria-hidden="true" />Add Variant</Button>}>
           <div className="overflow-x-auto p-3">
             <table className="w-full min-w-3xl overflow-hidden rounded-xl text-left text-sm">
               <thead>
@@ -601,7 +609,7 @@ export default function ProductDetail() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-right text-neutral-500">{margin == null ? '—' : `${Math.round(margin)}%`}</td>
                       <td className="whitespace-nowrap px-4 py-2 text-right">
-                        <button type="button" onClick={() => setIsFormOpen(true)} aria-label={`Edit variant ${variant.size}`}
+                        <button type="button" onClick={() => openForm({ kind: 'variant', variantId: variant.id })} aria-label={`Edit variant ${variant.size}`}
                           className="inline-flex size-8 items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition-colors hover:border-primary-300 hover:text-primary-700">
                           <Pencil className="size-3.5" aria-hidden="true" />
                         </button>
@@ -758,14 +766,14 @@ export default function ProductDetail() {
         }>
         <div className="space-y-4 p-4">
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {documentSlots.map(([label, url]) => (
+            {documentSlots.map(([label, url, fieldName]) => (
               <div key={label} className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-100 bg-surface px-4 py-3 shadow-(--shadow-xs)">
                 <p className="text-sm font-semibold text-neutral-900">{label}</p>
                 <div className="flex items-center gap-2">
                   {url
                     ? <a href={url} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-4 text-sm font-medium text-primary-700 hover:bg-primary-100"><Download className="size-3.5" aria-hidden="true" />View file</a>
                     : <span className="flex h-9 min-w-24 items-center justify-center rounded-xl border border-dashed border-neutral-200 px-3 text-xs text-neutral-400">No file</span>}
-                  <button type="button" onClick={() => setIsFormOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-200 px-4 text-sm font-medium text-neutral-700 transition-colors hover:border-primary-300 hover:text-primary-700">
+                  <button type="button" onClick={() => openForm({ kind: 'field', field: fieldName })} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-200 px-4 text-sm font-medium text-neutral-700 transition-colors hover:border-primary-300 hover:text-primary-700">
                     <Upload className="size-3.5" aria-hidden="true" />{url ? 'Replace' : 'Upload'}
                   </button>
                 </div>

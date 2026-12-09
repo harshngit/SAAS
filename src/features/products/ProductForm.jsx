@@ -404,7 +404,7 @@ function withCurrentOption(scopedOptions, currentValue, allOptions) {
 
 function ProductUploadField({ field, value, isUploading, onFileSelected, onRemove, error }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0" data-product-field={field.name}>
     <div className={`flex min-h-28 items-center rounded-xl border bg-neutral-50 px-4 py-3 ${error ? 'border-red-300' : 'border-neutral-200'}`}>
       <div className="grid w-full grid-cols-1 gap-3 xl:grid-cols-[minmax(10rem,1fr)_auto_auto] xl:items-center">
         <div className="min-w-0 pr-2">
@@ -434,7 +434,7 @@ function ProductUploadField({ field, value, isUploading, onFileSelected, onRemov
           </span>
         )}
         <div className="flex shrink-0 flex-col items-start gap-2">
-          <label className="inline-flex h-8 w-24 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-linear-to-b from-primary-500 to-primary-600 px-3 text-xs font-medium tracking-tight text-white shadow-[0_8px_18px_-8px_rgb(0_9_42/0.45)] transition-all hover:from-primary-500 hover:to-primary-700">
+          <label className="inline-flex h-8 w-24 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-linear-to-b from-primary-500 to-primary-600 px-3 text-xs font-medium tracking-tight text-white shadow-[0_8px_18px_-8px_rgb(0_9_42/0.45)] transition-all focus-within:ring-4 focus-within:ring-primary-500/30 hover:from-primary-500 hover:to-primary-700">
             <Upload className="size-3.5" aria-hidden="true" />
             {isUploading ? 'Uploading' : 'Upload'}
             <input
@@ -471,6 +471,9 @@ export default function ProductForm({
   formErrorFields = [],
   formFieldErrors = {},
   catalogProducts = [],
+  // Where the Product Detail page sent the person: { kind: 'add-variant' } | { kind: 'variant', variantId } | { kind: 'field', field }.
+  // Null (a plain Edit) opens on the first section exactly as before.
+  entry = null,
 }) {
   const { visible, required, visibleErrors } = useFormFieldSettings('product')
   const [productTypes, setProductTypes] = useState([])
@@ -492,6 +495,9 @@ export default function ProductForm({
   const [categoryBrandsError, setCategoryBrandsError] = useState('')
   const [loadedBrandCategoryId, setLoadedBrandCategoryId] = useState('')
   const [activeSection, setActiveSection] = useState(productSections[0].id)
+  const entryRef = useRef(entry)
+  const formRootRef = useRef(null)
+  const [pendingFocus, setPendingFocus] = useState(null)
   const [errors, setErrors] = useState({})
   const [imageError, setImageError] = useState('')
   const [uploadingFields, setUploadingFields] = useState({})
@@ -584,13 +590,52 @@ export default function ProductForm({
     uploads.discardAll()
     if (!isOpen) return
 
-    const nextForm = hydrateProduct(product)
+    let nextForm = hydrateProduct(product)
+    let nextSection = productSections[0].id
+    const entryNow = entryRef.current
+    if (entryNow?.kind === 'add-variant') {
+      // A new blank row, same defaults as the New Variant button. It is part of the starting point, so closing the form
+      // without typing anything does not count as an unsaved change.
+      nextForm = {
+        ...nextForm,
+        hasVariants: true,
+        variants: [...nextForm.variants, { ...makeEmptyVariant(), unit: nextForm.unitOfMeasure, hsn: nextForm.hsnSacCode, gstRate: nextForm.gstVatRate }],
+      }
+      nextSection = 'variants-attributes'
+      setPendingFocus({ kind: 'add-variant' })
+    } else if (entryNow?.kind === 'variant') {
+      nextSection = 'variants-attributes'
+      setPendingFocus({ kind: 'variant', variantId: entryNow.variantId })
+    } else if (entryNow?.kind === 'field') {
+      // Catalog/Brochure and Manual sit under Images & Media, the other documents under Documents.
+      nextSection = findSectionForErrorField(productSections, entryNow.field)?.id || nextSection
+      setPendingFocus({ kind: 'field', field: entryNow.field })
+    }
     setFormData(nextForm)
     setInitialFormData(nextForm)
-    setActiveSection(productSections[0].id)
+    setActiveSection(nextSection)
     setErrors({})
     setImageError('')
   }, [product, isOpen, uploads])
+
+  // Once the chosen section has rendered, put the cursor where the person asked to go.
+  useEffect(() => {
+    if (!pendingFocus) return
+    const root = formRootRef.current
+    let target = null
+    if (pendingFocus.kind === 'add-variant') {
+      const rows = root?.querySelectorAll('[data-variant-row]')
+      target = rows?.length ? rows[rows.length - 1].querySelector('[data-variant-name]') : null
+    } else if (pendingFocus.kind === 'variant') {
+      target = root?.querySelector(`[data-variant-row="${CSS.escape(pendingFocus.variantId)}"] [data-variant-name]`)
+    } else {
+      target = root?.querySelector(`[data-product-field="${CSS.escape(pendingFocus.field)}"] input[type="file"]`)
+    }
+    if (!target) return // the section is not on screen yet; this runs again after the next render
+    target.focus({ preventScroll: true })
+    ;(target.closest('[data-variant-row], [data-product-field]') || target).scrollIntoView({ block: 'center', behavior: 'smooth' })
+    setPendingFocus(null)
+  }, [pendingFocus, activeSection, formData.variants.length])
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -1644,7 +1689,7 @@ export default function ProductForm({
                     const isUploadingImage = Boolean(uploadingFields[`variantImage-${index}`])
 
                     return (
-                      <tr key={variant.id || index}>
+                      <tr key={variant.id || index} data-variant-row={variant.id || ''}>
                         <td className="whitespace-nowrap px-5 py-3.5 text-neutral-500">{variant.variantCode || 'Generated on save'}</td>
                         <td className="min-w-60 px-5 py-3.5">
                           <div className="flex items-center gap-3">
@@ -1691,6 +1736,7 @@ export default function ProductForm({
                             <input
                               type="text"
                               value={variant.size}
+                              data-variant-name
                               placeholder="e.g. Red / Large"
                               onChange={(event) => updateVariant(index, 'size', event.target.value)}
                               aria-invalid={Boolean(errors[variantRowErrorKey(variant, index, 'size')])}
@@ -1741,14 +1787,18 @@ export default function ProductForm({
                             className="h-9 w-20 rounded-lg border border-neutral-200 bg-surface px-2.5 text-sm" />
                         </td>
                         <td className="px-3 py-3.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => removeVariant(index)}
-                            className="rounded-lg p-2 text-red-600 transition-colors hover:bg-red-50"
-                            aria-label={`Remove ${getVariantName(variant, index)}`}
-                          >
-                            <Trash2 className="size-4" aria-hidden="true" />
-                          </button>
+                          {/* Only a row that has not been saved yet can be dropped here. Leaving a saved variant out of the list
+                              does NOT delete it (the server keeps it), so no trash is offered on saved variants. */}
+                          {(!variant.id || variant.isNew) && (
+                            <button
+                              type="button"
+                              onClick={() => removeVariant(index)}
+                              className="rounded-lg p-2 text-red-600 transition-colors hover:bg-red-50"
+                              aria-label={`Remove ${getVariantName(variant, index)}`}
+                            >
+                              <Trash2 className="size-4" aria-hidden="true" />
+                            </button>
+                          )}
                         </td>
                       </tr>
                     )
@@ -2042,6 +2092,7 @@ export default function ProductForm({
 
   return (
     <form
+      ref={formRootRef}
       onSubmit={handleSubmit}
       noValidate
       className="w-full overflow-hidden rounded-2xl border border-neutral-100 bg-surface shadow-(--shadow-card)"
