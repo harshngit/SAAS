@@ -19,7 +19,7 @@ export const plans = [
     yearlyPrice: 4199,
     originalYearlyPrice: 11988,
     billingCycle: 'month',
-    maxUsers: 10,
+    maxUsers: 5,
     maxOrders: 2000,
     features: ['Multi-warehouse', 'GST invoicing', 'Priority support', 'Delivery tracking'],
   },
