@@ -63,3 +63,19 @@ export function buildDisplayItems(items, orderItems, productMeta) {
     }
   })
 }
+
+// "x kg" only for a real weight: 0, null and unreadable values are "not set" (a dash), never "0 kg".
+export function weightLabel(weightKg) {
+  const weight = num(weightKg)
+  return weight != null && weight > 0 ? `${weight} kg` : '—'
+}
+
+// Payment Status of the delivery. The API's own status wins; without one it is read from the money:
+// due > 0 and nothing paid = Pending, due > 0 and something paid = Partially Paid, due 0 and paid = Paid.
+export function paymentStatusLabel(apiStatus, amountDue, paidAmount) {
+  if (apiStatus) return apiStatus
+  const paise = (value) => Math.round((Number(value) || 0) * 100)
+  const due = paise(amountDue), paid = paise(paidAmount)
+  if (due > 0) return paid > 0 ? 'Partially Paid' : 'Pending'
+  return paid > 0 ? 'Paid' : '—'
+}

@@ -214,6 +214,8 @@ function normalizeDelivery(delivery) {
     loadedTotal: delivery.loaded_total ?? 0,
     deliveredTotal: delivery.delivered_total ?? 0,
     amountDue: delivery.amount_due ?? 0,
+    // Not sent by the backend today - read defensively; the UI derives the status from the amounts when empty.
+    paymentStatus: delivery.payment_status ?? delivery.paymentStatus ?? '',
     previousPendingBalance: delivery.previous_pending_balance ?? delivery.customer?.previous_pending_balance ?? null,
     pod: delivery.pod || null,
     createdAt: delivery.created_at,
