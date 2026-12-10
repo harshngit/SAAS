@@ -122,8 +122,14 @@ function normalizeDeliveryItem(item) {
     variantId: item.variant_id,
     productName: item.product_name || item.name || '',
     // Not in the current DeliveryLineOut schema - read defensively so it works if the backend
-    // starts returning line pricing later. Falls back to the order lookup in the UI.
+    // starts returning line pricing / SKU later. Anything still null is filled from the order
+    // lookup in the UI (see deliveryLines.js); null means "unknown", never 0.
+    sku: item.sku ?? item.product_sku ?? item.variant_sku ?? item.product?.sku ?? '',
+    variantName: item.variant_name ?? item.variantName ?? '',
     unitPrice: item.unit_price ?? item.unitPrice ?? null,
+    discountPercent: item.discount_percent ?? item.discountPercent ?? null,
+    taxRate: item.tax_rate ?? item.taxRate ?? null,
+    lineTotal: item.line_total ?? item.lineTotal ?? null,
     plannedQuantity: item.planned_quantity ?? item.quantity ?? 0,
     // `picked_quantity` is only on the newer DeliveryLineOut - absent on the legacy schema,
     // where the UI falls back to planned quantity for the picking step.
@@ -208,6 +214,8 @@ function normalizeDelivery(delivery) {
     loadedTotal: delivery.loaded_total ?? 0,
     deliveredTotal: delivery.delivered_total ?? 0,
     amountDue: delivery.amount_due ?? 0,
+    // Not sent by the backend today - read defensively; the UI derives the status from the amounts when empty.
+    paymentStatus: delivery.payment_status ?? delivery.paymentStatus ?? '',
     previousPendingBalance: delivery.previous_pending_balance ?? delivery.customer?.previous_pending_balance ?? null,
     pod: delivery.pod || null,
     createdAt: delivery.created_at,

@@ -38,8 +38,9 @@ const DEFAULT_REPORT = 'sales'
 
 // Catalogs that can genuinely be too large to preload in full (a one-shot load silently stops at
 // the backend's own page size for any organization bigger than that) - these search the real API
-// live instead. Products use the light /products/options picker.
-const SEARCHED_ENTITY_TYPES = new Set(['customer', 'supplier', 'product'])
+// live instead. Products use the light /products/options picker. Salespeople are searched too, so a firm with many users
+// (delivery partners included) gets a search box instead of one long list.
+const SEARCHED_ENTITY_TYPES = new Set(['customer', 'supplier', 'product', 'salesperson'])
 
 export default function FinancialReports({
   title = 'Reports',
@@ -102,8 +103,11 @@ export default function FinancialReports({
   const [exportError, setExportError] = useState('')
 
   const [entityOptions, setEntityOptions] = useState({
-    warehouse: [], salesperson: [], category: [], brand: [], expenseCategory: [],
+    warehouse: [], category: [], brand: [], expenseCategory: [],
   })
+  // GET /users/options ignores search and page_size and answers every user of the firm ({ id, name } only), so it is fetched
+  // once and searched here. A failed fetch is not remembered, so Retry in the picker asks again.
+  const userOptionsRef = useRef(null)
 
   // Small, bounded catalogs only - loaded once, shared across every report's filters.
   // Customer/supplier/product are deliberately NOT preloaded here (see SEARCHED_ENTITY_TYPES).
@@ -111,8 +115,8 @@ export default function FinancialReports({
     let isMounted = true
 
     async function loadOptions() {
-      const [warehouses, users, categories, brands, expenseCategories] = await Promise.all([
-        listWarehouses(), listUserOptions(), listCategoryOptions(), listBrandOptions(), getExpenseCategories(),
+      const [warehouses, categories, brands, expenseCategories] = await Promise.all([
+        listWarehouses(), listCategoryOptions(), listBrandOptions(), getExpenseCategories(),
       ])
       if (!isMounted) return
 
@@ -120,8 +124,6 @@ export default function FinancialReports({
 
       setEntityOptions({
         warehouse: warehouses.success ? warehouses.warehouses.map(mapOption) : [],
-        // The picker carries no role, so every user of the firm can be picked as salesperson.
-        salesperson: users.options.map(mapOption),
         category: categories.options.map(mapOption),
         brand: brands.options.map(mapOption),
         expenseCategory: expenseCategories.success
@@ -137,6 +139,25 @@ export default function FinancialReports({
   }, [])
 
   const searchEntity = useCallback(async (entity, query) => {
+    if (entity === 'salesperson') {
+      // Every user stays selectable (delivery partners included); the filter meaning is unchanged.
+      if (!userOptionsRef.current) {
+        userOptionsRef.current = listUserOptions().then((result) => {
+          if (!result.success) {
+            userOptionsRef.current = null
+            throw new Error('Unable to load users.')
+          }
+          return result.options
+        })
+      }
+      const users = await userOptionsRef.current
+      const term = query.toLowerCase()
+      return users
+        .filter((item) => !term || String(item.name || '').toLowerCase().includes(term))
+        .slice(0, 50)
+        // The options answer carries no role today; it is shown beside the name only if the backend adds one.
+        .map((item) => ({ value: item.id, label: item.name, hint: item.role ? String(item.role).replace(/_/g, ' ') : '' }))
+    }
     if (entity === 'product') {
       const { success, options } = await listProductOptions(query)
       if (!success) throw new Error('Unable to load products.')

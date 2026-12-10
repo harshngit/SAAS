@@ -1,5 +1,5 @@
 import NumericInput from '../../components/ui/NumericInput'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   Ban,
@@ -53,8 +53,10 @@ import {
 import { getFileUrl, uploadFiles } from '../../api/files'
 import { listVehicles } from '../../api/vehicles'
 import { listWarehouses } from '../../api/warehouses'
-import { listProducts } from '../../api/products'
+import { getProduct, listProducts } from '../../api/products'
 import { getOrder } from '../../api/orders'
+import { productVariants } from '../../utils/productVariants'
+import { buildDisplayItems, itemNeedsOrderData } from './deliveryLines'
 import { getCurrentVehicleStock } from '../../api/vehicleStock'
 import {
   demoVehicleStockResolved,
@@ -245,6 +247,12 @@ export default function DeliveryDetail() {
   // This is NOT order editing - price / discount / customer stay locked. `deliveredQuantities`
   // above is the single source for the delivering qty of each existing line.
   const [orderPricing, setOrderPricing] = useState({}) // productId -> { unitPrice, discountPercent, taxRate }
+  // The parent order, read once per page: fills the product table (SKU, price, line total) in both views and
+  // feeds the partner's locked prices above. productMeta = SKU / variants from the catalogue, by product id.
+  const [orderData, setOrderData] = useState(null)
+  const [productMeta, setProductMeta] = useState({})
+  const orderFetchedFor = useRef('')
+  const productsRequested = useRef(new Set())
   const [catalogProducts, setCatalogProducts] = useState([])
   const [vehicleStockItems, setVehicleStockItems] = useState([])
   const [addedProducts, setAddedProducts] = useState([]) // [{ productId, productName, sku, unitPrice, quantity, vehicleQty }]
@@ -383,22 +391,7 @@ export default function DeliveryDetail() {
       return () => { isMounted = false }
     }
 
-    // GET /orders/{id} needs the Orders view right: without it the call can only come back 403 (console noise) and the
-    // pricing map would stay empty anyway, so it is skipped. Users who have the right (and Admin) behave exactly as before.
-    if (can('orders', 'view')) {
-      getOrder(delivery.orderId).then((result) => {
-        if (!isMounted || !result.success) return
-        const map = {}
-        result.order.items.forEach((item) => {
-          map[item.productId] = {
-            unitPrice: Number(item.unitPrice) || 0,
-            discountPercent: Number(item.discountPercent) || 0,
-            taxRate: Number(item.taxRate) || 0,
-          }
-        })
-        setOrderPricing(map)
-      })
-    }
+    // The locked order prices come from the shared order lookup below (orderData -> orderPricing).
 
     listProducts().then((result) => {
       if (isMounted && result.success) setCatalogProducts(result.products)
@@ -414,6 +407,59 @@ export default function DeliveryDetail() {
       isMounted = false
     }
   }, [isAdminView, id, delivery?.orderId, currentUser?.id])
+
+  // GET /orders/{id} needs the Orders view right: without it the call can only come back 403 (console noise) and
+  // everything it feeds stays "—", so it is skipped. One request per order and page, never one per row. The partner view
+  // always reads it (locked prices); the Admin view only when a product line lacks its SKU or price.
+  const canViewOrders = can('orders', 'view')
+  const needsOrderData = (delivery?.items || []).some(itemNeedsOrderData)
+  useEffect(() => {
+    const orderId = delivery?.orderId
+    if (!orderId || isDemoDelivery(id) || !canViewOrders) return
+    if (isAdminView && !needsOrderData) return
+    if (orderFetchedFor.current === orderId) return
+    orderFetchedFor.current = orderId
+    getOrder(orderId).then((result) => {
+      if (orderFetchedFor.current === orderId && result.success) setOrderData(result.order)
+    })
+  }, [isAdminView, id, delivery?.orderId, canViewOrders, needsOrderData])
+
+  useEffect(() => {
+    if (isAdminView || !orderData) return
+    const map = {}
+    orderData.items.forEach((item) => {
+      map[item.productId] = {
+        unitPrice: Number(item.unitPrice) || 0,
+        discountPercent: Number(item.discountPercent) || 0,
+        taxRate: Number(item.taxRate) || 0,
+      }
+    })
+    setOrderPricing(map)
+  }, [isAdminView, orderData])
+
+  // Same SKU backfill as the Order page: the product (or its variant) in the catalogue. Needs the Products view right.
+  const canViewProducts = can('products', 'view')
+  useEffect(() => {
+    if (!delivery?.items?.length || isDemoDelivery(id) || !canViewProducts) return
+    const ids = [...new Set(delivery.items.filter((item) => !item.sku && item.productId && !productsRequested.current.has(item.productId)).map((item) => item.productId))]
+    if (!ids.length) return
+    ids.forEach((productId) => productsRequested.current.add(productId))
+    Promise.all(ids.map(getProduct)).then((results) => {
+      const found = {}
+      results.filter((result) => result.success).forEach(({ product }) => {
+        found[product.id] = {
+          sku: product.sku || '',
+          variants: Object.fromEntries(productVariants(product).map((variant) => [variant.id, variant])),
+        }
+      })
+      if (Object.keys(found).length) setProductMeta((current) => ({ ...current, ...found }))
+    })
+  }, [id, delivery?.items, canViewProducts])
+
+  const displayDelivery = useMemo(
+    () => (delivery ? { ...delivery, items: buildDisplayItems(delivery.items, orderData?.items, productMeta) } : delivery),
+    [delivery, orderData, productMeta],
+  )
 
   if (isLoading) {
     return (
@@ -1097,7 +1143,7 @@ export default function DeliveryDetail() {
   return (
     <div>
       <DeliveryDetailView
-        delivery={delivery}
+        delivery={displayDelivery}
         paidAmount={reconciledPaidAmount}
         warehouseName={warehouseName}
         customerLabel={customerLabel}

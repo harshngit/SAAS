@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Building2,
+  Factory,
   FileText,
   IndianRupee,
   Loader2,
@@ -26,6 +27,8 @@ import { listQuotations } from '../../api/quotations'
 import { listInvoices } from '../../api/invoices'
 import { listLeads } from '../../api/leads'
 import { listProducts } from '../../api/products'
+import { listSuppliers } from '../../api/suppliers'
+import { ENTITLEMENT_KEYS } from '../../entitlements/entitlementKeys'
 import { listSuperAdminOrganizations } from '../../api/superadmin'
 
 const RESULTS_PER_DOMAIN = 5
@@ -198,6 +201,20 @@ const DOMAINS = [
     getSubtitle: (row) => row.sku || row.code || row.barcode || '',
   },
   {
+    key: 'suppliers',
+    label: 'Suppliers',
+    module: 'suppliers',
+    feature: ENTITLEMENT_KEYS.ERP_SUPPLIERS, // same plan check as the Suppliers sidebar item
+    icon: Factory,
+    basePathByRole: { [ROLES.ADMIN]: '/admin/suppliers' },
+    // A 403 or any other failure comes back as success:false and is skipped below, so the other groups still show.
+    search: (query) => listSuppliers({ search: query, page_size: RESULTS_PER_DOMAIN }),
+    getItems: (result) => result.suppliers,
+    getId: (row) => row.id,
+    getTitle: (row) => row.name || row.company_name || 'Unnamed supplier',
+    getSubtitle: (row) => row.code || row.phone || row.email || '',
+  },
+  {
     key: 'organizations',
     label: 'Organizations',
     module: null, // superadmin has fullAccess, no module permission gate applies
@@ -247,6 +264,7 @@ export default function UniversalSearch({ className = '', inputClassName = '', p
   const activeDomains = DOMAINS.filter((domain) => {
     const basePath = domain.basePathByRole[currentUser?.role]
     if (!basePath) return false
+    if (domain.feature && !hasFeature(domain.feature)) return false
     return domain.module ? can(domain.module, 'view') : true
   })
 
@@ -295,8 +313,9 @@ export default function UniversalSearch({ className = '', inputClassName = '', p
     const timer = setTimeout(async () => {
       const results = await Promise.all(
         activeDomains.map(async (domain) => {
-          const result = await domain.search(term)
-          if (!result.success) return { domain, items: [] }
+          // One group failing (a 403 on suppliers, a timeout) must never take the other groups down with it.
+          const result = await domain.search(term).catch(() => null)
+          if (!result?.success) return { domain, items: [] }
           // Defensive cap - most list endpoints honor page_size server-side, but a couple of
           // demo-mode fallbacks (e.g. invoices) resolve locally and don't slice by it.
           return { domain, items: (domain.getItems(result) || []).slice(0, RESULTS_PER_DOMAIN) }
