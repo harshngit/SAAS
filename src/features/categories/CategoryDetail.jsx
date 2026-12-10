@@ -32,6 +32,8 @@ const formatDateLabel = (value) => {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+const LOAD_ERROR_MESSAGE = 'Could not load this category. The server is slow or not reachable.'
+
 const newDraft = () => ({ id: crypto.randomUUID(), name: '', image: '', variants: [], variantDraft: '' })
 
 // One read-only value of the details page: the same label-over-value rhythm as the Create Category fields.
@@ -108,15 +110,19 @@ export default function CategoryDetail() {
     setError('')
     const [detail, list] = await Promise.all([getCategory(id), listCategories()])
 
-    if (!detail.success) {
+    // The list is what tells this page the parent and the subcategories, so a failed list is an error too: showing a
+    // page without them would put a wrong parent ("-") and a wrong Back target on screen.
+    const failed = !detail.success ? detail : !list.success ? list : null
+    if (failed) {
       setCategory(null)
-      setError(detail.error)
+      setAllCategories([])
+      setError(failed.unreachable ? LOAD_ERROR_MESSAGE : failed.error)
       setIsLoading(false)
       return
     }
 
     const current = normalizeCategory(detail.category)
-    const all = list.success ? list.categories.map(normalizeCategory) : []
+    const all = list.categories.map(normalizeCategory)
     setCategory(current)
     setAllCategories(all)
     setIsLoading(false)

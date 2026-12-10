@@ -1,5 +1,5 @@
 import { useAuthStore } from '../store/authStore'
-import { apiClient } from './client'
+import { apiClient, HEAVY_WRITE_TIMEOUT_MS, isTimeoutError } from './client'
 
 function formatApiError(errorData, fallbackMessage = 'Something went wrong. Please try again.') {
   if (!errorData) {
@@ -37,6 +37,12 @@ function authHeader() {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
 }
 
+// A write that ran out of time may still have been saved by the server, so it is never retried automatically.
+export const CATEGORY_WRITE_TIMEOUT_MESSAGE = 'The server is slow. Your category may already be saved. Please refresh the list before trying again.'
+
+// Reads: "unreachable" = the server never answered (offline, timeout, aborted). The page shows one clear message + Retry for it.
+const unreachable = (error) => !error?.response
+
 function buildCategoryBody(payload) {
   const body = {
     name: payload.name?.trim() || payload.category_name?.trim() || '',
@@ -54,10 +60,12 @@ export async function createCategory(payload) {
   try {
     const { data } = await apiClient.post('/categories', buildCategoryBody(payload), {
       headers: authHeader(),
+      timeout: HEAVY_WRITE_TIMEOUT_MS,
     })
 
     return { success: true, category: data }
   } catch (error) {
+    if (isTimeoutError(error)) return { success: false, timedOut: true, error: CATEGORY_WRITE_TIMEOUT_MESSAGE }
     const errorData = error.response?.data
     const message = formatApiError(
       errorData?.detail || errorData?.message || errorData?.error || errorData,
@@ -87,7 +95,7 @@ export async function listCategories(params = {}) {
       'Unable to load categories. Please try again.',
     )
 
-    return { success: false, error: message }
+    return { success: false, unreachable: unreachable(error), error: message }
   }
 }
 
@@ -105,7 +113,7 @@ export async function getCategory(categoryId) {
       'Unable to load category details. Please try again.',
     )
 
-    return { success: false, error: message }
+    return { success: false, unreachable: unreachable(error), error: message }
   }
 }
 
@@ -113,10 +121,12 @@ export async function updateCategory(categoryId, payload) {
   try {
     const { data } = await apiClient.patch(`/categories/${categoryId}`, buildCategoryBody(payload), {
       headers: authHeader(),
+      timeout: HEAVY_WRITE_TIMEOUT_MS,
     })
 
     return { success: true, category: data }
   } catch (error) {
+    if (isTimeoutError(error)) return { success: false, timedOut: true, error: CATEGORY_WRITE_TIMEOUT_MESSAGE }
     const errorData = error.response?.data
     const message = formatApiError(
       errorData?.detail || errorData?.message || errorData?.error || errorData,
