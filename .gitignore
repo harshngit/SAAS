@@ -34,3 +34,7 @@ env
 
 qa-tests/
 qa-tests.zip
+
+# Local dummy upload samples (not used by the app)
+public/saas-dummy-images/
+public/saas-dummy-pdfs/

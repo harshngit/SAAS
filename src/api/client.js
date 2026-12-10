@@ -74,8 +74,8 @@ function notifyConnectionProblem(isRetrying) {
   showGlobalToast({
     title: 'Connection problem',
     message: isRetrying
-      ? 'Server se connect nahi ho pa raha, dobara try ho raha hai'
-      : 'Server se connect nahi ho pa raha, thodi der baad dobara try karein',
+      ? 'Unable to reach the server. Retrying automatically...'
+      : 'Unable to reach the server. Please try again in a moment.',
     duration: 5000,
   })
 }

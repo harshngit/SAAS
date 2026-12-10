@@ -1,25 +1,17 @@
-import AllowedBrandsField from '../../components/ui/AllowedBrandsField'
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
-import { useCategoryBrandSelection } from '../../hooks/useCategoryBrandSelection'
-import { usePermission } from '../../auth/usePermission'
 import { SkeletonValue } from '../../components/ui/Skeleton'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { CalendarPlus, CalendarClock, Check, Download, Edit, Eye, SlidersHorizontal, X, ImageIcon, Plus, RotateCw, Search, Tags, Trash2, Upload } from 'lucide-react'
+import { CalendarPlus, CalendarClock, Check, Download, Edit, Eye, SlidersHorizontal, X, ImageIcon, Plus, RotateCw, Search, Tags, Trash2 } from 'lucide-react'
 import {
-  createCategory,
   deleteCategoriesBulk,
   deleteCategory,
-  getCategory,
   listCategories,
-  updateCategory,
-  setCategoryBrands,
 } from '../../api/categories'
 import ActionMenu from '../../components/ui/ActionMenu'
 import Button from '../../components/ui/Button'
 import Card from '../../components/ui/Card'
-import Input from '../../components/ui/Input'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import Modal from '../../components/ui/Modal'
 import Select from '../../components/ui/Select'
@@ -28,15 +20,7 @@ import { useSortState } from '../../hooks/useSortState'
 import DateRangeFilter from '../../components/ui/DateRangeFilter'
 import { isWithinDateRange, resolveDateRange } from '../../utils/dateRange'
 import { exportRowsToExcel } from '../../utils/exportToExcel'
-import { readImageAsDataUrl } from '../../utils/imageFile'
 import { getFileUrl } from '../../api/files'
-
-const emptyForm = {
-  name: '',
-  image: '',
-  description: '',
-  parentId: '',
-}
 
 const normalizeCategory = (category) => ({
   id: category.id,
@@ -55,203 +39,6 @@ const getInitials = (name = '') =>
     .join('')
     .slice(0, 2)
     .toUpperCase()
-
-const formatDateLabel = (value) => {
-  if (!value) return 'Not available'
-
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-// `parentCategory` - set only when opened via "Add Subcategory" on a top-level row: creates a
-// NEW subcategory under it (parentId fixed, shown read-only). Editing an EXISTING subcategory
-// (`category?.parentId` truthy) instead shows an editable Parent select - the "edit modal cannot
-// change the parent" gap. A top-level category (create or edit) never shows a parent field.
-function CategoryForm({ category, parentCategory, existingCategories, saving, formError, onClose, onSave }) {
-  const [formData, setFormData] = useState(emptyForm)
-  const { can } = usePermission()
-  const isSubcategory = Boolean(category?.parentId) || Boolean(parentCategory)
-  const canSetBrands = can('products', 'edit') && !isSubcategory
-  const brandSelection = useCategoryBrandSelection(category?.id, canSetBrands)
-  const [errors, setErrors] = useState({})
-  const [imageError, setImageError] = useState('')
-  const [previewFailed, setPreviewFailed] = useState(false)
-
-  useEffect(() => {
-    setFormData(category ? { ...emptyForm, ...category } : { ...emptyForm, parentId: parentCategory?.id || '' })
-    setErrors({})
-    setImageError('')
-    setPreviewFailed(false)
-  }, [category, parentCategory])
-
-  // Only an EXISTING subcategory's parent is reassignable here - never lets a top-level category
-  // become a subcategory or vice versa (not asked for, and the UI doesn't show a "none" option).
-  const parentOptions = useMemo(
-    () => existingCategories.filter((item) => !item.parentId).map((item) => ({ value: item.id, label: item.name })),
-    [existingCategories],
-  )
-  const editableParent = Boolean(category?.parentId)
-  const parentName = parentCategory?.name || existingCategories.find((item) => item.id === formData.parentId)?.name || ''
-
-  const validate = () => {
-    const nextErrors = {}
-    const name = formData.name.trim()
-    // Per-parent uniqueness (crm_changes18): a top-level name only clashes with other top-level
-    // categories; a subcategory name only clashes with siblings under the SAME parent - it can
-    // now share a name with a subcategory under a different parent, or with a top-level category.
-    // Uses formData.parentId (the CURRENT selection), not the original category.parentId, so
-    // reassigning the parent validates against the NEW parent's siblings.
-    const duplicate = Boolean(name) && existingCategories.some((item) => {
-      if (item.id === category?.id) return false
-      if (item.name.trim().toLowerCase() !== name.toLowerCase()) return false
-      return formData.parentId ? item.parentId === formData.parentId : !item.parentId
-    })
-
-    if (!name || name === '.') {
-      nextErrors.name = 'Enter a valid category name.'
-    } else if (name.length > 150) {
-      nextErrors.name = 'Category name must be 150 characters or fewer.'
-    }
-
-    if (isSubcategory && !formData.parentId) {
-      nextErrors.parentId = 'Choose a parent category.'
-    }
-
-    if (duplicate) {
-      nextErrors.name = formData.parentId
-        ? 'This parent already has a subcategory with this name.'
-        : 'A category with this name already exists.'
-    }
-
-    setErrors(nextErrors)
-    return Object.keys(nextErrors).length === 0
-  }
-
-  const handleImageUpload = async (event) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-
-    setImageError('')
-
-    try {
-      const dataUrl = await readImageAsDataUrl(file)
-      setPreviewFailed(false)
-      setFormData((current) => ({ ...current, image: dataUrl }))
-    } catch (error) {
-      setImageError(error.message)
-    }
-  }
-
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    if (!validate()) return
-    if (canSetBrands && (brandSelection.loading || brandSelection.error)) return
-    onSave({ ...formData, allowedBrandIds: canSetBrands ? brandSelection.selectedIds : undefined })
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      {(formError || imageError) && (
-        <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {formError || imageError}
-        </div>
-      )}
-
-      <Input
-        label="Category Name"
-        maxLength={150}
-        placeholder="Enter category name"
-        value={formData.name}
-        onChange={(event) => setFormData((current) => ({ ...current, name: event.target.value }))}
-        error={errors.name}
-        required
-      />
-
-      {isSubcategory && (
-        editableParent ? (
-          <Select
-            label="Parent Category"
-            required
-            options={parentOptions}
-            value={formData.parentId}
-            onChange={(event) => setFormData((current) => ({ ...current, parentId: event.target.value }))}
-            error={errors.parentId}
-          />
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-neutral-700">Parent Category</label>
-            <p className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-600">{parentName || 'Unknown'}</p>
-          </div>
-        )
-      )}
-
-      <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-neutral-700">Category Image</label>
-        <p className="text-xs font-medium text-neutral-400">Paste image URL or upload an image</p>
-        <div className="flex items-start gap-4">
-          {formData.image && !previewFailed ? (
-            <img
-              src={getFileUrl(formData.image)}
-              alt=""
-              className="size-20 shrink-0 rounded-2xl border border-neutral-100 object-cover"
-              onError={() => setPreviewFailed(true)}
-            />
-          ) : (
-            <div className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary-700">
-              <Tags className="size-7" aria-hidden="true" />
-            </div>
-          )}
-          <div className="grid min-w-0 flex-1 grid-cols-1 gap-2">
-            <Input
-              placeholder="https://example.com/image.jpg"
-              value={formData.image}
-              onChange={(event) => {
-                setPreviewFailed(false)
-                setFormData((current) => ({ ...current, image: event.target.value }))
-              }}
-            />
-            <label className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-surface px-4 text-sm font-medium tracking-tight text-primary-700 transition-all hover:border-primary-300 hover:bg-primary-50/60">
-              <Upload className="size-4" aria-hidden="true" />
-              Upload Image
-              <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" className="sr-only" onChange={handleImageUpload} />
-            </label>
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Input
-          as="textarea"
-          label="Category Description"
-          placeholder="Enter a short description about this category..."
-          maxLength={500}
-          value={formData.description}
-          onChange={(event) => setFormData((current) => ({ ...current, description: event.target.value }))}
-          inputClassName="min-h-24"
-        />
-        <p className="text-right text-xs font-medium text-neutral-400">{formData.description.length} / 500</p>
-      </div>
-
-      {canSetBrands && <AllowedBrandsField selection={brandSelection} disabled={saving} />}
-
-      <div className="flex flex-col-reverse gap-3 border-t border-neutral-100 pt-4 sm:flex-row sm:justify-end">
-        <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" loading={saving} disabled={canSetBrands && (brandSelection.loading || Boolean(brandSelection.error))}>
-          {category ? (
-            'Save Changes'
-          ) : (
-            <>
-              <Check className="size-4" aria-hidden="true" />
-              {parentCategory ? 'Save Subcategory' : 'Save Category'}
-            </>
-          )}
-        </Button>
-      </div>
-    </form>
-  )
-}
 
 export default function CategoryList() {
   const navigate = useNavigate()
@@ -272,20 +59,9 @@ export default function CategoryList() {
   const [selectedIds, setSelectedIds] = useState([])
   const [pageSize, setPageSize] = useState('10')
   const [page, setPage] = useState(1)
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingCategory, setEditingCategory] = useState(null)
-  // Set only when the form was opened via "Add Subcategory" on a top-level row/detail - the new
-  // record's fixed parent. Mutually exclusive with editingCategory (openForm/openAddSubcategoryForm
-  // each clear the other).
-  const [subcategoryParent, setSubcategoryParent] = useState(null)
-  const [viewCategory, setViewCategory] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
-  const [isSaving, setIsSaving] = useState(false)
-  const [formError, setFormError] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
-  const [detailsError, setDetailsError] = useState('')
-  const [isDetailsLoading, setIsDetailsLoading] = useState(false)
   // GET /categories has no sort_by/sort_order support (confirmed against the live backend
   // contract) and this page already loads its full matching set in one call - so column-header
   // sorting is done locally. It takes priority over the existing Recent/Oldest toolbar sort
@@ -419,94 +195,12 @@ export default function CategoryList() {
     }
   }, [isFilterMenuOpen])
 
-  const openForm = (category = null) => {
-    setEditingCategory(category)
-    setSubcategoryParent(null)
-    setFormError('')
-    setIsFormOpen(true)
-  }
+  // Edit and Add Subcategory happen on the category's own page (same design as Create Category).
+  const openEditPage = (category) => navigate(`/admin/categories/${category.id}?edit=1`)
+  const openAddSubcategoryPage = (parent) => navigate(`/admin/categories/${parent.id}?addSubcategory=1`)
 
-  const openAddSubcategoryForm = (parent) => {
-    setEditingCategory(null)
-    setSubcategoryParent(parent)
-    setFormError('')
-    setIsFormOpen(true)
-  }
-
-  const closeForm = () => {
-    if (isSaving) return
-    setIsFormOpen(false)
-    setEditingCategory(null)
-    setSubcategoryParent(null)
-    setFormError('')
-  }
-
-  const handleSaveCategory = async (categoryData) => {
-    setIsSaving(true)
-    setFormError('')
-
-    const result = editingCategory
-      ? await updateCategory(editingCategory.id, categoryData)
-      : await createCategory(categoryData)
-
-    if (!result.success) {
-      setFormError(result.error)
-      setIsSaving(false)
-      return
-    }
-
-    if (!categoryData.parentId && categoryData.allowedBrandIds !== undefined) {
-      const mapping = await setCategoryBrands(result.category?.id || editingCategory?.id, categoryData.allowedBrandIds)
-      if (!mapping.success) { setFormError(mapping.error); setIsSaving(false); return }
-    }
-
-    const normalized = normalizeCategory({ ...categoryData, ...result.category, id: result.category?.id || editingCategory?.id })
-
-    setCategories((current) =>
-      editingCategory
-        ? current.map((category) => (category.id === editingCategory.id ? normalized : category))
-        : [normalized, ...current],
-    )
-    setIsSaving(false)
-    closeForm()
-  }
-
-  const handleViewDetails = async (category) => {
-    setViewCategory(category)
-    setDetailsError('')
-    setIsDetailsLoading(true)
-
-    const result = await getCategory(category.id)
-
-    if (!result.success) {
-      setDetailsError(result.error)
-      setIsDetailsLoading(false)
-      return
-    }
-
-    setViewCategory(normalizeCategory(result.category))
-    setIsDetailsLoading(false)
-  }
-
-  const handleEditFromDetails = () => {
-    if (!viewCategory) return
-
-    setEditingCategory(viewCategory)
-    setSubcategoryParent(null)
-    setViewCategory(null)
-    setDetailsError('')
-    setIsFormOpen(true)
-  }
-
-  const handleAddSubcategoryFromDetails = () => {
-    if (!viewCategory) return
-
-    setEditingCategory(null)
-    setSubcategoryParent(viewCategory)
-    setViewCategory(null)
-    setDetailsError('')
-    setIsFormOpen(true)
-  }
+  // Details are a page of their own; the page asks this list to open the edit / add-subcategory forms.
+  const handleViewDetails = (category) => navigate(`/admin/categories/${category.id}`)
 
   const toggleSelected = (categoryId) => {
     setSelectedIds((current) =>
@@ -796,8 +490,8 @@ export default function CategoryList() {
                       <ActionMenu
                         items={[
                           { label: 'View Details', icon: Eye, onClick: () => handleViewDetails(category) },
-                          { label: 'Edit', icon: Edit, onClick: () => openForm(category) },
-                          ...(!category.parentId ? [{ label: 'Add Subcategory', icon: Plus, onClick: () => openAddSubcategoryForm(category) }] : []),
+                          { label: 'Edit', icon: Edit, onClick: () => openEditPage(category) },
+                          ...(!category.parentId ? [{ label: 'Add Subcategory', icon: Plus, onClick: () => openAddSubcategoryPage(category) }] : []),
                           {
                             label: 'Delete',
                             icon: Trash2,
@@ -820,163 +514,6 @@ export default function CategoryList() {
         </div>
       </Card>
 
-
-      <Modal
-        isOpen={isFormOpen}
-        onClose={closeForm}
-        title={editingCategory ? 'Edit Category' : subcategoryParent ? `Add Subcategory to ${subcategoryParent.name}` : 'Add Category'}
-        className="max-w-lg"
-      >
-        <CategoryForm
-          category={editingCategory}
-          parentCategory={subcategoryParent}
-          existingCategories={categories}
-          saving={isSaving}
-          formError={formError}
-          onClose={closeForm}
-          onSave={handleSaveCategory}
-        />
-      </Modal>
-
-      <Modal
-        isOpen={Boolean(viewCategory)}
-        onClose={() => {
-          setViewCategory(null)
-          setDetailsError('')
-        }}
-        title="Category details"
-        className="max-w-xl overflow-hidden"
-      >
-        {isDetailsLoading ? (
-          <LoadingSpinner variant="fields" count={4} label="Loading category details..." />
-        ) : (
-          <div className="space-y-5">
-            {detailsError && (
-              <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {detailsError}
-              </div>
-            )}
-
-            <div className="rounded-xl border border-neutral-200 bg-surface p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                <div className="shrink-0">
-                  {viewCategory?.image ? (
-                    <img
-                      src={getFileUrl(viewCategory.image)}
-                      alt={`${viewCategory?.name || 'Category'} image`}
-                      className="size-20 rounded-lg border border-neutral-200 object-cover"
-                    />
-                  ) : (
-                    <div className="flex size-20 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-500">
-                      <Tags className="size-6" aria-hidden="true" />
-                    </div>
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-neutral-600">
-                      Category
-                    </span>
-                    <span className="text-xs text-neutral-400">Catalog record</span>
-                    {viewCategory && categories.filter((item) => item.parentId === viewCategory.id).length > 0 ? (
-                      <span className="rounded-md border border-neutral-200 bg-surface px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-neutral-500">
-                        {categories.filter((item) => item.parentId === viewCategory.id).length} subcategories
-                      </span>
-                    ) : null}
-                  </div>
-                  <h3 className="mt-3 text-xl font-semibold tracking-[-0.02em] text-neutral-900 text-balance">
-                    {viewCategory?.name || 'Unnamed category'}
-                  </h3>
-                  {viewCategory?.parentId && (
-                    <p className="mt-1 text-xs text-neutral-400">
-                      Subcategory of{' '}
-                      <span className="font-medium text-neutral-700">
-                        {categories.find((item) => item.id === viewCategory.parentId)?.name || 'another category'}
-                      </span>
-                    </p>
-                  )}
-                  <p className="mt-2 max-w-prose text-sm leading-6 text-neutral-600 text-pretty">
-                    {viewCategory?.description || 'No description added.'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {viewCategory && (subcategoriesByParent.get(viewCategory.id) || []).length > 0 && (
-              <section className="space-y-2" aria-label="Subcategories">
-                <h4 className="text-sm font-semibold text-neutral-900">Subcategories</h4>
-                <div className="flex flex-wrap gap-2">
-                  {subcategoriesByParent.get(viewCategory.id).map((child) => (
-                    <Button key={child.id} type="button" variant="outline" size="sm" onClick={() => handleViewDetails(child)}>{child.name}</Button>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-neutral-200 bg-surface px-4 py-4">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 text-neutral-500">
-                    <CalendarPlus className="size-4" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-neutral-400">Created</p>
-                    <p className="mt-0.5 text-sm text-neutral-800">{formatDateLabel(viewCategory?.createdAt)}</p>
-                  </div>
-                </div>
-              </div>
-              <div className="rounded-xl border border-neutral-200 bg-surface px-4 py-4">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 text-neutral-500">
-                    <CalendarClock className="size-4" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-neutral-400">Updated</p>
-                    <p className="mt-0.5 text-sm text-neutral-800">{formatDateLabel(viewCategory?.updatedAt)}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col-reverse gap-3 border-t border-neutral-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs leading-5 text-neutral-500">
-                This category label is used across catalog filters and product organization.
-              </p>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="rounded-md px-3 py-2 text-red-600 hover:bg-red-50 hover:text-red-700"
-                  onClick={() => setViewCategory(null)}
-                >
-                  Close
-                </Button>
-                {viewCategory && !viewCategory.parentId && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="rounded-md border-neutral-300 bg-transparent px-3 py-2 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50"
-                    onClick={handleAddSubcategoryFromDetails}
-                  >
-                    <Plus className="size-4" aria-hidden="true" />
-                    Add Subcategory
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="rounded-md border-neutral-300 bg-transparent px-3 py-2 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50"
-                  onClick={handleEditFromDetails}
-                >
-                  <Edit className="size-4" aria-hidden="true" />
-                  Edit category
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-      </Modal>
 
       <Modal
         isOpen={Boolean(deleteTarget)}

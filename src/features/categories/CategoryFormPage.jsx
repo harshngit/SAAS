@@ -1,16 +1,17 @@
 import AllowedBrandsField from '../../components/ui/AllowedBrandsField'
 import { useCategoryBrandSelection } from '../../hooks/useCategoryBrandSelection'
 import { usePermission } from '../../auth/usePermission'
-import { useCallback, useEffect, useMemo, useRef, useState, useId } from 'react'
-import { ArrowLeft, ImageIcon, Info, Layers, Network, Plus, RotateCcw, Tag, Trash2, Upload, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ImageIcon, Info, Layers, Network, Plus, RotateCcw, Tag, Trash2, X } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import ProductAssignmentBanner from './ProductAssignmentBanner'
+import CategoryImageUpload from './CategoryImageUpload'
+import SectionCard from './SectionCard'
 import { createCategory, createSubcategoryVariant, listCategories, setCategoryBrands } from '../../api/categories'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import { readImageAsDataUrl } from '../../utils/imageFile'
-import { getFileUrl } from '../../api/files'
 
 const emptyForm = {
   name: '',
@@ -24,56 +25,6 @@ const normalizeCategory = (category) => ({
   name: category.name || category.category_name || '',
   parentId: category.parent_id || category.parentId || '',
 })
-
-// A card with a tinted header band (icon + title), the layout of the Create Category design.
-function SectionCard({ icon: Icon, title, hint, count, children, className = '' }) {
-  return (
-    <section className={`overflow-hidden rounded-2xl border border-primary-100 bg-surface shadow-(--shadow-card) ${className}`}>
-      <header className="flex items-center gap-3 border-b border-primary-100 bg-linear-to-r from-primary-50 to-primary-50/30 px-5 py-3.5">
-        <Icon className="size-6 shrink-0 text-primary-700" strokeWidth={1.6} aria-hidden="true" />
-        <div className="min-w-0">
-          <h3 className="text-base font-semibold text-neutral-900">
-            {title}
-            {count !== undefined && <span className="ml-1.5 text-primary-600">({count})</span>}
-            {hint && <span className="ml-2 text-sm font-normal text-neutral-500">{hint}</span>}
-          </h3>
-        </div>
-      </header>
-      {children}
-    </section>
-  )
-}
-
-function CategoryImageUpload({ image, name, disabled, onChange, onRemove, label, compact = false }) {
-  const inputId = useId()
-  return (
-    <div className="space-y-2">
-      {label && <p className="text-sm font-medium text-neutral-800">{label} <span className="font-normal text-neutral-500">(Optional)</span></p>}
-      <div className="flex flex-wrap items-center gap-4">
-        <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface ${compact ? 'size-[4.5rem]' : 'size-28'} ${image ? 'border border-neutral-200 shadow-(--shadow-xs)' : 'border border-dashed border-neutral-300 bg-neutral-50'}`}>
-          {image
-            ? <img src={getFileUrl(image)} alt={`${name} preview`} className="size-full object-contain p-1.5" />
-            : <ImageIcon className={compact ? 'size-6 text-neutral-400' : 'size-8 text-neutral-400'} strokeWidth={1.5} aria-hidden="true" />}
-        </div>
-        <div className="min-w-0 space-y-2.5">
-          <p className="text-xs text-neutral-500">PNG, JPG or WebP. Up to 2MB.</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor={inputId} className={`relative inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-surface px-4 py-2 text-sm font-medium text-neutral-900 shadow-(--shadow-xs) transition-colors focus-within:ring-2 focus-within:ring-primary-500 ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:border-primary-300 hover:bg-primary-50'}`}>
-              <Upload className="size-4" aria-hidden="true" />
-              {image ? 'Replace Image' : 'Upload Image'}
-              <input id={inputId} type="file" aria-label={`${image ? 'Replace' : 'Upload'} ${name} image`}
-                accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={disabled} onChange={onChange} />
-            </label>
-            {image && <button type="button" disabled={disabled} onClick={onRemove} aria-label={`Remove ${name} image`}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-neutral-600 transition-colors hover:bg-neutral-100 disabled:opacity-50">
-              <Trash2 className="size-4" aria-hidden="true" /> Remove
-            </button>}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 export default function CategoryFormPage() {
   const navigate = useNavigate()
