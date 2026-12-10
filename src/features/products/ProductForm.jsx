@@ -218,8 +218,12 @@ function findSectionForErrorField(sections, fieldName) {
   if (fieldName === 'productTypeId') fieldName = 'productType'
   if (fieldName === 'brandId') fieldName = 'brand'
   if (fieldName === 'subCategoryId') fieldName = 'subCategory'
-  if (fieldName === 'variants' || fieldName.startsWith('variantRow.') || fieldName.startsWith('variantInventory.')) {
+  if (fieldName === 'variants' || fieldName.startsWith('variantRow.')) {
     return sections.find((sectionItem) => sectionItem.id === 'variants-attributes')
+  }
+  // The per-variant Opening Stock / Min / Max / Reorder inputs are rendered in Inventory Information, so their errors belong there.
+  if (fieldName.startsWith('variantInventory.')) {
+    return sections.find((sectionItem) => sectionItem.id === 'inventory-information')
   }
 
   return sections.find((sectionItem) => sectionItem.fields.some((field) => field.name === fieldName))
