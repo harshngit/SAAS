@@ -7,6 +7,7 @@
     "dev": "vite --host localhost",
     "stop": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/stop-dev.ps1",
     "build": "vite build",
+    "test:unit": "node --test \"src/__tests__/*.test.js\"",
     "lint": "oxlint",
     "preview": "vite preview"
   },

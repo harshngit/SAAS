@@ -22,7 +22,7 @@
 // made-up enum - see the per-filter comments below and the integration report for the full list.
 // =============================================================================
 
-import { paymentMethodOptions } from '../payments/paymentMethodUtils'
+import { paymentMethodFilterOptions } from '../payments/paymentMethodUtils'
 
 export const REPORT_CATEGORIES = [
   { key: 'sales', label: 'Sales & Receivables' },
@@ -37,7 +37,7 @@ export const REPORT_CATEGORIES = [
 // instead of a second, incomplete local list - same values this app's real payment flows already
 // send (upi/card/cash/cod/bank_transfer/cheque). Query param stays `payment_mode`, the name the
 // Reports contract itself declares for this filter across every report that has it.
-export const PAYMENT_MODE_FILTER_OPTIONS = paymentMethodOptions
+export const PAYMENT_MODE_FILTER_OPTIONS = paymentMethodFilterOptions
 
 // Confirmed canonical backend values (underscore form, not hyphen/"+"). Labels stay the
 // friendly en-dash form; only the VALUE sent to the API changed.

@@ -5,7 +5,22 @@ export const paymentMethodOptions = [
   { value: 'cod', label: 'Cash on Delivery' },
   { value: 'bank_transfer', label: 'Bank Transfer' },
   { value: 'cheque', label: 'Cheque' },
+  // Added with the Excel picklist. The backend reports each of these under its group
+  // (Google Pay / PhonePe / Paytm -> UPI, Credit / Debit Card -> Card, NEFT/RTGS/IMPS -> Bank Transfer,
+  // Credit Account -> Credit), so none of them needs its own report filter entry or extra detail fields.
+  // "neft/rtgs/imps" is a value the backend's own payment-method grouping recognises and that fits the
+  // 20-character limit of an order's payment_type.
+  { value: 'credit_card', label: 'Credit Card' },
+  { value: 'debit_card', label: 'Debit Card' },
+  { value: 'google_pay', label: 'Google Pay' },
+  { value: 'phonepe', label: 'PhonePe' },
+  { value: 'paytm', label: 'Paytm' },
+  { value: 'neft/rtgs/imps', label: 'Bank Transfer (NEFT/RTGS/IMPS)' },
+  { value: 'credit_account', label: 'Credit Account' },
 ]
+
+// Report / list filters stay at group level: the backend groups the methods above before filtering.
+export const paymentMethodFilterOptions = paymentMethodOptions.slice(0, 6)
 
 export function normalizePaymentMethod(value) {
   return String(value || '').trim().toLowerCase().replace(/\s+/g, '_')

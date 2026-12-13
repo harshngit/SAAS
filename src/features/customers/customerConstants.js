@@ -13,4 +13,10 @@ export const customerCategoryOptions = [
   'VIP',
   'Dealer',
   'Distributor',
+  'Premium',
+  'Regular',
+  'Franchise',
+  'Government',
+  'Educational Institution',
+  'Non-Profit',
 ].map((category) => ({ value: category, label: category }))

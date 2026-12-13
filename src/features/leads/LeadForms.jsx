@@ -13,7 +13,7 @@ import InterestedProductsField from './InterestedProductsField'
 import MapPickerModal from '../../components/ui/MapPickerModal'
 import { parseMapsCoordinates } from '../../api/customers'
 
-export const customerCategoryOptions = ['Retail', 'Wholesale', 'Corporate', 'VIP', 'Dealer', 'Distributor'].map((value) => ({
+export const customerCategoryOptions = ['Retail', 'Wholesale', 'Corporate', 'VIP', 'Dealer', 'Distributor', 'Premium', 'Regular', 'Franchise', 'Government', 'Educational Institution', 'Non-Profit'].map((value) => ({
   value,
   label: value,
 }))
@@ -213,6 +213,13 @@ export const customerTypeOptions = [
   { value: 'dealer', label: 'Dealer' },
   { value: 'distributor', label: 'Distributor' },
   { value: 'vendor', label: 'Vendor' },
+  { value: 'corporate', label: 'Corporate' },
+  { value: 'retail customer', label: 'Retail Customer' },
+  { value: 'wholesale customer', label: 'Wholesale Customer' },
+  { value: 'export customer', label: 'Export Customer' },
+  { value: 'online customer', label: 'Online Customer' },
+  { value: 'walk-in customer', label: 'Walk-in Customer' },
+  { value: 'other', label: 'Other' },
 ]
 
 export const customerStatusOptions = [

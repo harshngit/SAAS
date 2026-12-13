@@ -42,6 +42,13 @@ const paymentTypeOptions = [
   { value: 'cod', label: 'Cash on Delivery' },
   { value: 'cheque', label: 'Cheque' },
   { value: 'credit', label: 'Credit' },
+  { value: 'credit_card', label: 'Credit Card' },
+  { value: 'debit_card', label: 'Debit Card' },
+  { value: 'google_pay', label: 'Google Pay' },
+  { value: 'phonepe', label: 'PhonePe' },
+  { value: 'paytm', label: 'Paytm' },
+  { value: 'neft/rtgs/imps', label: 'Bank Transfer (NEFT/RTGS/IMPS)' },
+  { value: 'credit_account', label: 'Credit Account' },
 ]
 
 function emptyItem() {

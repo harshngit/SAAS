@@ -41,7 +41,7 @@ import {
   simulateDemoUpdateExpense,
 } from './expenseDemo'
 
-const PAYMENT_MODES = ['Cash', 'UPI', 'Card', 'Bank Transfer']
+const PAYMENT_MODES = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit Card', 'Debit Card', 'Google Pay', 'PhonePe', 'Paytm', 'Bank Transfer (NEFT/RTGS/IMPS)', 'Credit Account']
 const STATUS_VARIANT = {
   Approved: 'success',
   Pending: 'warning',

@@ -25,6 +25,10 @@ export const PURCHASE_TYPE_OPTIONS = [
   { value: 'Direct Purchase', label: 'Direct Purchase' },
   { value: 'Service Purchase', label: 'Service Purchase' },
   { value: 'Asset Purchase', label: 'Asset Purchase' },
+  { value: 'Purchase Requisition', label: 'Purchase Requisition' },
+  { value: 'Request for Quotation (RFQ)', label: 'Request for Quotation (RFQ)' },
+  { value: 'Import Purchase', label: 'Import Purchase' },
+  { value: 'Local Purchase', label: 'Local Purchase' },
 ]
 
 const PURCHASE_STATUS_META = {

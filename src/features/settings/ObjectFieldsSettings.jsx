@@ -12,6 +12,7 @@ import {
   Store,
   Truck,
   UserPlus,
+  Users,
   UsersRound,
   RotateCcw,
   Save,
@@ -24,11 +25,11 @@ import { usePermission } from '../../auth/usePermission'
 import { getFieldSettings, updateFieldSettings } from '../../api/settings'
 import { useFieldSettings } from '../../fieldSettings/FieldSettingsContext'
 
-// All 9 canonical modules the backend's catalog serves today (GET /organizations/settings/fields
+// All 10 canonical modules the backend's catalog serves today (GET /organizations/settings/fields
 // -> available_fields keys). Renders whatever modules the backend actually returns, in this
 // fixed display order when present, plus anything unrecognized falls back to a generic icon/label
 // rather than being silently dropped - never a hardcoded assumption of which modules exist.
-const MODULE_ORDER = ['company', 'lead', 'customer', 'quotation', 'product', 'sales_order', 'supplier', 'purchase', 'expense']
+const MODULE_ORDER = ['company', 'lead', 'customer', 'quotation', 'product', 'sales_order', 'supplier', 'purchase', 'expense', 'employee']
 
 const moduleMeta = {
   company: { label: 'Company', icon: Store },
@@ -40,6 +41,7 @@ const moduleMeta = {
   supplier: { label: 'Supplier', icon: Truck },
   purchase: { label: 'Purchase', icon: PackagePlus },
   expense: { label: 'Expense', icon: Receipt },
+  employee: { label: 'Employee', icon: Users },
 }
 
 function humanizeFieldKey(key) {

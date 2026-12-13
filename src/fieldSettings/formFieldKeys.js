@@ -17,6 +17,7 @@ export const FORM_FIELD_KEYS = {
     profilePhotoUrl: 'auth_person_photo_url', digitalSignatureUrl: 'auth_person_signature_url', numberOfEmployees: 'employee_count', companyMissionVision: 'mission_vision' },
   customer: {
     ...section('basic_information', 'customerType customerName legalBusinessName displayName industry customerCategory customerSince'),
+    status: 'basic_information.status',
     profileImage: 'basic_information.profile_image_id',
     ...section('contact_information', 'primaryContactPerson designation mobileNumber alternateMobileNumber website'),
     email: 'contact_information.email_address',
@@ -47,6 +48,28 @@ export const FORM_FIELD_KEYS = {
   sales_order: { customer: 'customer_id', selectedCustomerId: 'customer_id', orderNotes: 'notes', deliveryAddress: 'delivery_address', paymentType: 'payment_type', paymentMethod: 'payment_type', deliveryType: 'fulfilment_method', deliveryMethod: 'fulfilment_method', discountValue: 'discount', discountType: 'discount' },
   purchase: {},
   expense: { paymentMode: 'payment_mode' },
+  // Employee form field names -> the catalog's sectioned keys (name, official email and password are mandatory and always shown).
+  employee: {
+    ...Object.fromEntries([['firstName', 'first_name'], ['lastName', 'last_name'], ['name', 'display_name'], ['gender', 'gender'], ['dateOfBirth', 'date_of_birth'],
+      ['maritalStatus', 'marital_status'], ['bloodGroup', 'blood_group'], ['nationality', 'nationality'], ['profilePictureName', 'profile_photo']]
+      .map(([name, key]) => [name, `basic_information.${key}`])),
+    ...Object.fromEntries([['mobileNumber', 'mobile_number'], ['alternateMobileNumber', 'alternate_mobile_number'], ['personalEmail', 'personal_email'], ['email', 'official_email'],
+      ['emergencyContactName', 'emergency_contact_name'], ['emergencyContactNumber', 'emergency_contact_number'], ['emergencyContactRelationship', 'emergency_contact_relationship']]
+      .map(([name, key]) => [name, `contact_information.${key}`])),
+    ...Object.fromEntries([['currentAddress', 'current_address'], ['permanentAddress', 'permanent_address'], ['city', 'city'], ['state', 'state'], ['country', 'country'], ['pinCode', 'pin_zip_code']]
+      .map(([name, key]) => [name, `address_information.${key}`])),
+    ...Object.fromEntries([['role', 'role_id'], ['designation', 'designation'], ['reportingManager', 'reporting_manager_id'], ['employmentType', 'employment_type'], ['dateOfJoining', 'date_of_joining'],
+      ['dateOfExit', 'date_of_exit'], ['workLocation', 'work_location'], ['shift', 'shift'], ['employeeStatus', 'employee_status']]
+      .map(([name, key]) => [name, `employment_information.${key}`])),
+    username: 'login_security.username', password: 'login_security.password', confirmPassword: 'login_security.password',
+    ...Object.fromEntries([['basicSalary', 'basic_salary'], ['bankName', 'bank_name'], ['accountNumber', 'account_number'], ['ifscSwiftCode', 'ifsc_swift_code'],
+      ['accountHolderName', 'account_holder_name'], ['upiId', 'upi_id']].map(([name, key]) => [name, `payroll_information.${key}`])),
+    ...Object.fromEntries([['identityProofType', 'identity_proof_type'], ['identityDocumentsName', 'identity_proof_file'], ['resumeCvName', 'resume_cv'], ['offerLetterName', 'offer_letter'],
+      ['appointmentLetterName', 'appointment_letter'], ['experienceCertificatesName', 'experience_certificates'], ['educationalCertificatesName', 'educational_certificates']]
+      .map(([name, key]) => [name, `documents.${key}`])),
+    skills: 'professional_information.skills',
+    language: 'system_preferences.language', timeZone: 'system_preferences.time_zone', systemStatus: 'system_preferences.account_status',
+  },
 }
 
 export function formFieldKey(module, name) {

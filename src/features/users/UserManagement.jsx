@@ -42,6 +42,7 @@ import { LIMIT_KEYS } from '../../entitlements/entitlementKeys'
 import { getFileUrl, uploadFiles as uploadGenericFiles } from '../../api/files'
 import { createUser, listRoles, listUsers, permanentlyDeleteUser, updateUserStatus } from '../../api/users'
 import { getSystemRoleFromRoleName, normalizeApiUser, staffRoleOptions } from './userRoleUtils'
+import { useFormFieldSettings } from '../../fieldSettings/useFormFieldSettings'
 import ResetPasswordModal from './ResetPasswordModal'
 import DeleteStaffModal from './DeleteStaffModal'
 import { INDIAN_STATE_OPTIONS, stateOptionsFor } from '../../constants/indianStates'
@@ -88,6 +89,7 @@ const employeeStatusOptions = [
   { value: 'notice_period', label: 'Notice Period' },
   { value: 'resigned', label: 'Resigned' },
   { value: 'terminated', label: 'Terminated' },
+  { value: 'retired', label: 'Retired' },
 ]
 
 const shiftOptions = [
@@ -268,10 +270,13 @@ function StaffSection({ number, title, description, children }) {
   )
 }
 
-function StaffField({ description, format, required, children, className = '' }) {
+function StaffField({ description, format, required, children, className = '', fieldName }) {
   void description
   void format
   void required
+  // Object Field Settings: an optional employee field an admin has hidden is not rendered at all.
+  const { visible } = useFormFieldSettings('employee')
+  if (fieldName && !visible(fieldName)) return null
 
   return (
     <div className={className}>
@@ -353,6 +358,9 @@ function StaffUploadField({
   onChange,
   onRemove,
 }) {
+  const { visible } = useFormFieldSettings('employee')
+  if (name && !visible(name)) return null
+
   return (
     <div className="flex min-h-28 items-center rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
       <div className="grid w-full grid-cols-1 gap-3 xl:grid-cols-[minmax(10rem,1fr)_auto_auto] xl:items-center">
@@ -412,18 +420,24 @@ function IdentityProofUploadField({
   onRemove,
   uploading = false,
 }) {
+  const { visible } = useFormFieldSettings('employee')
+  const proofTypeVisible = visible('identityProofType')
+  if (!proofTypeVisible && !visible('identityDocumentsName')) return null
+
   return (
     <div className="flex min-h-28 items-center rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
       <div className="grid w-full grid-cols-1 gap-3 xl:grid-cols-[minmax(10rem,1fr)_auto_auto] xl:items-center">
         <div className="min-w-0">
-          <Select
-            label="Identity Proofs"
-            name="identityProofType"
-            options={options}
-            value={proofValue}
-            onChange={onProofChange}
-            required
-          />
+          {proofTypeVisible && (
+            <Select
+              label="Identity Proofs"
+              name="identityProofType"
+              options={options}
+              value={proofValue}
+              onChange={onProofChange}
+              required
+            />
+          )}
           {fileValue && <p className="mt-1 truncate text-xs font-medium text-primary-700">{fileValue}</p>}
         </div>
         <div className="flex shrink-0 items-center justify-center">
@@ -510,6 +524,7 @@ export default function UserManagement() {
   const [permanentDeleteError, setPermanentDeleteError] = useState('')
   const [isDeletingUser, setIsDeletingUser] = useState(false)
   const [formData, setFormData] = useState(initialStaffFormData)
+  const { visible: employeeFieldVisible } = useFormFieldSettings('employee')
   const shiftError = shiftTouched && !String(formData.shift || '').trim() ? 'Shift is required.' : ''
   const [uploadPreviews, setUploadPreviews] = useState({})
   const [uploadedFileUrls, setUploadedFileUrls] = useState({})
@@ -789,7 +804,7 @@ export default function UserManagement() {
       if (sectionNumber === '2') {
         const mobile = String(formData.mobileNumber || '').trim()
         const email = String(formData.email || '').trim()
-        const nextPhoneError = !mobile ? 'Mobile number is required.' : normalizeIndianMobile(mobile) ? '' : INDIAN_MOBILE_ERROR
+        const nextPhoneError = !employeeFieldVisible('mobileNumber') ? '' : !mobile ? 'Mobile number is required.' : normalizeIndianMobile(mobile) ? '' : INDIAN_MOBILE_ERROR
         const nextEmailError = !email ? 'Official email is required.' : isValidEmail(email) ? '' : 'Enter a valid email address.'
         if (nextPhoneError || nextEmailError) {
           setPhoneError(nextPhoneError)
@@ -801,7 +816,7 @@ export default function UserManagement() {
       }
 
       const missingRequiredFields = (staffRequiredFieldsBySection[sectionNumber] || [])
-        .filter((field) => !String(formData[field.key] || '').trim())
+        .filter((field) => employeeFieldVisible(field.key) && !String(formData[field.key] || '').trim())
         .map((field) => field.label)
 
       if (missingRequiredFields.length > 0) {
@@ -1045,28 +1060,28 @@ export default function UserManagement() {
                   onRemove={handleUploadRemove}
                 />
                 <div className="hidden lg:block" aria-hidden="true" />
-                <StaffField description="Employee's first name." format="Text, max 50 characters" required>
+                <StaffField fieldName="firstName" description="Employee's first name." format="Text, max 50 characters" required>
                   <Input label="First Name" name="firstName" maxLength={50} value={formData.firstName} onChange={handleFormChange} required />
                 </StaffField>
-                <StaffField description="Employee's surname." format="Text, max 50 characters" required>
+                <StaffField fieldName="lastName" description="Employee's surname." format="Text, max 50 characters" required>
                   <Input label="Last Name" name="lastName" maxLength={50} value={formData.lastName} onChange={handleFormChange} required />
                 </StaffField>
-                <StaffField description="Name displayed in the application." format="Text" required={false}>
+                <StaffField fieldName="name" description="Name displayed in the application." format="Text" required={false}>
                   <Input label="Display Name" name="name" maxLength={150} value={formData.name} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Gender of the employee." format="Dropdown" required={false}>
+                <StaffField fieldName="gender" description="Gender of the employee." format="Dropdown" required={false}>
                   <Select label="Gender" name="gender" options={effectiveGenderOptions} value={formData.gender} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Employee's birth date." format="Date picker" required={false}>
+                <StaffField fieldName="dateOfBirth" description="Employee's birth date." format="Date picker" required={false}>
                   <Input label="Date of Birth" name="dateOfBirth" type="date" value={formData.dateOfBirth} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Employee's marital status." format="Dropdown" required={false}>
+                <StaffField fieldName="maritalStatus" description="Employee's marital status." format="Dropdown" required={false}>
                   <Select label="Marital Status" name="maritalStatus" options={effectiveMaritalStatusOptions} value={formData.maritalStatus} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Blood group for emergency purposes." format="Dropdown" required={false}>
+                <StaffField fieldName="bloodGroup" description="Blood group for emergency purposes." format="Dropdown" required={false}>
                   <Select label="Blood Group" name="bloodGroup" options={effectiveBloodGroupOptions} value={formData.bloodGroup} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Employee nationality." format="Dropdown" required={false}>
+                <StaffField fieldName="nationality" description="Employee nationality." format="Dropdown" required={false}>
                   <Select label="Nationality" name="nationality" options={effectiveNationalityOptions} value={formData.nationality} onChange={handleFormChange} />
                 </StaffField>
               </StaffSection>
@@ -1074,25 +1089,25 @@ export default function UserManagement() {
 
               {activeStaffSection === '2' && (
               <StaffSection number="2" title="Contact Information" description="Primary, secondary, and emergency contact details.">
-                <StaffField description="Primary contact number." format="Phone number" required>
+                <StaffField fieldName="mobileNumber" description="Primary contact number." format="Phone number" required>
                   <Input label="Mobile Number" name="mobileNumber" type="tel" placeholder="+91 98765 43210" error={phoneError} value={formData.mobileNumber} onChange={handleFormChange} required />
                 </StaffField>
-                <StaffField description="Secondary contact number." format="Phone number" required={false}>
+                <StaffField fieldName="alternateMobileNumber" description="Secondary contact number." format="Phone number" required={false}>
                   <Input label="Alternate Mobile Number" name="alternateMobileNumber" type="tel" value={formData.alternateMobileNumber} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Personal email address." format="Email" required={false}>
+                <StaffField fieldName="personalEmail" description="Personal email address." format="Email" required={false}>
                   <Input label="Personal Email" name="personalEmail" type="email" value={formData.personalEmail} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Company email address." format="Email" required>
+                <StaffField fieldName="email" description="Company email address." format="Email" required>
                   <Input label="Official Email" name="email" type="email" error={emailError} value={formData.email} onChange={handleFormChange} required />
                 </StaffField>
-                <StaffField description="Emergency contact person." format="Text" required={false}>
+                <StaffField fieldName="emergencyContactName" description="Emergency contact person." format="Text" required={false}>
                   <Input label="Emergency Contact Name" name="emergencyContactName" value={formData.emergencyContactName} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Emergency contact phone number." format="Phone number" required={false}>
+                <StaffField fieldName="emergencyContactNumber" description="Emergency contact phone number." format="Phone number" required={false}>
                   <Input label="Emergency Contact Number" name="emergencyContactNumber" type="tel" value={formData.emergencyContactNumber} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Relationship with employee." format="Dropdown or text" required={false}>
+                <StaffField fieldName="emergencyContactRelationship" description="Relationship with employee." format="Dropdown or text" required={false}>
                   {effectiveEmergencyRelationshipOptions.length > 0 ? (
                     <Select
                       label="Emergency Contact Relationship"
@@ -1110,26 +1125,26 @@ export default function UserManagement() {
 
               {activeStaffSection === '3' && (
               <StaffSection number="3" title="Address Information" description="Residential and regional address details.">
-                <StaffField description="Current residential address." format="Multi-line text" required={false}>
+                <StaffField fieldName="currentAddress" description="Current residential address." format="Multi-line text" required={false}>
                   <Input label="Current Address" name="currentAddress" as="textarea" value={formData.currentAddress} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Permanent address." format="Multi-line text" required={false}>
+                <StaffField fieldName="permanentAddress" description="Permanent address." format="Multi-line text" required={false}>
                   <Input label="Permanent Address" name="permanentAddress" as="textarea" value={formData.permanentAddress} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="City." format="Text" required={false}>
+                <StaffField fieldName="city" description="City." format="Text" required={false}>
                   <Input label="City" name="city" value={formData.city} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="State or province." format="Text or dropdown" required={false}>
+                <StaffField fieldName="state" description="State or province." format="Text or dropdown" required={false}>
                   {effectiveStateOptions.length > 0 ? (
                     <Select label="State" name="state" searchable placeholder="Select state" options={stateOptionsFor(formData.state)} value={formData.state} onChange={handleFormChange} />
                   ) : (
                     <Input label="State" name="state" value={formData.state} onChange={handleFormChange} />
                   )}
                 </StaffField>
-                <StaffField description="Country." format="Dropdown" required={false}>
+                <StaffField fieldName="country" description="Country." format="Dropdown" required={false}>
                   <Select label="Country" name="country" options={effectiveCountryOptions} value={formData.country} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Postal code." format="Text" required={false}>
+                <StaffField fieldName="pinCode" description="Postal code." format="Text" required={false}>
                   <Input label="PIN/ZIP Code" name="pinCode" value={formData.pinCode} onChange={handleFormChange} />
                 </StaffField>
               </StaffSection>
@@ -1137,7 +1152,7 @@ export default function UserManagement() {
 
               {activeStaffSection === '4' && (
               <StaffSection number="4" title="Employment Information" description="Role, reporting, joining, location, and employee status.">
-                <StaffField description="Application access role." format="Dropdown" required>
+                <StaffField fieldName="role" description="Application access role." format="Dropdown" required>
                   <Select
                     label="Role"
                     name="role"
@@ -1154,10 +1169,10 @@ export default function UserManagement() {
                     required
                   />
                 </StaffField>
-                <StaffField description="Job title or designation." format="Text" required>
+                <StaffField fieldName="designation" description="Job title or designation." format="Text" required>
                   <Input label="Designation" name="designation" maxLength={100} value={formData.designation} onChange={handleFormChange} required />
                 </StaffField>
-                <StaffField description="Employee's manager." format="Searchable dropdown" required={false}>
+                <StaffField fieldName="reportingManager" description="Employee's manager." format="Searchable dropdown" required={false}>
                   <Select
                     label="Reporting Manager"
                     name="reportingManager"
@@ -1166,26 +1181,26 @@ export default function UserManagement() {
                     onChange={handleFormChange}
                   />
                 </StaffField>
-                <StaffField description="Full-time, part-time, contract, intern, etc." format="Dropdown" required>
+                <StaffField fieldName="employmentType" description="Full-time, part-time, contract, intern, etc." format="Dropdown" required>
                   <Select label="Employment Type" name="employmentType" options={effectiveEmploymentTypeOptions} value={formData.employmentType} onChange={handleFormChange} required />
                 </StaffField>
-                <StaffField description="Employment start date." format="Date picker" required>
+                <StaffField fieldName="dateOfJoining" description="Employment start date." format="Date picker" required>
                   <Input label="Date of Joining" name="dateOfJoining" type="date" value={formData.dateOfJoining} onChange={handleFormChange} required />
                 </StaffField>
-                <StaffField description="Last working day." format="Date picker" required={false}>
+                <StaffField fieldName="dateOfExit" description="Last working day." format="Date picker" required={false}>
                   <Input label="Date of Exit" name="dateOfExit" type="date" value={formData.dateOfExit} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Office or branch location." format="Dropdown" required={false}>
+                <StaffField fieldName="workLocation" description="Office or branch location." format="Dropdown" required={false}>
                   {effectiveWorkLocationOptions.length > 0 ? (
                     <Select label="Work Location" name="workLocation" options={effectiveWorkLocationOptions} value={formData.workLocation} onChange={handleFormChange} />
                   ) : (
                     <Input label="Work Location" name="workLocation" value={formData.workLocation} onChange={handleFormChange} />
                   )}
                 </StaffField>
-                <StaffField description="Assigned work shift." format="Dropdown" required>
+                <StaffField fieldName="shift" description="Assigned work shift." format="Dropdown" required>
                   <Select label="Shift" name="shift" options={effectiveShiftOptions} value={formData.shift} onChange={handleFormChange} onBlur={() => setShiftTouched(true)} error={shiftError} required />
                 </StaffField>
-                <StaffField description="Current employment state." format="Dropdown" required>
+                <StaffField fieldName="employeeStatus" description="Current employment state." format="Dropdown" required>
                   <Select label="Employee Status" name="employeeStatus" options={effectiveEmployeeStatusOptions} value={formData.employeeStatus} onChange={handleFormChange} required />
                 </StaffField>
               </StaffSection>
@@ -1193,13 +1208,13 @@ export default function UserManagement() {
 
               {activeStaffSection === '5' && (
               <StaffSection number="5" title="Login & Security" description="Authentication credentials and invitation settings.">
-                <StaffField description="Login username. Must be unique." format="Text" required>
+                <StaffField fieldName="username" description="Login username. Must be unique." format="Text" required>
                   <Input label="Username" name="username" maxLength={50} value={formData.username} onChange={handleFormChange} required />
                 </StaffField>
-                <StaffField description="Initial login password." format="Password" required>
+                <StaffField fieldName="password" description="Initial login password." format="Password" required>
                   <Input label="Password" name="password" type="password" value={formData.password} onChange={handleFormChange} required minLength={8} />
                 </StaffField>
-                <StaffField description="Password confirmation." format="Password" required>
+                <StaffField fieldName="confirmPassword" description="Password confirmation." format="Password" required>
                   <Input label="Confirm Password" name="confirmPassword" type="password" value={formData.confirmPassword} onChange={handleFormChange} required minLength={8} />
                 </StaffField>
                 <label className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-3.5 text-sm text-neutral-600">
@@ -1217,22 +1232,22 @@ export default function UserManagement() {
 
               {activeStaffSection === '6' && (
               <StaffSection number="6" title="Payroll Information" description="Salary bank and payment details.">
-                <StaffField description="Base salary amount." format="Decimal" required={false}>
+                <StaffField fieldName="basicSalary" description="Base salary amount." format="Decimal" required={false}>
                   <Input label="Basic Salary" name="basicSalary" type="number" step="any" value={formData.basicSalary} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Salary bank." format="Text" required={false}>
+                <StaffField fieldName="bankName" description="Salary bank." format="Text" required={false}>
                   <Input label="Bank Name" name="bankName" value={formData.bankName} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Salary account number." format="Text" required={false}>
+                <StaffField fieldName="accountNumber" description="Salary account number." format="Text" required={false}>
                   <Input label="Account Number" name="accountNumber" value={formData.accountNumber} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Bank routing code." format="Text" required={false}>
+                <StaffField fieldName="ifscSwiftCode" description="Bank routing code." format="Text" required={false}>
                   <Input label="IFSC/SWIFT Code" name="ifscSwiftCode" value={formData.ifscSwiftCode} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Bank account holder." format="Text" required={false}>
+                <StaffField fieldName="accountHolderName" description="Bank account holder." format="Text" required={false}>
                   <Input label="Account Holder Name" name="accountHolderName" value={formData.accountHolderName} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="UPI payment ID." format="Text" required={false}>
+                <StaffField fieldName="upiId" description="UPI payment ID." format="Text" required={false}>
                   <Input label="UPI ID" name="upiId" value={formData.upiId} onChange={handleFormChange} />
                 </StaffField>
               </StaffSection>
@@ -1255,7 +1270,7 @@ export default function UserManagement() {
                 <StaffUploadField label="Appointment Letter" name="appointmentLetterName" value={formData.appointmentLetterName} previews={uploadPreviews.appointmentLetterName} description="Appointment letter." format="PDF upload" accept="application/pdf" uploading={uploadingField === 'appointmentLetterName'} onChange={handleUploadChange} onRemove={handleUploadRemove} />
                 <StaffUploadField label="Experience Certificates" name="experienceCertificatesName" value={formData.experienceCertificatesName} previews={uploadPreviews.experienceCertificatesName} description="Previous employment certificates." format="Multiple file upload" accept="application/pdf,.doc,.docx,image/*" multiple uploading={uploadingField === 'experienceCertificatesName'} onChange={handleUploadChange} onRemove={handleUploadRemove} />
                 <StaffUploadField label="Educational Certificates" name="educationalCertificatesName" value={formData.educationalCertificatesName} previews={uploadPreviews.educationalCertificatesName} description="Academic certificates." format="Multiple file upload" accept="application/pdf,.doc,.docx,image/*" multiple uploading={uploadingField === 'educationalCertificatesName'} onChange={handleUploadChange} onRemove={handleUploadRemove} />
-                <StaffField description="Employee skills." format="Multi-select or tags" required={false} className="lg:col-span-2">
+                <StaffField fieldName="skills" description="Employee skills." format="Multi-select or tags" required={false} className="lg:col-span-2">
                   <Input label="Skills" name="skills" placeholder="Separate skills with commas" value={formData.skills} onChange={handleFormChange} />
                 </StaffField>
               </StaffSection>
@@ -1263,13 +1278,13 @@ export default function UserManagement() {
 
               {activeStaffSection === '8' && (
               <StaffSection number="8" title="System Preferences" description="Application language, timezone, and account status.">
-                <StaffField description="Preferred application language." format="Dropdown" required={false}>
+                <StaffField fieldName="language" description="Preferred application language." format="Dropdown" required={false}>
                   <Select label="Language" name="language" options={languageOptions} value={formData.language} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Preferred application timezone." format="Dropdown" required={false}>
+                <StaffField fieldName="timeZone" description="Preferred application timezone." format="Dropdown" required={false}>
                   <Select label="Time Zone" name="timeZone" options={timeZoneOptions} value={formData.timeZone} onChange={handleFormChange} />
                 </StaffField>
-                <StaffField description="Active, inactive, suspended, or locked." format="Dropdown" required>
+                <StaffField fieldName="systemStatus" description="Active, inactive, suspended, or locked." format="Dropdown" required>
                   <Select label="Status" name="systemStatus" options={effectiveSystemStatusOptions} value={formData.systemStatus} onChange={handleFormChange} required />
                 </StaffField>
               </StaffSection>

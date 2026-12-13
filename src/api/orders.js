@@ -178,7 +178,7 @@ function buildOrderBody(payload) {
   if (paymentType) {
     body.payment_type = paymentType
     const canonicalMethod = payload.paymentMethod || payload.payment_method || paymentType
-    if (['cash', 'credit', 'upi', 'card', 'bank_transfer'].includes(canonicalMethod)) {
+    if (['cash', 'credit', 'upi', 'card', 'bank_transfer', 'credit_card', 'debit_card', 'google_pay', 'phonepe', 'paytm', 'neft/rtgs/imps'].includes(canonicalMethod)) {
       body.payment_method = canonicalMethod
     }
   }

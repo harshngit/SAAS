@@ -58,6 +58,7 @@ const employeeStatusOptions = [
   { value: 'notice_period', label: 'Notice Period' },
   { value: 'resigned', label: 'Resigned' },
   { value: 'terminated', label: 'Terminated' },
+  { value: 'retired', label: 'Retired' },
 ]
 
 const systemStatusOptions = [

@@ -26,7 +26,7 @@ import ExpenseDetailModal from './ExpenseDetailModal'
 import { useAuthStore } from '../../store/authStore'
 
 const STATUS_VARIANT = { Approved: 'success', Pending: 'warning', Rejected: 'danger', 'Clarification Required': 'info' }
-const PAYMENT_MODES = ['Cash', 'UPI', 'Card', 'Bank Transfer']
+const PAYMENT_MODES = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit Card', 'Debit Card', 'Google Pay', 'PhonePe', 'Paytm', 'Bank Transfer (NEFT/RTGS/IMPS)', 'Credit Account']
 
 export default function ExpenseApprovalQueue() {
   const { showToast } = useToast()

@@ -8,6 +8,7 @@ import AllowedBrandsField from '../../components/ui/AllowedBrandsField'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
+import ProductTypeSuggestions from './ProductTypeSuggestions'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import Select from '../../components/ui/Select'
 import { useToast } from '../../components/ui/toastContext'
@@ -532,9 +533,10 @@ export default function CategoryDetail() {
                           onChange={(event) => updateDraft(draft.id, { name: event.target.value })} />
                         <div className="space-y-3">
                           <div className="flex items-end gap-2">
-                            <Input label="Variants" placeholder="Enter variant name" maxLength={150} value={draft.variantDraft} className="min-w-0 flex-1"
+                            <Input label="Variants" placeholder="Enter variant name" maxLength={150} value={draft.variantDraft} className="min-w-0 flex-1" list={`product-type-suggestions-${draft.id}`}
                               onChange={(event) => updateDraft(draft.id, { variantDraft: event.target.value })}
                               onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addVariant(draft) } }} />
+                            <ProductTypeSuggestions id={`product-type-suggestions-${draft.id}`} />
                             <Button type="button" variant="outline" className="rounded-full" onClick={() => addVariant(draft)}><Plus className="size-4" aria-hidden="true" /> Add</Button>
                           </div>
                           {draft.variants.length > 0 && (

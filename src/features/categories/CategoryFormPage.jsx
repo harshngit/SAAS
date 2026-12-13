@@ -11,6 +11,7 @@ import { createCategory, createSubcategoryVariant, listCategories, setCategoryBr
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
+import ProductTypeSuggestions from './ProductTypeSuggestions'
 import { readImageAsDataUrl } from '../../utils/imageFile'
 
 const emptyForm = {
@@ -311,9 +312,10 @@ export default function CategoryFormPage() {
                     onChange={(event) => updateSubcategory(subcategory.id, { name: event.target.value })} />
                   <div className="space-y-3">
                     <div className="flex items-end gap-2">
-                      <Input label="Variants" placeholder="Enter variant name" maxLength={150} value={subcategory.variantDraft} className="min-w-0 flex-1"
+                      <Input label="Variants" placeholder="Enter variant name" maxLength={150} value={subcategory.variantDraft} className="min-w-0 flex-1" list={`product-type-suggestions-${subcategory.id}`}
                         onChange={(event) => updateSubcategory(subcategory.id, { variantDraft: event.target.value })}
                         onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addVariant(subcategory) } }} />
+                      <ProductTypeSuggestions id={`product-type-suggestions-${subcategory.id}`} />
                       <Button type="button" variant="outline" className="rounded-full" onClick={() => addVariant(subcategory)}><Plus className="size-4" aria-hidden="true" /> Add</Button>
                     </div>
                     {subcategory.variants.length > 0 && <div className="flex flex-wrap gap-2">

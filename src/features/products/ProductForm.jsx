@@ -1300,9 +1300,10 @@ export default function ProductForm({
       // validate() always requires Product Code / SKU while it is visible, even though the org
       // field catalog lists sku as optional - so it always carries the red asterisk.
       // Same for Purchase Price and Selling Price (validate() always demands them for a product without variants).
+      // Same for Status: it is an optional catalog field now (an admin may hide it), but while it is shown validate() still demands it.
       // Same for Category and Sub Category: validate() below always demands both, so the asterisk must not depend on
       // the organization's field settings (an org marking them "optional" would otherwise show no * yet still block).
-      required: (required(field.name, field.required) || ['productCode', 'category', 'subCategory', 'purchasePrice', 'sellingPrice'].includes(field.name)) && !(formData.hasVariants && ['purchasePrice', 'sellingPrice'].includes(field.name)),
+      required: (required(field.name, field.required) || ['productCode', 'category', 'subCategory', 'status', 'purchasePrice', 'sellingPrice'].includes(field.name)) && !(formData.hasVariants && ['purchasePrice', 'sellingPrice'].includes(field.name)),
       maxLength: field.maxLength,
       placeholder: field.placeholder,
     }

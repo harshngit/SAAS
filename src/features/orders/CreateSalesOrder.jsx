@@ -58,6 +58,14 @@ const paymentOptions = [
   { value: 'cash', label: 'Cash', icon: Wallet },
   { value: 'cod', label: 'COD', icon: Wallet },
   { value: 'credit', label: 'Credit', icon: Banknote },
+  // Added with the Excel picklist. They take the same path as UPI / Card (paid up front); "Credit Account" is
+  // left out here on purpose because this form's credit handling (payment terms, pending status) only runs for 'credit'.
+  { value: 'credit_card', label: 'Credit Card', icon: CreditCard },
+  { value: 'debit_card', label: 'Debit Card', icon: CreditCard },
+  { value: 'google_pay', label: 'Google Pay', icon: Smartphone },
+  { value: 'phonepe', label: 'PhonePe', icon: Smartphone },
+  { value: 'paytm', label: 'Paytm', icon: Smartphone },
+  { value: 'neft/rtgs/imps', label: 'Bank Transfer (NEFT/RTGS/IMPS)', icon: Banknote },
 ]
 
 const paymentTermsOptions = [

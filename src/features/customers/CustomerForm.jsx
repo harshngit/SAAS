@@ -27,6 +27,8 @@ import { INDIAN_STATES, stateOptionsFor } from '../../constants/indianStates'
 import { LEAD_SOURCES, leadSourceOptionsFor } from '../../constants/leadSources'
 import { deleteFile, getFileUrl, uploadFile, uploadFiles as uploadGenericFiles } from '../../api/files'
 import { useStagedUploads } from '../../hooks/useStagedUploads'
+import { useCompanyOptions } from '../../hooks/useCompanyOptions'
+import { lowercaseValueOption, mergeOptions, plainOption } from '../../utils/optionLists'
 import { formatCurrency } from '../../utils/format'
 import MapPickerModal from '../../components/ui/MapPickerModal'
 import { parseMapsCoordinates } from '../../api/customers'
@@ -121,7 +123,7 @@ function toDateInputValue(value) {
 
 const optionValues = {
   industry: ['IT', 'Healthcare', 'Banking', 'Manufacturing', 'Food & Beverage', 'Retail', 'Wholesale', 'Corporate', 'Education', 'Hospitality', 'Services'],
-  customerCategory: ['Retail', 'Wholesale', 'Corporate', 'VIP', 'Dealer', 'Distributor'],
+  customerCategory: ['Retail', 'Wholesale', 'Corporate', 'VIP', 'Dealer', 'Distributor', 'Premium', 'Regular', 'Franchise', 'Government', 'Educational Institution', 'Non-Profit'],
   status: [
     { value: 'active', label: 'Active' },
     { value: 'inactive', label: 'Inactive' },
@@ -160,6 +162,13 @@ const customerTypeOptions = [
   { value: 'government', label: 'Government' },
   { value: 'dealer', label: 'Dealer' },
   { value: 'vendor', label: 'Vendor' },
+  { value: 'corporate', label: 'Corporate' },
+  { value: 'retail customer', label: 'Retail Customer' },
+  { value: 'wholesale customer', label: 'Wholesale Customer' },
+  { value: 'export customer', label: 'Export Customer' },
+  { value: 'online customer', label: 'Online Customer' },
+  { value: 'walk-in customer', label: 'Walk-in Customer' },
+  { value: 'other', label: 'Other' },
 ]
 
 const sectionMeta = {
@@ -605,6 +614,10 @@ export default function CustomerForm({
   formError = '',
 }) {
   const { visible, visibleErrors } = useFormFieldSettings('customer')
+  // Admin-only GET /organizations/settings/options; every other role (or a failed call) keeps the lists above.
+  const companyOptions = useCompanyOptions()
+  const customerTypeChoices = useMemo(() => mergeOptions(customerTypeOptions, companyOptions?.customer_types, lowercaseValueOption), [companyOptions])
+  const customerCategoryChoices = useMemo(() => mergeOptions(toOptions(optionValues.customerCategory), companyOptions?.customer_categories, plainOption), [companyOptions])
   const isSalesOfficer = currentUser?.role === ROLES.SALES_OFFICER
   const [formData, setFormData] = useState(baseFields)
   const [initialFormData, setInitialFormData] = useState(baseFields)
@@ -1111,7 +1124,7 @@ export default function CustomerForm({
 
     if (field.input === 'select') {
       // State: every Indian state / UT, searchable; a saved value that is not in the list is still shown and kept.
-      const options = field.name === 'customerType' ? customerTypeOptions : field.name === 'state' ? stateOptionsFor(formData.state) : field.name === 'leadSource' ? leadSourceOptionsFor(formData.leadSource) : toOptions(optionValues[field.name] || [])
+      const options = field.name === 'customerType' ? customerTypeChoices : field.name === 'customerCategory' ? customerCategoryChoices : field.name === 'state' ? stateOptionsFor(formData.state) : field.name === 'leadSource' ? leadSourceOptionsFor(formData.leadSource) : toOptions(optionValues[field.name] || [])
 
       return (
         <Select

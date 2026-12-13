@@ -41,7 +41,7 @@ import { useAuthStore } from '../../store/authStore'
 import ReimburseExpenseModal from './ReimburseExpenseModal'
 import ExpenseDetailModal from './ExpenseDetailModal'
 
-const PAYMENT_MODES = ['Cash', 'UPI', 'Card', 'Bank Transfer']
+const PAYMENT_MODES = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit Card', 'Debit Card', 'Google Pay', 'PhonePe', 'Paytm', 'Bank Transfer (NEFT/RTGS/IMPS)', 'Credit Account']
 const todayIso = () => new Date().toISOString().slice(0, 10)
 const emptyForm = () => ({ category: '', description: '', amount: '', expenseDate: todayIso(), paymentMode: '' })
 

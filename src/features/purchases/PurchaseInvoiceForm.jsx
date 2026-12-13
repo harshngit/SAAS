@@ -27,6 +27,8 @@ import { demoProducts as demoSupplierProducts, demoSuppliers, getDemoSupplier } 
 import { formatCurrency } from '../../utils/format'
 import { money } from '../../utils/gstCalc'
 import { computeFinancialYear, PURCHASE_TYPE_OPTIONS } from './purchaseHelpers'
+import { useCompanyOptions } from '../../hooks/useCompanyOptions'
+import { mergeOptions, plainOption } from '../../utils/optionLists'
 import { createDemoPurchase, getDemoPurchase, isDemoPurchase, patchDemoPurchase } from './purchaseDemoData'
 import { purchasesListPath } from './purchaseListView'
 
@@ -67,6 +69,9 @@ function ReadOnlyField({ label, value }) {
 
 export default function PurchaseInvoiceForm() {
   const { visible } = useFormFieldSettings('purchase')
+  // Admin-only GET /organizations/settings/options; every other role (or a failed call) keeps PURCHASE_TYPE_OPTIONS.
+  const companyOptions = useCompanyOptions()
+  const purchaseTypeChoices = useMemo(() => mergeOptions(PURCHASE_TYPE_OPTIONS, companyOptions?.purchase_types, plainOption), [companyOptions])
   const navigate = useNavigate()
   const { showToast } = useToast()
   const { id } = useParams()
@@ -480,7 +485,7 @@ export default function PurchaseInvoiceForm() {
             {isEditing ? (
               <ReadOnlyField label="Purchase Type" value={formState.purchaseType} />
             ) : (
-              <ConfiguredField module="purchase" name="purchaseType"><Select label="Purchase Type" required options={PURCHASE_TYPE_OPTIONS} value={formState.purchaseType} onChange={(event) => updateField('purchaseType', event.target.value)} /></ConfiguredField>
+              <ConfiguredField module="purchase" name="purchaseType"><Select label="Purchase Type" required options={purchaseTypeChoices} value={formState.purchaseType} onChange={(event) => updateField('purchaseType', event.target.value)} /></ConfiguredField>
             )}
             {isEditing ? (
               <ReadOnlyField label="Purchase Date" value={new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(formState.purchaseDate))} />
