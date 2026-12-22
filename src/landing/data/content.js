@@ -3,11 +3,10 @@
 
 // The CRM is served from the same site as this page, so these are relative paths (no domain).
 // APP_URL = the navbar "Website Link" button, the footer Login link and "Already a user? Login".
-// SIGNUP_URL = every "Start for Free" / "Sign up for free" / "Try it Free" button. Same as the live page:
-// they open the login page. The CRM also has a public sign-up page at '/register' - point this there if
-// public sign-up is wanted later.
+// SIGNUP_URL = every "Start for Free" / "Sign up for free" / "Try it Free" button. They open the CRM's
+// public registration page (route '/register'). To send them to the login page instead, use '/login'.
 export const APP_URL = '/login'
-export const SIGNUP_URL = '/login'
+export const SIGNUP_URL = '/register'
 export const CONTACT_EMAIL = 'sales@asynk.in' // demo requests are emailed here
 
 export const nav = [
