@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* The landing page (src/landing) has its own Tailwind v3 pipeline - keep it out of the CRM's class scan
+   so the CRM stylesheet stays exactly what it was. */
+@source not "./landing";
 
 @theme {
   /* Below Tailwind's own smallest step (text-xs = 0.75rem/12px) - for dense table/label text.

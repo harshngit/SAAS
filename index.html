@@ -5,8 +5,28 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Beas Suite</title>
+    <!-- Site description / link-preview tags (read by search engines and chat apps, which do not run
+         the app's JavaScript). The landing page at "/" sets its own longer <title> once it opens. -->
+    <meta name="description" content="Beas Suite brings CRM, ERP, sales &amp; delivery, finance, invoice management and employee management into one simple dashboard." />
+    <meta property="og:title" content="Beas Suite – Run your whole business from one dashboard" />
+    <meta property="og:description" content="Leads, quotations, orders, deliveries, GST invoices, collections, reports and staff — all in one place." />
+    <meta property="og:image" content="https://beassuite.com/logo.png" />
   </head>
   <body>
+    <!-- Landing-page opening animation: only at the site root "/" and only for a logged-out visitor
+         (a signed-in user is redirected to the dashboard and must not see it). Never on /login or any CRM
+         page. "aquapure-auth-profile" is the key the auth store persists the signed-in user under
+         (store/authStore.js). Must stay before the app script so it can show before the app downloads. -->
+    <script>
+      (function () {
+        if (location.pathname !== '/') return
+        try { var p = JSON.parse(localStorage.getItem('aquapure-auth-profile')); if (p && p.user) return } catch (e) {}
+        var s = document.createElement('script')
+        s.src = '/loader/butterfly.js'
+        s.async = false
+        document.head.appendChild(s)
+      })()
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -1,0 +1,52 @@
+/* SOURCE for the landing page styles (Tailwind v3 syntax). Do not import this file in the app.
+   `npm run build:landing-css` compiles it with Tailwind v3 into landing.css, with every selector
+   scoped under .beas-landing so nothing here can reach a CRM page (the CRM uses Tailwind v4).
+
+   Original landing rules for `html` and `body` are replaced by the three blocks below: they only
+   apply while the landing page is open (Landing.jsx adds/removes the classes). */
+html.beas-landing-html { scroll-behavior: smooth; scrollbar-width: auto; scrollbar-color: auto; }
+body.beas-landing-body { background: #fff; overflow-x: hidden; }
+.beas-landing { @apply bg-white font-sans text-ink antialiased; letter-spacing: normal; }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  h1, h2, h3, h4 { letter-spacing: -0.02em; }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-[92%] max-w-[1200px]; }
+  /* Receivables vs Payables donut, same colours as the app */
+  .donut {
+    border-radius: 9999px;
+    background: conic-gradient(#10b981 0 62%, #3b82f6 62% 82%, #f59e0b 82% 92%, #ef4444 92%);
+    display: grid; place-items: center;
+  }
+  .donut::before { content: ''; width: 66%; height: 66%; border-radius: 9999px; background: #fff; }
+}
+
+/* Emerald theme: highlighted heading words, small lines, banner and the demo form button.
+   Plain CSS with a solid colour first, so words and buttons can never turn invisible.
+   The same green is `brand` in tailwind.config.js. */
+.theme-text { color: #047857; }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .theme-text {
+    background: linear-gradient(90deg, #047857, #0d8a7c);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+  }
+}
+.theme-line { background: linear-gradient(90deg, #047857, #34d399); }
+.theme-banner { background: radial-gradient(circle at 90% 0%, rgba(52, 211, 153, .45), transparent 48%), linear-gradient(105deg, #053b30, #066a52); background-color: #053b30; }
+.theme-btn { color: #fff; background: #047857 linear-gradient(120deg, #047857, #07845f); box-shadow: 0 12px 26px -10px rgba(4, 120, 87, .75); }
+
+/* Book a Free Demo pop-up */
+.demo-dialog::backdrop { background: rgba(11, 20, 55, .6); backdrop-filter: blur(4px); }
+.demo-dialog[open] { animation: demoIn .3s cubic-bezier(.22, 1, .36, 1); }
+@keyframes demoIn { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

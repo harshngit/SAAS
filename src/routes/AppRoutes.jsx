@@ -17,6 +17,10 @@ import Login from '../features/auth/Login'
 // splitting cut the 3.66MB single-bundle initial load down to only what the current page needs.
 import InvoicePrintView from '../features/invoices/InvoicePrintView'
 
+// Public marketing landing page, shown at "/" to logged-out visitors only. Lazy, so none of its code (or
+// framer-motion) is part of the CRM's own bundles - it is only downloaded when a logged-out visitor opens
+// the site root.
+const Landing = lazy(() => import('../landing/Landing'))
 const ResetPassword = lazy(() => import('../features/auth/ResetPassword'))
 const Register = lazy(() => import('../auth/Register'))
 const GoogleAuthCallback = lazy(() => import('../features/auth/GoogleAuthCallback'))
@@ -138,6 +142,19 @@ function RootRedirect() {
   const role = useAuthStore((state) => state.role)
   if (currentUser) return <Navigate to={resolveHomePath({ fullAccess, role, currentUser })} replace />
   return <Navigate to="/login" replace />
+}
+
+// "/" : a signed-in user is redirected exactly as before (RootRedirect -> their dashboard); only a
+// logged-out visitor gets the landing page. Own Suspense so the CRM's "Loading..." skeleton never
+// flashes before the landing page.
+function RootOrLanding() {
+  const currentUser = useAuthStore((state) => state.currentUser)
+  if (currentUser) return <RootRedirect />
+  return (
+    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#fff' }} />}>
+      <Landing />
+    </Suspense>
+  )
 }
 
 export default function AppRoutes() {
@@ -1287,7 +1304,7 @@ export default function AppRoutes() {
           />
         </Route>
 
-        <Route path="/" element={<RootRedirect />} />
+        <Route path="/" element={<RootOrLanding />} />
         <Route path="*" element={<RootRedirect />} />
       </Routes>
       </Suspense>
