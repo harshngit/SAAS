@@ -12,7 +12,7 @@ import Footer from './components/Footer'
 import './landing.css'
 
 // The landing page lives inside the CRM app at "/" (lazy loaded - see routes/AppRoutes.jsx).
-// Everything it needs from the document (<title>, fonts, favicon, page background) is added when
+// Everything it needs from the document (<title>, fonts, theme colour, page background) is added when
 // this page opens and removed again when it closes, so no CRM page is ever affected.
 const TITLE = 'Beas Suite – CRM, ERP, Billing & GST Software for Growing Businesses'
 
@@ -29,15 +29,9 @@ function useLandingDocument() {
     const previousTitle = document.title
     document.title = TITLE
 
-    // The CRM's own favicon is replaced by the landing page's while this page is open.
-    const crmIcons = Array.from(document.head.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]'))
-    crmIcons.forEach((el) => { el.disabled = true })
-
+    // The favicon is the same on every page and is set once in index.html - nothing to swap here.
     const added = [
       addToHead('meta', { name: 'theme-color', content: '#047857' }),
-      addToHead('link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon.png' }),
-      addToHead('link', { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png' }),
-      addToHead('link', { rel: 'apple-touch-icon', href: '/icon-192.png' }),
       addToHead('link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }),
       addToHead('link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }),
       addToHead('link', {
@@ -61,7 +55,6 @@ function useLandingDocument() {
     return () => {
       document.title = previousTitle
       added.forEach((el) => el.remove())
-      crmIcons.forEach((el) => { el.disabled = false })
       document.documentElement.classList.remove('beas-landing-html')
       document.body.classList.remove('beas-landing-body')
     }

@@ -40,7 +40,7 @@ if (firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId) {
 
     self.registration.showNotification(title, {
       body,
-      icon: '/favicon.svg',
+      icon: '/icon-192.png',
       data: payload.data || {},
     })
   })
