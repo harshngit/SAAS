@@ -26,7 +26,7 @@ import Button from '../../components/ui/Button'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import Modal from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/toastContext'
-import { ROLES, roleLabels } from '../../auth/roles'
+import { ROLES } from '../../auth/roles'
 import { useAuthStore } from '../../store/authStore'
 import {
   clearEmployeeDocuments,
@@ -40,7 +40,7 @@ import { listCustomers } from '../../api/customers'
 import { getFileUrl } from '../../api/files'
 import { getAttendance } from '../../api/attendance'
 import { formatTimeLabel } from '../attendance/attendanceUtils'
-import { normalizeApiUser } from './userRoleUtils'
+import { getStaffRoleName, normalizeApiUser } from './userRoleUtils'
 import { parseDateOnly } from '../../utils/dateOnly'
 import ResetPasswordModal from './ResetPasswordModal'
 import DeleteStaffModal from './DeleteStaffModal'
@@ -505,7 +505,7 @@ export default function UserDetail() {
 
   if (!user) return null
 
-  const roleLabel = roleLabels[user.role] || user.roleDetail?.name || user.role
+  const roleLabel = getStaffRoleName(user)
   // Workspace (not role/system_role) decides which profile design renders - a role name like
   // "Delivery Partner" doesn't guarantee workspace='delivery' (custom roles, renamed roles,
   // etc.), but the backend's workspace field is authoritative for this. `overview.workspace`
@@ -643,6 +643,7 @@ export default function UserDetail() {
               <p className="text-sm text-neutral-500">{user.designation || roleLabel}</p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 <Badge variant="neutral">{user.employeeId || '—'}</Badge>
+                {roleLabel && <Badge variant="primary">{roleLabel}</Badge>}
                 <Badge variant={dutyStatus === 'on-duty' ? 'success' : dutyStatus === 'off-duty' ? 'neutral' : 'warning'} dot>
                   {dutyStatus === 'on-duty' ? 'On Duty' : dutyStatus === 'off-duty' ? 'Off Duty' : 'Not Checked In'}
                 </Badge>

@@ -31,7 +31,7 @@ import Card from '../../components/ui/Card'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import Modal from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/toastContext'
-import { ROLES, roleLabels } from '../../auth/roles'
+import { ROLES } from '../../auth/roles'
 import { RequirePermission } from '../../auth/RequirePermission'
 import { useAuthStore } from '../../store/authStore'
 import { useEntitlements } from '../../entitlements/EntitlementsContext'
@@ -41,16 +41,11 @@ import { INDIAN_MOBILE_ERROR, normalizeIndianMobile } from '../../utils/indianMo
 import { LIMIT_KEYS } from '../../entitlements/entitlementKeys'
 import { getFileUrl, uploadFiles as uploadGenericFiles } from '../../api/files'
 import { createUser, listRoles, listUsers, permanentlyDeleteUser, updateUserStatus } from '../../api/users'
-import { getSystemRoleFromRoleName, normalizeApiUser, staffRoleOptions } from './userRoleUtils'
+import { getStaffRoleName, normalizeApiUser } from './userRoleUtils'
 import { useFormFieldSettings } from '../../fieldSettings/useFormFieldSettings'
 import ResetPasswordModal from './ResetPasswordModal'
 import DeleteStaffModal from './DeleteStaffModal'
 import { INDIAN_STATE_OPTIONS, stateOptionsFor } from '../../constants/indianStates'
-
-const staffRoleSelectOptions = staffRoleOptions.map((role) => ({
-  value: role,
-  label: roleLabels[role],
-}))
 
 const genderOptions = [
   { value: 'male', label: 'Male' },
@@ -151,7 +146,6 @@ const initialStaffFormData = {
   state: '',
   country: '',
   pinCode: '',
-  role: ROLES.SALES_OFFICER,
   role_id: '',
   designation: '',
   reportingManager: '',
@@ -205,7 +199,7 @@ const staffRequiredFieldsBySection = {
     { key: 'email', label: 'Official Email' },
   ],
   4: [
-    { key: 'role', label: 'Role' },
+    { key: 'role', valueKey: 'role_id', label: 'Role' },
     { key: 'designation', label: 'Designation' },
     { key: 'employmentType', label: 'Employment Type' },
     { key: 'dateOfJoining', label: 'Date of Joining' },
@@ -534,18 +528,12 @@ export default function UserManagement() {
   const isMountedRef = useRef(true)
   const [activeStaffSection, setActiveStaffSection] = useState('1')
 
-  const apiRoleOptions = roles.map((role) => {
-    const systemRole = getSystemRoleFromRoleName(role.name)
-    return {
-      value: systemRole,
-      label: role.name,
-      roleId: role.id,
-    }
-  })
+  // Every role of the firm comes from GET /roles (custom roles included); the option value is the role id.
+  const apiRoleOptions = roles.map((role) => ({ value: role.id, label: role.name }))
 
   // No dropdown data comes from the backend (GET /users/meta/employee-options was removed) -
   // these option lists are entirely local now.
-  const effectiveRoleSelectOptions = apiRoleOptions.length > 0 ? apiRoleOptions : staffRoleSelectOptions
+  const effectiveRoleSelectOptions = apiRoleOptions
   const effectiveGenderOptions = genderOptions
   const effectiveMaritalStatusOptions = maritalStatusOptions
   const effectiveBloodGroupOptions = bloodGroupOptions
@@ -574,7 +562,7 @@ export default function UserManagement() {
 
     const selectedRole = activeRoleFilter === 'all'
       ? null
-      : roles.find((role) => getSystemRoleFromRoleName(role.name) === activeRoleFilter)
+      : roles.find((role) => role.id === activeRoleFilter)
     const usersResult = await listUsers({
       role_id: selectedRole?.id,
       search: searchTerm.trim(),
@@ -629,8 +617,8 @@ export default function UserManagement() {
     setFormData(
       {
         ...initialStaffFormData,
-        role: ROLES.SALES_OFFICER,
-        role_id: effectiveRoleSelectOptions.find((role) => role.value === ROLES.SALES_OFFICER)?.roleId || '',
+        // Default pick = the "Sales Officer" role of this firm (found by name in GET /roles); empty if it does not exist.
+        role_id: roles.find((role) => role.name === 'Sales Officer')?.id || '',
       },
     )
     setIsModalOpen(true)
@@ -816,7 +804,7 @@ export default function UserManagement() {
       }
 
       const missingRequiredFields = (staffRequiredFieldsBySection[sectionNumber] || [])
-        .filter((field) => employeeFieldVisible(field.key) && !String(formData[field.key] || '').trim())
+        .filter((field) => employeeFieldVisible(field.key) && !String(formData[field.valueKey || field.key] || '').trim())
         .map((field) => field.label)
 
       if (missingRequiredFields.length > 0) {
@@ -858,7 +846,6 @@ export default function UserManagement() {
     }
 
     const displayName = formData.name.trim() || `${formData.firstName} ${formData.lastName}`.trim()
-    const selectedRole = effectiveRoleSelectOptions.find((role) => role.value === formData.role)
     const payload = {
       ...formData,
       ...Object.fromEntries(
@@ -870,8 +857,7 @@ export default function UserManagement() {
       name: displayName,
       email: formData.email,
       phone: normalizeIndianMobile(formData.mobileNumber) || formData.mobileNumber,
-      role_id: formData.role_id || selectedRole?.roleId || '',
-      role: selectedRole?.label || formData.role,
+      role_id: formData.role_id,
     }
 
     setIsSaving(true)
@@ -949,11 +935,11 @@ export default function UserManagement() {
   const { dateFrom, dateTo } = resolveDateRange(datePreset, customFrom, customTo)
 
   const filteredUsers = users.filter((user) => {
-    const matchesRole = activeRoleFilter === 'all' || user.role === activeRoleFilter
+    const matchesRole = activeRoleFilter === 'all' || user.roleId === activeRoleFilter
     const normalizedSearch = searchTerm.trim().toLowerCase()
     const matchesSearch =
       !normalizedSearch ||
-      [user.name, user.email, user.phone, roleLabels[user.role], user.isActive ? 'active' : 'inactive']
+      [user.name, user.email, user.phone, getStaffRoleName(user, roles), user.isActive ? 'active' : 'inactive']
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(normalizedSearch))
     const matchesDate = isWithinDateRange(user.createdAt, dateFrom, dateTo)
@@ -1157,15 +1143,8 @@ export default function UserManagement() {
                     label="Role"
                     name="role"
                     options={effectiveRoleSelectOptions}
-                    value={formData.role}
-                    onChange={(e) => {
-                      const selectedRole = effectiveRoleSelectOptions.find((role) => role.value === e.target.value)
-                      setFormData((current) => ({
-                        ...current,
-                        role: e.target.value,
-                        role_id: selectedRole?.roleId || '',
-                      }))
-                    }}
+                    value={formData.role_id}
+                    onChange={(e) => setFormData((current) => ({ ...current, role_id: e.target.value }))}
                     required
                   />
                 </StaffField>
@@ -1539,7 +1518,7 @@ export default function UserManagement() {
                       </td>
                       <td className="px-6 py-5 text-neutral-600">{user.email}</td>
                       <td className="px-6 py-5">
-                        <Badge variant="primary">{roleLabels[user.role] || user.roleDetail?.name || user.role}</Badge>
+                        <Badge variant="primary">{getStaffRoleName(user, roles) || '—'}</Badge>
                       </td>
                       <td className="px-6 py-5">
                         <Badge variant={user.isActive ? 'success' : 'danger'}>

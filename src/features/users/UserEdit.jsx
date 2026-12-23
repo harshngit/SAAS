@@ -20,16 +20,14 @@ import Card from '../../components/ui/Card'
 import Input from '../../components/ui/Input'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import Select from '../../components/ui/Select'
-import { roleLabels } from '../../auth/roles'
 import {
-  changeUserRole,
   getUser,
   listRoles,
   updateUser,
   updateUserStatus,
 } from '../../api/users'
 import { getFileUrl, uploadFile, uploadFiles } from '../../api/files'
-import { getSystemRoleFromRoleName, normalizeApiUser, staffRoleOptions } from './userRoleUtils'
+import { getStaffRoleName, normalizeApiUser } from './userRoleUtils'
 import { composeStaffName, displayNameFollowsNames } from './staffName'
 import { getCurrentProfile } from '../../api/auth'
 import { useAuthStore } from '../../store/authStore'
@@ -37,11 +35,6 @@ import { toDateOnly } from '../../utils/dateOnly'
 import { isValidEmail } from '../../utils/email'
 import { INDIAN_MOBILE_ERROR, normalizeIndianMobile } from '../../utils/indianMobile'
 import { INDIAN_STATE_OPTIONS, stateOptionsFor } from '../../constants/indianStates'
-
-const staffRoleSelectOptions = staffRoleOptions.map((role) => ({
-  value: role,
-  label: roleLabels[role],
-}))
 
 const employmentTypeOptions = [
   { value: 'full_time', label: 'Full Time' },
@@ -230,7 +223,6 @@ export default function UserEdit() {
     state: '',
     country: '',
     pinCode: '',
-    role: '',
     role_id: '',
     designation: '',
     reportingManager: '',
@@ -275,11 +267,8 @@ export default function UserEdit() {
   const [singleDocRemoved, setSingleDocRemoved] = useState({ identityDocuments: false, resumeCv: false, offerLetter: false, appointmentLetter: false })
   const [multiDocFiles, setMultiDocFiles] = useState({ experienceCertificates: [], educationalCertificates: [] })
 
-  const roleChanged = Boolean(user) && (
-    formData.role_id
-      ? formData.role_id !== (user.role_id || user.roleId || '')
-      : formData.role !== (user.role || '')
-  )
+  const hasAssignedRole = Boolean(user?.roleId || user?.role_id)
+  const roleChanged = Boolean(user) && hasAssignedRole && Boolean(formData.role_id) && formData.role_id !== (user.roleId || user.role_id || '')
   const accountStatusChanged = Boolean(user) && (formData.systemStatus === 'active') !== Boolean(user.isActive)
   const basicInformationChanged = Boolean(user) && (
     formData.name !== (user.name || '') ||
@@ -331,20 +320,16 @@ export default function UserEdit() {
     Object.values(multiDocFiles).some((files) => files.length > 0)
   const userProfileChanged = basicInformationChanged || profilePictureChanged || roleChanged || documentsChanged
 
-  const apiRoleOptions = roles
-    .map((role) => {
-      const systemRole = getSystemRoleFromRoleName(role.name)
-      return {
-        value: systemRole,
-        label: role.name,
-        roleId: role.id,
-      }
-    })
-    .filter((role) => staffRoleOptions.includes(role.value))
+  // Every role of the firm comes from GET /roles (custom roles included); the option value is the role id.
+  const apiRoleOptions = roles.map((role) => ({ value: role.id, label: role.name }))
+  // Keep the assigned role selectable (by its own name) even if /roles has not loaded or no longer lists it.
+  if (user?.roleId && !apiRoleOptions.some((option) => option.value === user.roleId) && user.roleDetail?.name) {
+    apiRoleOptions.unshift({ value: user.roleId, label: user.roleDetail.name })
+  }
 
   // No dropdown data comes from the backend (GET /users/meta/employee-options was removed) -
   // these option lists are entirely local now.
-  const effectiveRoleSelectOptions = apiRoleOptions.length > 0 ? apiRoleOptions : staffRoleSelectOptions
+  const effectiveRoleSelectOptions = apiRoleOptions
   const effectiveGenderOptions = genderOptions
   const effectiveMaritalStatusOptions = maritalStatusOptions
   const effectiveBloodGroupOptions = bloodGroupOptions
@@ -429,7 +414,6 @@ export default function UserEdit() {
         state: nextUser.state || '',
         country: nextUser.country || '',
         pinCode: nextUser.pinZipCode || '',
-        role: nextUser.role || '',
         role_id: nextUser.roleId || '',
         designation: nextUser.designation || '',
         reportingManager: nextUser.reportingManagerId || '',
@@ -510,6 +494,13 @@ export default function UserEdit() {
       return
     }
 
+    // A user with no assigned role to begin with (the Admin account) is saved without one; everyone else needs a role.
+    if (hasAssignedRole && !formData.role_id) {
+      setError('Select a role before saving.')
+      setActiveSection('4')
+      return
+    }
+
     setIsSaving(true)
 
     // Files are uploaded individually (POST /files/upload has no user_id), then every touched
@@ -561,6 +552,8 @@ export default function UserEdit() {
       ...filePayload,
       name: formData.name.trim() || composeStaffName(formData.firstName, formData.lastName),
       phone: phoneChanged ? normalizedPhone : undefined,
+      // Role rides in the same PATCH, merged into employment_information next to the other fields.
+      role_id: roleChanged ? formData.role_id : undefined,
     })
 
     if (!updateResult.success) {
@@ -569,28 +562,6 @@ export default function UserEdit() {
       else if (updateResult.fieldErrors?.email) { setEmailError(updateResult.fieldErrors.email); setActiveSection('2') }
       else setError(updateResult.error)
       return
-    }
-
-    if (roleChanged) {
-      const selectedRole = effectiveRoleSelectOptions.find((role) => role.value === formData.role)
-      const rolePayload = {
-        role_id: formData.role_id || selectedRole?.roleId || '',
-        role: selectedRole?.label || formData.role,
-      }
-
-      if (!rolePayload.role_id && !rolePayload.role) {
-        setIsSaving(false)
-        setError('Select a role before saving.')
-        return
-      }
-
-      const roleResult = await changeUserRole(userId, rolePayload)
-
-      if (!roleResult.success) {
-        setIsSaving(false)
-        setError(roleResult.error)
-        return
-      }
     }
 
     // Editing your own record: refresh the session so the header shows the new name straight away.
@@ -952,18 +923,12 @@ export default function UserEdit() {
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <Select
                   label="Role"
-                  required
+                  required={hasAssignedRole}
+                  disabled={Boolean(user) && !hasAssignedRole}
                   options={effectiveRoleSelectOptions}
-                  placeholder="Select role"
-                  value={formData.role}
-                  onChange={(event) => {
-                    const selectedRole = effectiveRoleSelectOptions.find((role) => role.value === event.target.value)
-                    setFormData({
-                      ...formData,
-                      role: event.target.value,
-                      role_id: selectedRole?.roleId || '',
-                    })
-                  }}
+                  placeholder={user && !hasAssignedRole ? getStaffRoleName(user) || 'No role assigned' : 'Select role'}
+                  value={formData.role_id}
+                  onChange={(event) => setFormData({ ...formData, role_id: event.target.value })}
                 />
                 <Input
                   label="Designation"

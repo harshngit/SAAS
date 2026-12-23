@@ -53,7 +53,6 @@ import { listWarehouses } from '../../api/warehouses'
 import { getProduct } from '../../api/products'
 import { getFileUrl } from '../../api/files'
 import { getUser, listAssignableStaff } from '../../api/users'
-import { getSystemRoleFromRoleName } from '../users/userRoleUtils'
 import { ROLES, roleLabels } from '../../auth/roles'
 import { usePermission } from '../../auth/usePermission'
 import { useAuthStore } from '../../store/authStore'
@@ -386,7 +385,8 @@ export default function OrderDetail() {
         const u = userResult.success ? userResult.user : null
         if (u) {
           name = name || u.display_name || u.name || ''
-          role = role || u.role || u.system_role || getSystemRoleFromRoleName(u.role_detail?.name || u.roleDetail?.name || '')
+          // Display only: the assigned role's name (custom roles included), not the old fixed top-level role.
+          role = role || u.roleDetail?.name || u.role_detail?.name || ''
         }
       }
 

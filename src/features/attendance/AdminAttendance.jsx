@@ -27,7 +27,6 @@ import { getAttendance } from '../../api/attendance'
 import { listUsers } from '../../api/users'
 import { getFileUrl } from '../../api/files'
 import { roleLabels } from '../../auth/roles'
-import { getSystemRoleFromRoleName } from '../users/userRoleUtils'
 import { exportRowsToExcel } from '../../utils/exportToExcel'
 import {
   formatDateLabel,
@@ -64,7 +63,8 @@ function normalizeUser(user) {
   return {
     id: user.id,
     name: user.name || '',
-    role: user.role || user.system_role || getSystemRoleFromRoleName(user.role_detail?.name) || '',
+    // Staff role = name of the assigned role (custom roles included), not the old fixed top-level `role`.
+    role: user.role_detail?.name || user.roleDetail?.name || '',
     employeeId: user.employee_id || user.employeeId || '',
     photo: user.profile_photo || user.profilePhoto || '',
   }

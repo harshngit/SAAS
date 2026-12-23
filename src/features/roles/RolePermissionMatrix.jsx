@@ -4,7 +4,7 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
-import { getRolesCatalog } from '../../api/roles'
+import { findReferenceRole, getRolesCatalog } from '../../api/roles'
 import { useEntitlements } from '../../entitlements/EntitlementsContext'
 import { MODULE_TO_ENTITLEMENT_KEY } from '../../entitlements/entitlementKeys'
 
@@ -78,7 +78,7 @@ function buildMatrix(permissions, moduleKeys, actionKeys) {
   }, {})
 }
 
-export default function RolePermissionMatrix({ role, saving, formError, onClose, onSave }) {
+export default function RolePermissionMatrix({ role, saving, formError, onClose, onSave, roles = [], rolesLoaded = true }) {
   const { hasFeature } = useEntitlements()
   const isEditing = Boolean(role)
   const [name, setName] = useState(role?.name || '')
@@ -97,6 +97,14 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
   const [isCatalogLoading, setIsCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState('')
   const [matrix, setMatrix] = useState({})
+  // Create screen only: the reference is the default role of the chosen workspace (Sales / Delivery / Finance).
+  // "Start with no permissions" opts out of it.
+  const [startEmpty, setStartEmpty] = useState(false)
+  // Once the matrix is edited by hand it is sent explicitly (and wins over the copy); until then the
+  // backend copies the reference role's permissions itself.
+  const [matrixTouched, setMatrixTouched] = useState(false)
+  const [initialReferenceApplied, setInitialReferenceApplied] = useState(false)
+  const reference = !isEditing && !startEmpty ? findReferenceRole(roles, workspace) : null
 
   useEffect(() => {
     let isMounted = true
@@ -153,6 +161,7 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
     catalogModules.length > 0 && catalogModules.every((module) => matrix[module.key]?.[actionKey])
 
   const toggleAction = (moduleKey, actionKey) => {
+    setMatrixTouched(true)
     setMatrix((current) => ({
       ...current,
       [moduleKey]: { ...current[moduleKey], [actionKey]: !current[moduleKey]?.[actionKey] },
@@ -161,6 +170,7 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
 
   const toggleRow = (moduleKey) => {
     const nextValue = !isRowFullyChecked(moduleKey)
+    setMatrixTouched(true)
     setMatrix((current) => ({
       ...current,
       [moduleKey]: catalogActions.reduce((actionsMap, action) => {
@@ -172,6 +182,7 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
 
   const toggleColumn = (actionKey) => {
     const nextValue = !isColumnFullyChecked(actionKey)
+    setMatrixTouched(true)
     setMatrix((current) => {
       const next = { ...current }
       catalogModules.forEach((module) => {
@@ -180,6 +191,23 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
       return next
     })
   }
+
+  // Pre-fills the matrix and Record Access from the reference role so the Admin sees what will be copied.
+  // No reference = an empty matrix. A Record Access the Admin picked by hand is kept.
+  const applyReference = (referenceRole) => {
+    setMatrix(buildMatrix(referenceRole?.permissions, catalogModules.map((module) => module.key), catalogActions.map((action) => action.key)))
+    if (referenceRole && !dataScopeTouched && RECORD_ACCESS_OPTIONS.some((entry) => entry.value === referenceRole.data_scope)) {
+      setDataScope(referenceRole.data_scope)
+    }
+  }
+
+  // New role: the preselected workspace already has a reference, so fill it once the catalog and roles have loaded.
+  useEffect(() => {
+    if (isEditing || initialReferenceApplied || isCatalogLoading || catalogError || !rolesLoaded) return
+    setInitialReferenceApplied(true)
+    if (!startEmpty) applyReference(findReferenceRole(roles, workspace))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing, initialReferenceApplied, isCatalogLoading, catalogError, rolesLoaded])
 
   const enabledModuleCount = useMemo(
     () => catalogModules.filter((module) => catalogActions.some((action) => matrix[module.key]?.[action.key])).length,
@@ -207,7 +235,15 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
       return result
     }, {})
 
-    onSave({ name: name.trim(), workspace, description: description.trim(), dataScope, permissions })
+    const payload = { name: name.trim(), workspace, description: description.trim(), dataScope }
+    if (reference) {
+      payload.referenceRoleId = reference.id
+      // Untouched matrix: let the backend copy the reference role's permissions. Edited matrix: send it, it wins.
+      if (matrixTouched) payload.permissions = permissions
+    } else {
+      payload.permissions = permissions
+    }
+    onSave(payload)
   }
 
   const renderModuleRow = (module) => {
@@ -293,6 +329,8 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
                   setWorkspace(entry.value)
                   // New role, untouched: follow the workspace's sensible default.
                   if (!isEditing && !dataScopeTouched) setDataScope(WORKSPACE_DEFAULT_SCOPE[entry.value] || 'own')
+                  // New role: the card selects its reference. A hand-edited matrix is never overwritten.
+                  if (!isEditing && !startEmpty && !matrixTouched) applyReference(findReferenceRole(roles, entry.value))
                 }}
                 className={`flex flex-col gap-2 rounded-xl border p-3.5 text-left transition-colors ${
                   isSelected ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500' : 'border-neutral-200 bg-surface hover:border-primary-300'
@@ -307,6 +345,34 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
             )
           })}
         </div>
+        {!isEditing && (
+          <div className="mt-3 space-y-1.5">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-neutral-700">
+              <input
+                type="checkbox"
+                checked={startEmpty}
+                onChange={(event) => {
+                  const nextValue = event.target.checked
+                  setStartEmpty(nextValue)
+                  setMatrixTouched(false)
+                  applyReference(nextValue ? null : findReferenceRole(roles, workspace))
+                }}
+                className="size-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
+              />
+              Start with no permissions
+            </label>
+            {reference && (
+              <p className="text-xs text-neutral-500">
+                Permissions are copied once from the default {reference.name} role when this role is created; you can still change anything below.
+              </p>
+            )}
+            {!startEmpty && rolesLoaded && !reference && (
+              <p className="text-xs text-amber-700">
+                No default {workspaceLabel} role was found, so this role will start with no permissions.
+              </p>
+            )}
+          </div>
+        )}
         {isLegacyWorkspace && (
           <p className="mt-2 inline-flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-700">
             <Building2 className="size-3.5 shrink-0" aria-hidden="true" />
@@ -402,7 +468,7 @@ export default function RolePermissionMatrix({ role, saving, formError, onClose,
         <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
           Cancel
         </Button>
-        <Button type="submit" loading={saving} disabled={isCatalogLoading || Boolean(catalogError)}>
+        <Button type="submit" loading={saving} disabled={isCatalogLoading || Boolean(catalogError) || (!isEditing && !rolesLoaded)}>
           {isEditing ? 'Save Changes' : 'Create Role'}
         </Button>
       </div>

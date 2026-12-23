@@ -1,12 +1,6 @@
-import { ROLES } from '../../auth/roles'
+import { ROLES, roleLabels } from '../../auth/roles'
 import { getFileUrl } from '../../api/files'
 import { toDateOnly } from '../../utils/dateOnly'
-
-export const staffRoleOptions = [
-  ROLES.SALES_OFFICER,
-  ROLES.DELIVERY_PARTNER,
-  ROLES.ACCOUNTANT,
-]
 
 export const roleNameToSystemRole = {
   superadmin: ROLES.SUPER_ADMIN,
@@ -23,6 +17,19 @@ export function getSystemRoleFromRoleName(name = '') {
   const normalizedName = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
   const compactName = normalizedName.replace(/_/g, '')
   return roleNameToSystemRole[normalizedName] || roleNameToSystemRole[compactName] || normalizedName
+}
+
+// Staff role shown on screens = the role the staff member is assigned to (employment_information.role_id /
+// role_detail), which also covers custom roles. Display only: when the user has no assigned role (the Admin
+// account has role_id and role_detail = null) it falls back to the system role label, e.g. "Admin".
+// Access control and routing never use this.
+export function getStaffRoleName(user, roles = []) {
+  const assigned = user?.roleDetail?.name || user?.role_detail?.name
+  if (assigned) return assigned
+  const roleId = user?.roleId || user?.role_id
+  const fromList = roleId ? roles.find((role) => role.id === roleId)?.name : ''
+  if (fromList) return fromList
+  return roleLabels[user?.role] || roleLabels[user?.system_role] || ''
 }
 
 export function normalizeApiUser(user) {
@@ -45,6 +52,7 @@ export function normalizeApiUser(user) {
     role_id: user.role_id,
     roleId: user.role_id,
     roleDetail: user.role_detail,
+    roleName: user.role_detail?.name || '',
     isActive,
     status: user.status || (isActive ? 'active' : 'inactive'),
     createdAt: user.created_at,

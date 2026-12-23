@@ -259,6 +259,9 @@ function buildSectionedUserBody(payload) {
     work_location: payload.workLocation,
     shift: payload.shift,
     employee_status: payload.employeeStatus,
+    // Role of the staff member = id of any role of the firm (custom roles included). Left out when not
+    // given, so the rest of employment_information is never reset by a role-less save.
+    role_id: payload.role_id || payload.roleId,
   })
 
   body.login_security = cleanPayload({
@@ -338,14 +341,7 @@ export async function createUser(payload) {
       }
     }
 
-    const selectedRoleId = payload.role_id || payload.roleId
-    if (selectedRoleId || payload.role) {
-      requestBody.employment_information = {
-        ...(requestBody.employment_information || {}),
-        ...(selectedRoleId ? { role_id: selectedRoleId } : { role: payload.role }),
-      }
-    }
-
+    // employment_information.role_id is already merged into the employment section by buildSectionedUserBody.
     const { data } = await apiClient.post('/users', requestBody, {
       headers: authHeader(),
     })
@@ -596,7 +592,6 @@ export async function changeUserRole(userId, payload) {
     const requestBody = {
       employment_information: cleanPayload({
         role_id: roleId,
-        role: roleId ? undefined : payload.role,
       }),
     }
 

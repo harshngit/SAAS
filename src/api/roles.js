@@ -117,12 +117,16 @@ export async function getRole(roleId) {
   }
 }
 
-export async function createRole({ name, workspace, description, dataScope, permissions }) {
+// referenceRoleId: copy the permissions of an existing role of the firm once, at creation (POST /roles
+// reference_role_id). Anything sent explicitly here (permissions, workspace, data scope) wins over the copy.
+// Left out entirely when no reference is chosen. An unknown / other-firm id answers 400 and creates nothing.
+export async function createRole({ name, workspace, description, dataScope, permissions, referenceRoleId }) {
   try {
     const requestBody = {
       name: name?.trim(),
-      permissions,
     }
+    if (permissions !== undefined) requestBody.permissions = permissions
+    if (referenceRoleId) requestBody.reference_role_id = referenceRoleId
     if (workspace !== undefined) requestBody.workspace = workspace
     if (description !== undefined) requestBody.description = description
     if (dataScope !== undefined) requestBody.data_scope = dataScope
@@ -177,6 +181,25 @@ export async function updateRole(roleId, { name, workspace, description, dataSco
 }
 
 export const DEFAULT_ROLE_NAMES = ['Sales Officer', 'Delivery Partner', 'Accountant']
+
+// Create-role references: choosing the Sales / Delivery / Finance workspace (sales / delivery / accounts)
+// copies the permissions of the matching default role once. The role is looked up in GET /roles - first as the
+// default role (is_default) of that workspace, then, only as a fallback, by its exact default name. Ids are
+// never hardcoded.
+const REFERENCE_ROLE_NAME_BY_WORKSPACE = {
+  sales: 'Sales Officer',
+  delivery: 'Delivery Partner',
+  accounts: 'Accountant',
+}
+
+export function findReferenceRole(roles, workspace) {
+  const list = Array.isArray(roles) ? roles : []
+  return (
+    list.find((role) => role.is_default && role.workspace === workspace) ||
+    list.find((role) => role.name === REFERENCE_ROLE_NAME_BY_WORKSPACE[workspace]) ||
+    null
+  )
+}
 
 export function isProtectedDefaultRole(role) {
   if (!role) return false

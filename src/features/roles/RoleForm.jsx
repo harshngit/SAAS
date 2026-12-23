@@ -18,6 +18,28 @@ export default function RoleForm() {
   const [loadError, setLoadError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  // Roles of the firm, used on the create screen to find the default role a workspace card copies from.
+  const [roles, setRoles] = useState([])
+  const [rolesLoaded, setRolesLoaded] = useState(isEditing)
+
+  useEffect(() => {
+    if (isEditing) return
+
+    let isMounted = true
+
+    async function loadRoles() {
+      const result = await listRoles()
+      if (!isMounted) return
+      if (result.success) setRoles(result.roles || [])
+      setRolesLoaded(true)
+    }
+
+    loadRoles()
+
+    return () => {
+      isMounted = false
+    }
+  }, [isEditing])
 
   useEffect(() => {
     if (!isEditing) return
@@ -49,7 +71,7 @@ export default function RoleForm() {
     }
   }, [roleId, isEditing])
 
-  const handleSave = async ({ name, workspace, description, dataScope, permissions }) => {
+  const handleSave = async ({ name, workspace, description, dataScope, permissions, referenceRoleId }) => {
     setIsSaving(true)
     setFormError('')
 
@@ -67,7 +89,7 @@ export default function RoleForm() {
 
     const result = isEditing
       ? await updateRole(roleId, { name, workspace, description, dataScope, permissions })
-      : await createRole({ name, workspace, description, dataScope, permissions })
+      : await createRole({ name, workspace, description, dataScope, permissions, referenceRoleId })
 
     setIsSaving(false)
 
@@ -115,6 +137,8 @@ export default function RoleForm() {
           role={role}
           saving={isSaving}
           formError={formError}
+          roles={isEditing ? [] : roles}
+          rolesLoaded={rolesLoaded}
           onClose={() => navigate('/admin/roles')}
           onSave={handleSave}
         />
