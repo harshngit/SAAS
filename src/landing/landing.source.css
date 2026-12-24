@@ -50,9 +50,11 @@ body.beas-landing-body { background: #fff; overflow-x: hidden; }
     color: transparent; -webkit-text-fill-color: transparent;
   }
 }
-.nav-phone { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 999px; background: #fff1f2; border: 1px solid #fda4af; color: #14234b; font-weight: 700; font-size: 14.5px; white-space: nowrap; transition: background .2s, box-shadow .2s, transform .2s; }
+.nav-phone { display: none; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 999px; background: #fff1f2; border: 1px solid #fda4af; color: #14234b; font-weight: 700; font-size: 14.5px; white-space: nowrap; transition: background .2s, box-shadow .2s, transform .2s; }
 .nav-phone:hover { background: #ffe4e6; box-shadow: 0 8px 18px -10px rgba(225, 29, 72, .6); transform: translateY(-1px); }
 .nav-phone .nav-phone-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #e11d48, #f97316); }
+/* Hidden on phones (the header has no room for it next to the menu button); shown from 768px up. */
+@media (min-width: 768px) { .nav-phone { display: inline-flex; } }
 
 /* Book a Free Demo pop-up */
 .demo-dialog::backdrop { background: rgba(11, 20, 55, .6); backdrop-filter: blur(4px); }
