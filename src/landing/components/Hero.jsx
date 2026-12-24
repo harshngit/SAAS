@@ -15,7 +15,7 @@ function RotatingWord() {
       <AnimatePresence mode="wait">
         <motion.span key={heroWords[i]} initial={{ y: '100%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '-100%', opacity: 0 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="theme-text">
+          className="hero-word-red">
           {heroWords[i]}
         </motion.span>
       </AnimatePresence>
@@ -47,18 +47,18 @@ export default function Hero() {
   const reset = () => { mx.set(0); my.set(0) }
 
   return (
-    <section className="relative overflow-hidden pb-16 pt-14 lg:pb-24 lg:pt-20">
+    <section className="relative overflow-hidden pb-12 pt-5 lg:pb-16 lg:pt-6">
       {/* moving colour blobs */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -right-32 -top-40 h-[520px] w-[520px] animate-blob rounded-full bg-emerald-200/50 blur-3xl" />
         <div className="absolute -left-40 top-40 h-[420px] w-[420px] animate-blob rounded-full bg-emerald-200/50 blur-3xl [animation-delay:-6s]" />
         <div className="absolute bottom-0 right-1/3 h-[360px] w-[360px] animate-blob rounded-full bg-teal-200/40 blur-3xl [animation-delay:-12s]" />
-        <div className="absolute inset-0 bg-[radial-gradient(#047857_1px,transparent_1px)] opacity-[0.07] [background-size:22px_22px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(#e11d48_1px,transparent_1px)] opacity-[0.07] [background-size:22px_22px]" />
       </div>
 
       <div className="container-x grid items-center gap-14 lg:grid-cols-[0.9fr_1.3fr]">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
-          <Eyebrow><span className="relative flex h-2 w-2"><span className="absolute h-full w-full animate-ping rounded-full bg-brand opacity-70" /><span className="h-2 w-2 rounded-full bg-brand" /></span> CRM + ERP + Billing in one app</Eyebrow>
+          <Eyebrow><span className="relative flex h-2 w-2"><span className="absolute h-full w-full animate-ping rounded-full bg-[#047857] opacity-70" /><span className="h-2 w-2 rounded-full bg-[#047857]" /></span> CRM + ERP + Billing in one app</Eyebrow>
           <h1 className="mb-5 mt-5 text-4xl font-black leading-[1.1] tracking-tight text-navy sm:text-5xl lg:text-[58px]">
             Manage your<br /><RotatingWord /><br />from one smart dashboard
           </h1>

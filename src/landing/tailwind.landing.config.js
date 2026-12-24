@@ -7,18 +7,23 @@ export default {
         sans: ['"Nunito Sans"', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       colors: {
-        // Emerald site theme
-        brand: { DEFAULT: '#047857', light: '#07845f', soft: '#e2f7ee', dark: '#065f46' },
+        // Rose Flame site theme (rose red -> orange, dark blue buttons)
+        brand: { DEFAULT: '#e11d48', light: '#f97316', soft: '#fff1f2', dark: '#be123c' },
+        emerald: { 100: '#ffe4e6', 200: '#fecdd3', 300: '#fda4af', 400: '#fb7185', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c' },
+        teal: { 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74', 500: '#f97316', 600: '#ea580c', 700: '#c2410c' },
+        green: { 100: '#ffe4e6', 500: '#f43f5e', 700: '#be123c' },
+        cyan: { 700: '#c2410c' },
+        lime: { 100: '#ffedd5' },
         navy: { DEFAULT: '#0b1437', 2: '#16204a' },
         ink: '#111827',
         muted: '#5b6478',
         line: '#e7e9f2',
         page: '#f7f8fc',
-        sidebar: '#f2fbf7',
+        sidebar: '#fff6f4',
       },
       boxShadow: {
         card: '0 10px 30px -12px rgba(17,24,39,.18)',
-        lift: '0 30px 60px -20px rgba(5,59,48,.32)',
+        lift: '0 30px 60px -20px rgba(190,18,60,.28)',
       },
       keyframes: {
         bob: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-12px)' } },

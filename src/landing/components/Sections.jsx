@@ -58,7 +58,7 @@ export function Stats() {
         {stats.map((s) => (
           <StaggerItem key={s.label} className="group relative overflow-hidden rounded-[18px] border border-line bg-white p-6 text-center shadow-card transition hover:-translate-y-1 hover:shadow-lift">
             <span className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 theme-line transition-transform duration-500 group-hover:scale-x-100" />
-            <b className="block text-4xl font-black text-brand"><Counter to={s.value} prefix={s.prefix} suffix={s.suffix} /></b>
+            <b className="block text-4xl font-black text-navy"><Counter to={s.value} prefix={s.prefix} suffix={s.suffix} /></b>
             <span className="text-[15px] font-semibold text-muted">{s.label}</span>
           </StaggerItem>
         ))}
@@ -70,7 +70,7 @@ export function Stats() {
 /* ---------- Vyapar-style day timeline ---------- */
 export function DayTimeline() {
   return (
-    <section className="py-20 lg:py-24">
+    <section className="py-12 lg:py-14">
       <div className="container-x">
         <SectionHead eyebrow="A day with Beas Suite" title={<>Your business day, <GradText>simpler & safer</GradText></>}
           text="Beas Suite supports you from the moment the first vehicle is loaded until the last rupee is approved at night." />
@@ -109,7 +109,7 @@ export function Flow() {
   const pct = Math.min(step, flow.length - 1) / (flow.length - 1)
 
   return (
-    <section className="bg-page py-20 lg:py-24">
+    <section className="bg-page py-12 lg:py-14">
       <div className="container-x" ref={ref}>
         <SectionHead eyebrow="Lead to cash" title={<>One smooth flow, <GradText>zero double entry</GradText></>}
           text="Every step passes its data to the next. Your team saves hours every week, and mistakes disappear." />
@@ -141,7 +141,7 @@ export function Flow() {
 /* ---------- All modules grid ---------- */
 export function AllModules() {
   return (
-    <section id="modules" className="scroll-mt-20 py-20 lg:py-24">
+    <section id="modules" className="scroll-mt-20 py-12 lg:py-14">
       <div className="container-x">
         <SectionHead eyebrow="All modules" title={<>Everything your business needs, <GradText>already connected</GradText></>}
           text="These are the exact sections inside Beas Suite. Use what you need today and grow into the rest." />
@@ -170,7 +170,7 @@ export function Tour() {
   const curSpot = spot != null && cur.spots ? cur.spots[spot] : null
   const pick = (i) => { setActive(i); setSpot(null) }
   return (
-    <section id="tour" className="relative scroll-mt-20 overflow-hidden bg-navy py-20 lg:py-24">
+    <section id="tour" className="relative scroll-mt-20 overflow-hidden bg-navy py-12 lg:py-14">
       <div className="pointer-events-none absolute -left-40 top-10 h-[460px] w-[460px] animate-blob rounded-full bg-brand/30 blur-3xl" />
       <div className="pointer-events-none absolute -right-40 bottom-0 h-[420px] w-[420px] animate-blob rounded-full bg-teal-500/20 blur-3xl [animation-delay:-8s]" />
       <div className="container-x relative">
@@ -219,10 +219,10 @@ export function Tour() {
 /* ---------- Smart rules built in ---------- */
 export function Smarts() {
   return (
-    <section className="py-20 lg:py-24">
+    <section className="py-12 lg:py-14">
       <div className="container-x grid items-start gap-12 lg:grid-cols-[0.8fr_1.2fr]">
         <Reveal className="lg:sticky lg:top-28">
-          <span className="inline-flex rounded-full bg-brand-soft px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[.08em] text-brand">Built-in smarts</span>
+          <span className="inline-flex rounded-full bg-[#e2f7ee] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[.08em] text-[#047857]">Built-in smarts</span>
           <h2 className="mb-4 mt-4 text-3xl font-black tracking-tight text-navy sm:text-4xl lg:text-[44px] lg:leading-[1.15]">Rules that <GradText>protect your stock & cash</GradText></h2>
           <p className="text-lg text-muted">Beas Suite is not just forms and lists. It follows real business rules, so stock is never sold twice, deliveries are proven and every rupee is approved.</p>
           <div className="mt-7"><Button href={SIGNUP_URL} variant="navy" arrow>Try it Free</Button></div>
@@ -245,7 +245,7 @@ export function Smarts() {
 /* ---------- Roles ---------- */
 export function Roles() {
   return (
-    <section className="bg-page py-20 lg:py-24">
+    <section className="bg-page py-12 lg:py-14">
       <div className="container-x">
         <SectionHead eyebrow="Roles & Permissions" title={<>Everyone gets <GradText>their own login</GradText></>}
           text="Give each person only the modules and data they need. Every important action is saved in the Audit Log." />
@@ -271,7 +271,7 @@ export function Roles() {
 /* ---------- Industries ---------- */
 export function Industries() {
   return (
-    <section id="industries" className="scroll-mt-20 py-20 lg:py-24">
+    <section id="industries" className="scroll-mt-20 py-12 lg:py-14">
       <div className="container-x">
         <SectionHead eyebrow="Industries" title={<>Built for the way <GradText>you do business</GradText></>}
           text="Whether you deliver water jars every morning or sell spare parts across the state, Beas Suite fits right in." />
@@ -294,14 +294,14 @@ export function Industries() {
 
 /* ---------- Compare ---------- */
 const Cell = ({ v, us }) => {
-  const base = `px-5 py-4 text-center border-b border-line ${us ? 'bg-[#ecfaf3]' : ''}`
+  const base = `px-5 py-4 text-center border-b border-line ${us ? 'bg-[#fff1f2]' : ''}`
   if (v === 'yes') return <td className={`${base} text-lg font-black text-emerald-500`}>✓</td>
   if (v === 'no') return <td className={`${base} text-lg font-black text-slate-300`}>✕</td>
   return <td className={`${base} text-[13px] font-bold text-amber-500`}>{v}</td>
 }
 export function Compare() {
   return (
-    <section className="bg-page py-20 lg:py-24">
+    <section className="bg-page py-12 lg:py-14">
       <div className="container-x">
         <SectionHead eyebrow="Why switch" title={<>One app instead of <GradText>many</GradText></>}
           text="Most businesses use a billing app, a separate CRM, Excel for staff and WhatsApp for orders. Beas Suite brings them together." />
@@ -345,7 +345,7 @@ function QA({ q, a, open, onClick }) {
 export function FAQ() {
   const [open, setOpen] = useState(0)
   return (
-    <section id="faq" className="scroll-mt-20 bg-page py-20 lg:py-24">
+    <section id="faq" className="scroll-mt-20 bg-page py-12 lg:py-14">
       <div className="container-x">
         <SectionHead eyebrow="Help & FAQ" title="Questions? We have answers." />
         <Stagger className="mx-auto mt-12 grid max-w-3xl gap-3">
@@ -360,7 +360,7 @@ export function FAQ() {
 export function CTA() {
   const [demo, setDemo] = useState(false)
   return (
-    <section className="container-x pt-24">
+    <section className="container-x pt-14">
       <Reveal className="relative grid items-center gap-10 overflow-hidden rounded-[32px] theme-banner p-8 text-white sm:p-12 lg:grid-cols-[1.4fr_1fr] lg:p-16">
         <span className="absolute -right-20 -top-28 h-80 w-80 animate-blob rounded-full bg-white/10" />
         <span className="absolute -bottom-28 left-[40%] h-52 w-52 animate-blob rounded-full bg-white/10 [animation-delay:-7s]" />

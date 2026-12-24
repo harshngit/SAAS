@@ -7,7 +7,7 @@ import { CONTACT_EMAIL, industries } from '../data/content'
 const ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`
 const TIMEOUT = 15000
 
-const field = 'mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-navy placeholder:text-slate-400 focus:border-[#047857] focus:outline-none focus:ring-4 focus:ring-[#047857]/20'
+const field = 'mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-navy placeholder:text-slate-400 focus:border-[#e11d48] focus:outline-none focus:ring-4 focus:ring-[#e11d48]/20'
 
 function Field({ label, required, className = '', children }) {
   return (
@@ -96,7 +96,7 @@ export default function DemoModal({ open, onClose }) {
 
         {sent && (
           <div className="py-8 text-center">
-            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#047857]/10 text-[#047857]"><Icon name="check" className="h-8 w-8" strokeWidth={2.6} /></span>
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#e11d48]/10 text-[#e11d48]"><Icon name="check" className="h-8 w-8" strokeWidth={2.6} /></span>
             <h2 id="demo-title" ref={heading} tabIndex={-1} className="mt-5 text-2xl font-black text-navy outline-none">Thank you! Your request is sent.</h2>
             <p className="mx-auto mt-2 max-w-sm text-muted">Our team will contact you to set up your demo.</p>
             <button type="button" onClick={() => dialog.current.close()} className="mt-6 rounded-full bg-navy px-7 py-3 font-bold text-white transition hover:bg-navy-2">Done</button>

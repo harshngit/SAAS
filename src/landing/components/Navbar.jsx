@@ -34,6 +34,10 @@ export default function Navbar() {
           {nav.map((n) => <a key={n.href} href={n.href} className="transition hover:text-brand">{n.label}</a>)}
         </nav>
         <div className="flex items-center gap-3">
+          <a href="tel:+917981182186" className="nav-phone hidden md:inline-flex" aria-label="Call +91 7981 182 186">
+            <span className="nav-phone-ic"><svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z" /></svg></span>
+            +91 7981 182 186
+          </a>
           <Button href={APP_URL} variant="ghost" className="hidden !px-5 !py-2.5 text-[15px] lg:inline-flex">Website Link</Button>
           <Button href={SIGNUP_URL} variant="navy" className="!px-5 !py-2.5 text-[15px]">Start for Free</Button>
           <button onClick={() => setOpen(!open)} className="rounded-lg p-1.5 text-navy lg:hidden" aria-label="Menu">
@@ -44,7 +48,7 @@ export default function Navbar() {
       <motion.div style={{ scaleX: bar }} className="absolute inset-x-0 bottom-0 h-[3px] origin-left theme-line" />
       {open && (
         <div className="flex flex-col border-t border-line bg-white px-[4%] pb-5 pt-2 lg:hidden">
-          {[...nav, { label: 'Website Link', href: APP_URL }].map((n) => (
+          {[...nav, { label: 'Website Link', href: APP_URL }, { label: '📞 +91 7981 182 186', href: 'tel:+917981182186' }].map((n) => (
             <a key={n.label} href={n.href} onClick={() => setOpen(false)} className="border-b border-slate-100 px-1.5 py-3 font-semibold">{n.label}</a>
           ))}
         </div>
