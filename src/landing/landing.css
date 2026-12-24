@@ -498,7 +498,6 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .mt-14 { margin-top: 3.5rem; }
 .beas-landing .mt-16 { margin-top: 4rem; }
 .beas-landing .mt-2 { margin-top: 0.5rem; }
-.beas-landing .mt-24 { margin-top: 6rem; }
 .beas-landing .mt-3 { margin-top: 0.75rem; }
 .beas-landing .mt-4 { margin-top: 1rem; }
 .beas-landing .mt-5 { margin-top: 1.25rem; }
@@ -704,10 +703,10 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .border-b-\[14px\] { border-bottom-width: 14px; }
 .beas-landing .border-t { border-top-width: 1px; }
 .beas-landing .border-dashed { border-style: dashed; }
-.beas-landing .border-brand\/10 { border-color: rgb(4 120 87 / 0.1); }
-.beas-landing .border-brand\/20 { border-color: rgb(4 120 87 / 0.2); }
-.beas-landing .border-emerald-100 { --bl-border-opacity: 1; border-color: rgb(209 250 229 / var(--bl-border-opacity, 1)); }
-.beas-landing .border-emerald-200 { --bl-border-opacity: 1; border-color: rgb(167 243 208 / var(--bl-border-opacity, 1)); }
+.beas-landing .border-brand\/10 { border-color: rgb(225 29 72 / 0.1); }
+.beas-landing .border-brand\/20 { border-color: rgb(225 29 72 / 0.2); }
+.beas-landing .border-emerald-100 { --bl-border-opacity: 1; border-color: rgb(255 228 230 / var(--bl-border-opacity, 1)); }
+.beas-landing .border-emerald-200 { --bl-border-opacity: 1; border-color: rgb(254 205 211 / var(--bl-border-opacity, 1)); }
 .beas-landing .border-line { --bl-border-opacity: 1; border-color: rgb(231 233 242 / var(--bl-border-opacity, 1)); }
 .beas-landing .border-navy { --bl-border-opacity: 1; border-color: rgb(11 20 55 / var(--bl-border-opacity, 1)); }
 .beas-landing .border-red-200 { --bl-border-opacity: 1; border-color: rgb(254 202 202 / var(--bl-border-opacity, 1)); }
@@ -720,33 +719,35 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .border-white\/40 { border-color: rgb(255 255 255 / 0.4); }
 .beas-landing .border-white\/60 { border-color: rgb(255 255 255 / 0.6); }
 .beas-landing .border-t-white { --bl-border-opacity: 1; border-top-color: rgb(255 255 255 / var(--bl-border-opacity, 1)); }
-.beas-landing .bg-\[\#047857\]\/10 { background-color: rgb(4 120 87 / 0.1); }
+.beas-landing .bg-\[\#047857\] { --bl-bg-opacity: 1; background-color: rgb(4 120 87 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-\[\#25d366\] { --bl-bg-opacity: 1; background-color: rgb(37 211 102 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-\[\#28c840\] { --bl-bg-opacity: 1; background-color: rgb(40 200 64 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-\[\#ecfaf3\] { --bl-bg-opacity: 1; background-color: rgb(236 250 243 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-\[\#34d399\]\/15 { background-color: rgb(52 211 153 / 0.15); }
+.beas-landing .bg-\[\#e11d48\]\/10 { background-color: rgb(225 29 72 / 0.1); }
+.beas-landing .bg-\[\#e2f7ee\] { --bl-bg-opacity: 1; background-color: rgb(226 247 238 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-\[\#febc2e\] { --bl-bg-opacity: 1; background-color: rgb(254 188 46 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-\[\#ff5f57\] { --bl-bg-opacity: 1; background-color: rgb(255 95 87 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-\[\#fff1f2\] { --bl-bg-opacity: 1; background-color: rgb(255 241 242 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-amber-100 { --bl-bg-opacity: 1; background-color: rgb(254 243 199 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-amber-300\/60 { background-color: rgb(252 211 77 / 0.6); }
 .beas-landing .bg-amber-500 { --bl-bg-opacity: 1; background-color: rgb(245 158 11 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-blue-100 { --bl-bg-opacity: 1; background-color: rgb(219 234 254 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-blue-300\/60 { background-color: rgb(147 197 253 / 0.6); }
 .beas-landing .bg-blue-600 { --bl-bg-opacity: 1; background-color: rgb(37 99 235 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-brand { --bl-bg-opacity: 1; background-color: rgb(4 120 87 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-brand-light { --bl-bg-opacity: 1; background-color: rgb(7 132 95 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-brand-soft { --bl-bg-opacity: 1; background-color: rgb(226 247 238 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-brand\/20 { background-color: rgb(4 120 87 / 0.2); }
-.beas-landing .bg-brand\/30 { background-color: rgb(4 120 87 / 0.3); }
-.beas-landing .bg-emerald-100 { --bl-bg-opacity: 1; background-color: rgb(209 250 229 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-emerald-200\/40 { background-color: rgb(167 243 208 / 0.4); }
-.beas-landing .bg-emerald-200\/50 { background-color: rgb(167 243 208 / 0.5); }
-.beas-landing .bg-emerald-300\/60 { background-color: rgb(110 231 183 / 0.6); }
-.beas-landing .bg-emerald-400\/15 { background-color: rgb(52 211 153 / 0.15); }
-.beas-landing .bg-emerald-500 { --bl-bg-opacity: 1; background-color: rgb(16 185 129 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-emerald-600 { --bl-bg-opacity: 1; background-color: rgb(5 150 105 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-emerald-700 { --bl-bg-opacity: 1; background-color: rgb(4 120 87 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-green-100 { --bl-bg-opacity: 1; background-color: rgb(220 252 231 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-green-500 { --bl-bg-opacity: 1; background-color: rgb(34 197 94 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-brand { --bl-bg-opacity: 1; background-color: rgb(225 29 72 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-brand-light { --bl-bg-opacity: 1; background-color: rgb(249 115 22 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-brand-soft { --bl-bg-opacity: 1; background-color: rgb(255 241 242 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-brand\/20 { background-color: rgb(225 29 72 / 0.2); }
+.beas-landing .bg-brand\/30 { background-color: rgb(225 29 72 / 0.3); }
+.beas-landing .bg-emerald-100 { --bl-bg-opacity: 1; background-color: rgb(255 228 230 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-emerald-200\/40 { background-color: rgb(254 205 211 / 0.4); }
+.beas-landing .bg-emerald-200\/50 { background-color: rgb(254 205 211 / 0.5); }
+.beas-landing .bg-emerald-300\/60 { background-color: rgb(253 164 175 / 0.6); }
+.beas-landing .bg-emerald-500 { --bl-bg-opacity: 1; background-color: rgb(244 63 94 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-emerald-600 { --bl-bg-opacity: 1; background-color: rgb(225 29 72 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-emerald-700 { --bl-bg-opacity: 1; background-color: rgb(190 18 60 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-green-100 { --bl-bg-opacity: 1; background-color: rgb(255 228 230 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-green-500 { --bl-bg-opacity: 1; background-color: rgb(244 63 94 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-indigo-100 { --bl-bg-opacity: 1; background-color: rgb(224 231 255 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-indigo-300\/60 { background-color: rgb(165 180 252 / 0.6); }
 .beas-landing .bg-indigo-600 { --bl-bg-opacity: 1; background-color: rgb(79 70 229 / var(--bl-bg-opacity, 1)); }
@@ -763,7 +764,7 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .bg-rose-100 { --bl-bg-opacity: 1; background-color: rgb(255 228 230 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-rose-300\/60 { background-color: rgb(253 164 175 / 0.6); }
 .beas-landing .bg-rose-600 { --bl-bg-opacity: 1; background-color: rgb(225 29 72 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-sidebar { --bl-bg-opacity: 1; background-color: rgb(242 251 247 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-sidebar { --bl-bg-opacity: 1; background-color: rgb(255 246 244 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-sky-100 { --bl-bg-opacity: 1; background-color: rgb(224 242 254 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-sky-300\/60 { background-color: rgb(125 211 252 / 0.6); }
 .beas-landing .bg-sky-600 { --bl-bg-opacity: 1; background-color: rgb(2 132 199 / var(--bl-bg-opacity, 1)); }
@@ -771,11 +772,11 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .bg-slate-300 { --bl-bg-opacity: 1; background-color: rgb(203 213 225 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-slate-50 { --bl-bg-opacity: 1; background-color: rgb(248 250 252 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-slate-500\/60 { background-color: rgb(100 116 139 / 0.6); }
-.beas-landing .bg-teal-100 { --bl-bg-opacity: 1; background-color: rgb(204 251 241 / var(--bl-bg-opacity, 1)); }
-.beas-landing .bg-teal-200\/40 { background-color: rgb(153 246 228 / 0.4); }
-.beas-landing .bg-teal-300\/60 { background-color: rgb(94 234 212 / 0.6); }
-.beas-landing .bg-teal-500\/20 { background-color: rgb(20 184 166 / 0.2); }
-.beas-landing .bg-teal-600 { --bl-bg-opacity: 1; background-color: rgb(13 148 136 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-teal-100 { --bl-bg-opacity: 1; background-color: rgb(255 237 213 / var(--bl-bg-opacity, 1)); }
+.beas-landing .bg-teal-200\/40 { background-color: rgb(254 215 170 / 0.4); }
+.beas-landing .bg-teal-300\/60 { background-color: rgb(253 186 116 / 0.6); }
+.beas-landing .bg-teal-500\/20 { background-color: rgb(249 115 22 / 0.2); }
+.beas-landing .bg-teal-600 { --bl-bg-opacity: 1; background-color: rgb(234 88 12 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-violet-100 { --bl-bg-opacity: 1; background-color: rgb(237 233 254 / var(--bl-bg-opacity, 1)); }
 .beas-landing .bg-violet-300\/60 { background-color: rgb(196 181 253 / 0.6); }
 .beas-landing .bg-violet-600 { --bl-bg-opacity: 1; background-color: rgb(124 58 237 / var(--bl-bg-opacity, 1)); }
@@ -783,51 +784,53 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .bg-white\/10 { background-color: rgb(255 255 255 / 0.1); }
 .beas-landing .bg-white\/85 { background-color: rgb(255 255 255 / 0.85); }
 .beas-landing .bg-white\/95 { background-color: rgb(255 255 255 / 0.95); }
-.beas-landing .bg-\[radial-gradient\(\#047857_1px\2c transparent_1px\)\] { background-image: radial-gradient(#047857 1px,transparent 1px); }
+.beas-landing .bg-\[radial-gradient\(\#e11d48_1px\2c transparent_1px\)\] { background-image: radial-gradient(#e11d48 1px,transparent 1px); }
 .beas-landing .bg-gradient-to-b { background-image: linear-gradient(to bottom, var(--bl-gradient-stops)); }
 .beas-landing .bg-gradient-to-br { background-image: linear-gradient(to bottom right, var(--bl-gradient-stops)); }
 .beas-landing .bg-gradient-to-r { background-image: linear-gradient(to right, var(--bl-gradient-stops)); }
 .beas-landing .from-amber-400 { --bl-gradient-from: #fbbf24 var(--bl-gradient-from-position); --bl-gradient-to: rgb(251 191 36 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
-.beas-landing .from-brand { --bl-gradient-from: #047857 var(--bl-gradient-from-position); --bl-gradient-to: rgb(4 120 87 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
-.beas-landing .from-emerald-200\/70 { --bl-gradient-from: rgb(167 243 208 / 0.7) var(--bl-gradient-from-position); --bl-gradient-to: rgb(167 243 208 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
-.beas-landing .from-emerald-500 { --bl-gradient-from: #10b981 var(--bl-gradient-from-position); --bl-gradient-to: rgb(16 185 129 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
+.beas-landing .from-brand { --bl-gradient-from: #e11d48 var(--bl-gradient-from-position); --bl-gradient-to: rgb(225 29 72 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
+.beas-landing .from-emerald-200\/70 { --bl-gradient-from: rgb(254 205 211 / 0.7) var(--bl-gradient-from-position); --bl-gradient-to: rgb(254 205 211 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
+.beas-landing .from-emerald-500 { --bl-gradient-from: #f43f5e var(--bl-gradient-from-position); --bl-gradient-to: rgb(244 63 94 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-green-400 { --bl-gradient-from: #4ade80 var(--bl-gradient-from-position); --bl-gradient-to: rgb(74 222 128 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
-.beas-landing .from-green-500 { --bl-gradient-from: #22c55e var(--bl-gradient-from-position); --bl-gradient-to: rgb(34 197 94 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
-.beas-landing .from-green-700 { --bl-gradient-from: #15803d var(--bl-gradient-from-position); --bl-gradient-to: rgb(21 128 61 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
+.beas-landing .from-green-500 { --bl-gradient-from: #f43f5e var(--bl-gradient-from-position); --bl-gradient-to: rgb(244 63 94 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
+.beas-landing .from-green-700 { --bl-gradient-from: #be123c var(--bl-gradient-from-position); --bl-gradient-to: rgb(190 18 60 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-indigo-500 { --bl-gradient-from: #6366f1 var(--bl-gradient-from-position); --bl-gradient-to: rgb(99 102 241 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
+.beas-landing .from-navy { --bl-gradient-from: #0b1437 var(--bl-gradient-from-position); --bl-gradient-to: rgb(11 20 55 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-pink-500 { --bl-gradient-from: #ec4899 var(--bl-gradient-from-position); --bl-gradient-to: rgb(236 72 153 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-rose-500 { --bl-gradient-from: #f43f5e var(--bl-gradient-from-position); --bl-gradient-to: rgb(244 63 94 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
-.beas-landing .from-sidebar { --bl-gradient-from: #f2fbf7 var(--bl-gradient-from-position); --bl-gradient-to: rgb(242 251 247 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
+.beas-landing .from-sidebar { --bl-gradient-from: #fff6f4 var(--bl-gradient-from-position); --bl-gradient-to: rgb(255 246 244 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-sky-500 { --bl-gradient-from: #0ea5e9 var(--bl-gradient-from-position); --bl-gradient-to: rgb(14 165 233 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-sky-600 { --bl-gradient-from: #0284c7 var(--bl-gradient-from-position); --bl-gradient-to: rgb(2 132 199 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-slate-300 { --bl-gradient-from: #cbd5e1 var(--bl-gradient-from-position); --bl-gradient-to: rgb(203 213 225 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
-.beas-landing .from-teal-500 { --bl-gradient-from: #14b8a6 var(--bl-gradient-from-position); --bl-gradient-to: rgb(20 184 166 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
+.beas-landing .from-teal-500 { --bl-gradient-from: #f97316 var(--bl-gradient-from-position); --bl-gradient-to: rgb(249 115 22 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-transparent { --bl-gradient-from: transparent var(--bl-gradient-from-position); --bl-gradient-to: rgb(0 0 0 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-violet-500 { --bl-gradient-from: #8b5cf6 var(--bl-gradient-from-position); --bl-gradient-to: rgb(139 92 246 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
 .beas-landing .from-white { --bl-gradient-from: #fff var(--bl-gradient-from-position); --bl-gradient-to: rgb(255 255 255 / 0) var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), var(--bl-gradient-to); }
-.beas-landing .via-brand { --bl-gradient-to: rgb(4 120 87 / 0)  var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), #047857 var(--bl-gradient-via-position), var(--bl-gradient-to); }
+.beas-landing .via-brand { --bl-gradient-to: rgb(225 29 72 / 0)  var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), #e11d48 var(--bl-gradient-via-position), var(--bl-gradient-to); }
 .beas-landing .via-page { --bl-gradient-to: rgb(247 248 252 / 0)  var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), #f7f8fc var(--bl-gradient-via-position), var(--bl-gradient-to); }
-.beas-landing .via-teal-100\/60 { --bl-gradient-to: rgb(204 251 241 / 0)  var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), rgb(204 251 241 / 0.6) var(--bl-gradient-via-position), var(--bl-gradient-to); }
+.beas-landing .via-teal-100\/60 { --bl-gradient-to: rgb(255 237 213 / 0)  var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), rgb(255 237 213 / 0.6) var(--bl-gradient-via-position), var(--bl-gradient-to); }
 .beas-landing .via-white { --bl-gradient-to: rgb(255 255 255 / 0)  var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), #fff var(--bl-gradient-via-position), var(--bl-gradient-to); }
 .beas-landing .via-white\/25 { --bl-gradient-to: rgb(255 255 255 / 0)  var(--bl-gradient-to-position); --bl-gradient-stops: var(--bl-gradient-from), rgb(255 255 255 / 0.25) var(--bl-gradient-via-position), var(--bl-gradient-to); }
 .beas-landing .to-amber-500 { --bl-gradient-to: #f59e0b var(--bl-gradient-to-position); }
 .beas-landing .to-blue-700 { --bl-gradient-to: #1d4ed8 var(--bl-gradient-to-position); }
-.beas-landing .to-brand-light { --bl-gradient-to: #07845f var(--bl-gradient-to-position); }
-.beas-landing .to-cyan-700 { --bl-gradient-to: #0e7490 var(--bl-gradient-to-position); }
-.beas-landing .to-emerald-500 { --bl-gradient-to: #10b981 var(--bl-gradient-to-position); }
-.beas-landing .to-emerald-700 { --bl-gradient-to: #047857 var(--bl-gradient-to-position); }
+.beas-landing .to-brand-light { --bl-gradient-to: #f97316 var(--bl-gradient-to-position); }
+.beas-landing .to-cyan-700 { --bl-gradient-to: #c2410c var(--bl-gradient-to-position); }
+.beas-landing .to-emerald-500 { --bl-gradient-to: #f43f5e var(--bl-gradient-to-position); }
+.beas-landing .to-emerald-700 { --bl-gradient-to: #be123c var(--bl-gradient-to-position); }
 .beas-landing .to-green-600 { --bl-gradient-to: #16a34a var(--bl-gradient-to-position); }
 .beas-landing .to-green-900 { --bl-gradient-to: #14532d var(--bl-gradient-to-position); }
 .beas-landing .to-indigo-700 { --bl-gradient-to: #4338ca var(--bl-gradient-to-position); }
 .beas-landing .to-indigo-800 { --bl-gradient-to: #3730a3 var(--bl-gradient-to-position); }
-.beas-landing .to-lime-100\/70 { --bl-gradient-to: rgb(236 252 203 / 0.7) var(--bl-gradient-to-position); }
+.beas-landing .to-lime-100\/70 { --bl-gradient-to: rgb(255 237 213 / 0.7) var(--bl-gradient-to-position); }
+.beas-landing .to-navy-2 { --bl-gradient-to: #16204a var(--bl-gradient-to-position); }
 .beas-landing .to-orange-600 { --bl-gradient-to: #ea580c var(--bl-gradient-to-position); }
 .beas-landing .to-pink-600 { --bl-gradient-to: #db2777 var(--bl-gradient-to-position); }
 .beas-landing .to-pink-800 { --bl-gradient-to: #9d174d var(--bl-gradient-to-position); }
 .beas-landing .to-purple-700 { --bl-gradient-to: #7e22ce var(--bl-gradient-to-position); }
 .beas-landing .to-rose-700 { --bl-gradient-to: #be123c var(--bl-gradient-to-position); }
 .beas-landing .to-slate-400 { --bl-gradient-to: #94a3b8 var(--bl-gradient-to-position); }
-.beas-landing .to-teal-700 { --bl-gradient-to: #0f766e var(--bl-gradient-to-position); }
+.beas-landing .to-teal-700 { --bl-gradient-to: #c2410c var(--bl-gradient-to-position); }
 .beas-landing .to-transparent { --bl-gradient-to: transparent var(--bl-gradient-to-position); }
 .beas-landing .to-white { --bl-gradient-to: #fff var(--bl-gradient-to-position); }
 .beas-landing .object-contain { -o-object-fit: contain; object-fit: contain; }
@@ -857,16 +860,16 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
 .beas-landing .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 .beas-landing .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.beas-landing .py-12 { padding-top: 3rem; padding-bottom: 3rem; }
 .beas-landing .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
 .beas-landing .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-.beas-landing .py-20 { padding-top: 5rem; padding-bottom: 5rem; }
 .beas-landing .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
 .beas-landing .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
 .beas-landing .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
 .beas-landing .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
 .beas-landing .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
 .beas-landing .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
-.beas-landing .pb-16 { padding-bottom: 4rem; }
+.beas-landing .pb-12 { padding-bottom: 3rem; }
 .beas-landing .pb-5 { padding-bottom: 1.25rem; }
 .beas-landing .pb-6 { padding-bottom: 1.5rem; }
 .beas-landing .pb-8 { padding-bottom: 2rem; }
@@ -875,8 +878,8 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .pt-16 { padding-top: 4rem; }
 .beas-landing .pt-2 { padding-top: 0.5rem; }
 .beas-landing .pt-2\.5 { padding-top: 0.625rem; }
-.beas-landing .pt-24 { padding-top: 6rem; }
 .beas-landing .pt-3 { padding-top: 0.75rem; }
+.beas-landing .pt-5 { padding-top: 1.25rem; }
 .beas-landing .pt-6 { padding-top: 1.5rem; }
 .beas-landing .text-left { text-align: left; }
 .beas-landing .text-center { text-align: center; }
@@ -917,19 +920,21 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .tracking-tight { letter-spacing: -0.025em; }
 .beas-landing .tracking-wide { letter-spacing: 0.025em; }
 .beas-landing .text-\[\#047857\] { --bl-text-opacity: 1; color: rgb(4 120 87 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-\[\#6ee7b7\] { --bl-text-opacity: 1; color: rgb(110 231 183 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-\[\#e11d48\] { --bl-text-opacity: 1; color: rgb(225 29 72 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-\[\#e75a2d\] { --bl-text-opacity: 1; color: rgb(231 90 45 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-amber-500 { --bl-text-opacity: 1; color: rgb(245 158 11 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-amber-600 { --bl-text-opacity: 1; color: rgb(217 119 6 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-amber-700 { --bl-text-opacity: 1; color: rgb(180 83 9 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-blue-600 { --bl-text-opacity: 1; color: rgb(37 99 235 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-blue-700 { --bl-text-opacity: 1; color: rgb(29 78 216 / var(--bl-text-opacity, 1)); }
-.beas-landing .text-brand { --bl-text-opacity: 1; color: rgb(4 120 87 / var(--bl-text-opacity, 1)); }
-.beas-landing .text-emerald-200 { --bl-text-opacity: 1; color: rgb(167 243 208 / var(--bl-text-opacity, 1)); }
-.beas-landing .text-emerald-300 { --bl-text-opacity: 1; color: rgb(110 231 183 / var(--bl-text-opacity, 1)); }
-.beas-landing .text-emerald-500 { --bl-text-opacity: 1; color: rgb(16 185 129 / var(--bl-text-opacity, 1)); }
-.beas-landing .text-emerald-600 { --bl-text-opacity: 1; color: rgb(5 150 105 / var(--bl-text-opacity, 1)); }
-.beas-landing .text-emerald-700 { --bl-text-opacity: 1; color: rgb(4 120 87 / var(--bl-text-opacity, 1)); }
-.beas-landing .text-green-700 { --bl-text-opacity: 1; color: rgb(21 128 61 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-brand { --bl-text-opacity: 1; color: rgb(225 29 72 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-emerald-200 { --bl-text-opacity: 1; color: rgb(254 205 211 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-emerald-300 { --bl-text-opacity: 1; color: rgb(253 164 175 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-emerald-500 { --bl-text-opacity: 1; color: rgb(244 63 94 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-emerald-600 { --bl-text-opacity: 1; color: rgb(225 29 72 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-emerald-700 { --bl-text-opacity: 1; color: rgb(190 18 60 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-green-700 { --bl-text-opacity: 1; color: rgb(190 18 60 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-indigo-600 { --bl-text-opacity: 1; color: rgb(79 70 229 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-ink { --bl-text-opacity: 1; color: rgb(17 24 39 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-muted { --bl-text-opacity: 1; color: rgb(91 100 120 / var(--bl-text-opacity, 1)); }
@@ -949,8 +954,8 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .text-slate-600 { --bl-text-opacity: 1; color: rgb(71 85 105 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-slate-700 { --bl-text-opacity: 1; color: rgb(51 65 85 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-slate-800 { --bl-text-opacity: 1; color: rgb(30 41 59 / var(--bl-text-opacity, 1)); }
-.beas-landing .text-teal-600 { --bl-text-opacity: 1; color: rgb(13 148 136 / var(--bl-text-opacity, 1)); }
-.beas-landing .text-teal-700 { --bl-text-opacity: 1; color: rgb(15 118 110 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-teal-600 { --bl-text-opacity: 1; color: rgb(234 88 12 / var(--bl-text-opacity, 1)); }
+.beas-landing .text-teal-700 { --bl-text-opacity: 1; color: rgb(194 65 12 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-violet-600 { --bl-text-opacity: 1; color: rgb(124 58 237 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-violet-700 { --bl-text-opacity: 1; color: rgb(109 40 217 / var(--bl-text-opacity, 1)); }
 .beas-landing .text-white { --bl-text-opacity: 1; color: rgb(255 255 255 / var(--bl-text-opacity, 1)); }
@@ -967,9 +972,9 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .opacity-\[0\.07\] { opacity: 0.07; }
 .beas-landing .shadow { --bl-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); --bl-shadow-colored: 0 1px 3px 0 var(--bl-shadow-color), 0 1px 2px -1px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 .beas-landing .shadow-2xl { --bl-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25); --bl-shadow-colored: 0 25px 50px -12px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
-.beas-landing .shadow-\[0_10px_20px_-8px_rgba\(4\2c 120\2c 87\2c \.7\)\] { --bl-shadow: 0 10px 20px -8px rgba(4,120,87,.7); --bl-shadow-colored: 0 10px 20px -8px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
+.beas-landing .shadow-\[0_10px_20px_-8px_rgba\(225\2c 29\2c 72\2c \.7\)\] { --bl-shadow: 0 10px 20px -8px rgba(225,29,72,.7); --bl-shadow-colored: 0 10px 20px -8px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 .beas-landing .shadow-\[0_10px_24px_-10px_rgba\(11\2c 20\2c 55\2c \.6\)\] { --bl-shadow: 0 10px 24px -10px rgba(11,20,55,.6); --bl-shadow-colored: 0 10px 24px -10px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
-.beas-landing .shadow-\[0_10px_24px_-8px_rgba\(4\2c 120\2c 87\2c \.6\)\] { --bl-shadow: 0 10px 24px -8px rgba(4,120,87,.6); --bl-shadow-colored: 0 10px 24px -8px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
+.beas-landing .shadow-\[0_10px_24px_-8px_rgba\(11\2c 20\2c 55\2c \.6\)\] { --bl-shadow: 0 10px 24px -8px rgba(11,20,55,.6); --bl-shadow-colored: 0 10px 24px -8px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 .beas-landing .shadow-\[0_12px_24px_-10px_rgba\(0\2c 0\2c 0\2c \.35\)\] { --bl-shadow: 0 12px 24px -10px rgba(0,0,0,.35); --bl-shadow-colored: 0 12px 24px -10px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 .beas-landing .shadow-\[0_18px_30px_-12px_rgba\(11\2c 20\2c 55\2c \.45\)\] { --bl-shadow: 0 18px 30px -12px rgba(11,20,55,.45); --bl-shadow-colored: 0 18px 30px -12px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 .beas-landing .shadow-\[0_30px_60px_-15px_rgba\(11\2c 20\2c 55\2c \.65\)\] { --bl-shadow: 0 30px 60px -15px rgba(11,20,55,.65); --bl-shadow-colored: 0 30px 60px -15px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
@@ -978,7 +983,7 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .shadow-\[0_6px_20px_-14px_rgba\(0\2c 0\2c 0\2c \.2\)\] { --bl-shadow: 0 6px 20px -14px rgba(0,0,0,.2); --bl-shadow-colored: 0 6px 20px -14px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 .beas-landing .shadow-card { --bl-shadow: 0 10px 30px -12px rgba(17,24,39,.18); --bl-shadow-colored: 0 10px 30px -12px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 .beas-landing .shadow-lg { --bl-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); --bl-shadow-colored: 0 10px 15px -3px var(--bl-shadow-color), 0 4px 6px -4px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
-.beas-landing .shadow-lift { --bl-shadow: 0 30px 60px -20px rgba(5,59,48,.32); --bl-shadow-colored: 0 30px 60px -20px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
+.beas-landing .shadow-lift { --bl-shadow: 0 30px 60px -20px rgba(190,18,60,.28); --bl-shadow-colored: 0 30px 60px -20px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 .beas-landing .outline-none { outline: 2px solid transparent; outline-offset: 2px; }
 .beas-landing .outline { outline-style: solid; }
 .beas-landing .ring { --bl-ring-offset-shadow: var(--bl-ring-inset) 0 0 0 var(--bl-ring-offset-width) var(--bl-ring-offset-color); --bl-ring-shadow: var(--bl-ring-inset) 0 0 0 calc(3px + var(--bl-ring-offset-width)) var(--bl-ring-color); box-shadow: var(--bl-ring-offset-shadow), var(--bl-ring-shadow), var(--bl-shadow, 0 0 #0000); }
@@ -986,14 +991,14 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .ring-2 { --bl-ring-offset-shadow: var(--bl-ring-inset) 0 0 0 var(--bl-ring-offset-width) var(--bl-ring-offset-color); --bl-ring-shadow: var(--bl-ring-inset) 0 0 0 calc(2px + var(--bl-ring-offset-width)) var(--bl-ring-color); box-shadow: var(--bl-ring-offset-shadow), var(--bl-ring-shadow), var(--bl-shadow, 0 0 #0000); }
 .beas-landing .ring-amber-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(253 230 138 / var(--bl-ring-opacity, 1)); }
 .beas-landing .ring-blue-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(191 219 254 / var(--bl-ring-opacity, 1)); }
-.beas-landing .ring-brand { --bl-ring-opacity: 1; --bl-ring-color: rgb(4 120 87 / var(--bl-ring-opacity, 1)); }
-.beas-landing .ring-emerald-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(167 243 208 / var(--bl-ring-opacity, 1)); }
+.beas-landing .ring-brand { --bl-ring-opacity: 1; --bl-ring-color: rgb(225 29 72 / var(--bl-ring-opacity, 1)); }
+.beas-landing .ring-emerald-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(254 205 211 / var(--bl-ring-opacity, 1)); }
 .beas-landing .ring-indigo-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(199 210 254 / var(--bl-ring-opacity, 1)); }
 .beas-landing .ring-orange-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(254 215 170 / var(--bl-ring-opacity, 1)); }
 .beas-landing .ring-rose-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(254 205 211 / var(--bl-ring-opacity, 1)); }
 .beas-landing .ring-sky-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(186 230 253 / var(--bl-ring-opacity, 1)); }
 .beas-landing .ring-slate-900\/10 { --bl-ring-color: rgb(15 23 42 / 0.1); }
-.beas-landing .ring-teal-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(153 246 228 / var(--bl-ring-opacity, 1)); }
+.beas-landing .ring-teal-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(254 215 170 / var(--bl-ring-opacity, 1)); }
 .beas-landing .ring-transparent { --bl-ring-color: transparent; }
 .beas-landing .ring-violet-200 { --bl-ring-opacity: 1; --bl-ring-color: rgb(221 214 254 / var(--bl-ring-opacity, 1)); }
 .beas-landing .blur-2xl { --bl-blur: blur(40px); filter: var(--bl-blur) var(--bl-brightness) var(--bl-contrast) var(--bl-grayscale) var(--bl-hue-rotate) var(--bl-invert) var(--bl-saturate) var(--bl-sepia) var(--bl-drop-shadow); }
@@ -1022,20 +1027,32 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 .beas-landing .\[scrollbar-width\:none\] { scrollbar-width: none; }
 .beas-landing .\[transform-style\:preserve-3d\] { transform-style: preserve-3d; }
 
-/* Emerald theme: highlighted heading words, small lines, banner and the demo form button.
+/* Rose Flame theme: highlighted heading words, small lines, banner and the demo form button.
    Plain CSS with a solid colour first, so words and buttons can never turn invisible.
    The same green is `brand` in tailwind.config.js. */
-.beas-landing .theme-text { color: #047857; }
+.beas-landing .theme-text { color: #e11d48; }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .beas-landing .theme-text {
-    background: linear-gradient(90deg, #047857, #0d8a7c);
+    background: linear-gradient(90deg, #e11d48, #f97316);
     -webkit-background-clip: text; background-clip: text;
     color: transparent; -webkit-text-fill-color: transparent;
   }
 }
-.beas-landing .theme-line { background: linear-gradient(90deg, #047857, #34d399); }
-.beas-landing .theme-banner { background: radial-gradient(circle at 90% 0%, rgba(52, 211, 153, .45), transparent 48%), linear-gradient(105deg, #053b30, #066a52); background-color: #053b30; }
-.beas-landing .theme-btn { color: #fff; background: #047857 linear-gradient(120deg, #047857, #07845f); box-shadow: 0 12px 26px -10px rgba(4, 120, 87, .75); }
+.beas-landing .theme-line { background: linear-gradient(90deg, #e11d48, #f97316); }
+.beas-landing .theme-banner { background: radial-gradient(circle at 90% 0%, rgba(249, 115, 22, .5), transparent 48%), linear-gradient(105deg, #0b1437, #2a1740); background-color: #0b1437; }
+.beas-landing .theme-btn { color: #fff; background: #0b1437 linear-gradient(120deg, #0b1437, #1e2f6b); box-shadow: 0 12px 26px -10px rgba(11, 20, 55, .75); }
+
+.beas-landing .hero-word-red { color: #e11d48; }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .beas-landing .hero-word-red {
+    background: linear-gradient(90deg, #e11d48, #f97316);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+  }
+}
+.beas-landing .nav-phone { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 999px; background: #fff1f2; border: 1px solid #fda4af; color: #14234b; font-weight: 700; font-size: 14.5px; white-space: nowrap; transition: background .2s, box-shadow .2s, transform .2s; }
+.beas-landing .nav-phone:hover { background: #ffe4e6; box-shadow: 0 8px 18px -10px rgba(225, 29, 72, .6); transform: translateY(-1px); }
+.beas-landing .nav-phone .nav-phone-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #e11d48, #f97316); }
 
 /* Book a Free Demo pop-up */
 .beas-landing .demo-dialog::backdrop { background: rgba(11, 20, 55, .6); backdrop-filter: blur(4px); }
@@ -1058,15 +1075,15 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 
 .beas-landing .hover\:-translate-y-2:hover { --bl-translate-y: -0.5rem; transform: translate(var(--bl-translate-x), var(--bl-translate-y)) rotate(var(--bl-rotate)) skewX(var(--bl-skew-x)) skewY(var(--bl-skew-y)) scaleX(var(--bl-scale-x)) scaleY(var(--bl-scale-y)); }
 
-.beas-landing .hover\:border-brand:hover { --bl-border-opacity: 1; border-color: rgb(4 120 87 / var(--bl-border-opacity, 1)); }
+.beas-landing .hover\:border-brand:hover { --bl-border-opacity: 1; border-color: rgb(225 29 72 / var(--bl-border-opacity, 1)); }
 
-.beas-landing .hover\:border-emerald-200:hover { --bl-border-opacity: 1; border-color: rgb(167 243 208 / var(--bl-border-opacity, 1)); }
+.beas-landing .hover\:border-emerald-200:hover { --bl-border-opacity: 1; border-color: rgb(254 205 211 / var(--bl-border-opacity, 1)); }
 
 .beas-landing .hover\:border-transparent:hover { border-color: transparent; }
 
 .beas-landing .hover\:bg-\[\#f7fdfa\]:hover { --bl-bg-opacity: 1; background-color: rgb(247 253 250 / var(--bl-bg-opacity, 1)); }
 
-.beas-landing .hover\:bg-brand:hover { --bl-bg-opacity: 1; background-color: rgb(4 120 87 / var(--bl-bg-opacity, 1)); }
+.beas-landing .hover\:bg-brand:hover { --bl-bg-opacity: 1; background-color: rgb(225 29 72 / var(--bl-bg-opacity, 1)); }
 
 .beas-landing .hover\:bg-navy-2:hover { --bl-bg-opacity: 1; background-color: rgb(22 32 74 / var(--bl-bg-opacity, 1)); }
 
@@ -1080,7 +1097,7 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 
 .beas-landing .hover\:bg-white\/70:hover { background-color: rgb(255 255 255 / 0.7); }
 
-.beas-landing .hover\:text-brand:hover { --bl-text-opacity: 1; color: rgb(4 120 87 / var(--bl-text-opacity, 1)); }
+.beas-landing .hover\:text-brand:hover { --bl-text-opacity: 1; color: rgb(225 29 72 / var(--bl-text-opacity, 1)); }
 
 .beas-landing .hover\:text-navy:hover { --bl-text-opacity: 1; color: rgb(11 20 55 / var(--bl-text-opacity, 1)); }
 
@@ -1088,25 +1105,25 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 
 .beas-landing .hover\:underline:hover { text-decoration-line: underline; }
 
-.beas-landing .hover\:shadow-\[0_16px_30px_-8px_rgba\(4\2c 120\2c 87\2c \.7\)\]:hover { --bl-shadow: 0 16px 30px -8px rgba(4,120,87,.7); --bl-shadow-colored: 0 16px 30px -8px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
+.beas-landing .hover\:shadow-\[0_16px_30px_-8px_rgba\(11\2c 20\2c 55\2c \.7\)\]:hover { --bl-shadow: 0 16px 30px -8px rgba(11,20,55,.7); --bl-shadow-colored: 0 16px 30px -8px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 
 .beas-landing .hover\:shadow-card:hover { --bl-shadow: 0 10px 30px -12px rgba(17,24,39,.18); --bl-shadow-colored: 0 10px 30px -12px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 
-.beas-landing .hover\:shadow-lift:hover { --bl-shadow: 0 30px 60px -20px rgba(5,59,48,.32); --bl-shadow-colored: 0 30px 60px -20px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
+.beas-landing .hover\:shadow-lift:hover { --bl-shadow: 0 30px 60px -20px rgba(190,18,60,.28); --bl-shadow-colored: 0 30px 60px -20px var(--bl-shadow-color); box-shadow: var(--bl-ring-offset-shadow, 0 0 #0000), var(--bl-ring-shadow, 0 0 #0000), var(--bl-shadow); }
 
-.beas-landing .hover\:\!ring-brand:hover { --bl-ring-opacity: 1 !important; --bl-ring-color: rgb(4 120 87 / var(--bl-ring-opacity, 1)) !important; }
+.beas-landing .hover\:\!ring-brand:hover { --bl-ring-opacity: 1 !important; --bl-ring-color: rgb(225 29 72 / var(--bl-ring-opacity, 1)) !important; }
 
 .beas-landing .hover\:brightness-110:hover { --bl-brightness: brightness(1.1); filter: var(--bl-blur) var(--bl-brightness) var(--bl-contrast) var(--bl-grayscale) var(--bl-hue-rotate) var(--bl-invert) var(--bl-saturate) var(--bl-sepia) var(--bl-drop-shadow); }
 
-.beas-landing .focus\:border-\[\#047857\]:focus { --bl-border-opacity: 1; border-color: rgb(4 120 87 / var(--bl-border-opacity, 1)); }
+.beas-landing .focus\:border-\[\#e11d48\]:focus { --bl-border-opacity: 1; border-color: rgb(225 29 72 / var(--bl-border-opacity, 1)); }
 
 .beas-landing .focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
 
 .beas-landing .focus\:ring-4:focus { --bl-ring-offset-shadow: var(--bl-ring-inset) 0 0 0 var(--bl-ring-offset-width) var(--bl-ring-offset-color); --bl-ring-shadow: var(--bl-ring-inset) 0 0 0 calc(4px + var(--bl-ring-offset-width)) var(--bl-ring-color); box-shadow: var(--bl-ring-offset-shadow), var(--bl-ring-shadow), var(--bl-shadow, 0 0 #0000); }
 
-.beas-landing .focus\:ring-\[\#047857\]\/20:focus { --bl-ring-color: rgb(4 120 87 / 0.2); }
+.beas-landing .focus\:ring-\[\#e11d48\]\/20:focus { --bl-ring-color: rgb(225 29 72 / 0.2); }
 
-.beas-landing .focus-visible\:\!ring-brand:focus-visible { --bl-ring-opacity: 1 !important; --bl-ring-color: rgb(4 120 87 / var(--bl-ring-opacity, 1)) !important; }
+.beas-landing .focus-visible\:\!ring-brand:focus-visible { --bl-ring-opacity: 1 !important; --bl-ring-color: rgb(225 29 72 / var(--bl-ring-opacity, 1)) !important; }
 
 .beas-landing .active\:cursor-grabbing:active { cursor: grabbing; }
 
@@ -1124,9 +1141,9 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 
 .beas-landing .group:hover .group-hover\:scale-x-100 { --bl-scale-x: 1; transform: translate(var(--bl-translate-x), var(--bl-translate-y)) rotate(var(--bl-rotate)) skewX(var(--bl-skew-x)) skewY(var(--bl-skew-y)) scaleX(var(--bl-scale-x)) scaleY(var(--bl-scale-y)); }
 
-.beas-landing .group:hover .group-hover\:bg-brand { --bl-bg-opacity: 1; background-color: rgb(4 120 87 / var(--bl-bg-opacity, 1)); }
+.beas-landing .group:hover .group-hover\:bg-brand { --bl-bg-opacity: 1; background-color: rgb(225 29 72 / var(--bl-bg-opacity, 1)); }
 
-.beas-landing .group:hover .group-hover\:text-emerald-100 { --bl-text-opacity: 1; color: rgb(209 250 229 / var(--bl-text-opacity, 1)); }
+.beas-landing .group:hover .group-hover\:text-emerald-100 { --bl-text-opacity: 1; color: rgb(255 228 230 / var(--bl-text-opacity, 1)); }
 
 .beas-landing .group:hover .group-hover\:text-muted { --bl-text-opacity: 1; color: rgb(91 100 120 / var(--bl-text-opacity, 1)); }
 
@@ -1138,7 +1155,7 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 
 .beas-landing .group:hover .group-hover\:opacity-\[0\.07\] { opacity: 0.07; }
 
-.beas-landing .group\/zoom:hover .group-hover\/zoom\:ring-brand\/40 { --bl-ring-color: rgb(4 120 87 / 0.4); }
+.beas-landing .group\/zoom:hover .group-hover\/zoom\:ring-brand\/40 { --bl-ring-color: rgb(225 29 72 / 0.4); }
 
 @media (prefers-reduced-motion: no-preference) {
  @keyframes beas-spinSlow {
@@ -1172,6 +1189,7 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
 
 @media (min-width: 768px) {
  .beas-landing .md\:col-span-3 { grid-column: span 3 / span 3; }
+ .beas-landing .md\:inline-flex { display: inline-flex; }
  .beas-landing .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
  .beas-landing .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -1205,10 +1223,10 @@ Constrain images and videos to the parent width and preserve their intrinsic asp
  .beas-landing .lg\:gap-10 { gap: 2.5rem; }
  .beas-landing .lg\:gap-16 { gap: 4rem; }
  .beas-landing .lg\:p-16 { padding: 4rem; }
- .beas-landing .lg\:py-24 { padding-top: 6rem; padding-bottom: 6rem; }
- .beas-landing .lg\:py-28 { padding-top: 7rem; padding-bottom: 7rem; }
- .beas-landing .lg\:pb-24 { padding-bottom: 6rem; }
- .beas-landing .lg\:pt-20 { padding-top: 5rem; }
+ .beas-landing .lg\:py-14 { padding-top: 3.5rem; padding-bottom: 3.5rem; }
+ .beas-landing .lg\:py-16 { padding-top: 4rem; padding-bottom: 4rem; }
+ .beas-landing .lg\:pb-16 { padding-bottom: 4rem; }
+ .beas-landing .lg\:pt-6 { padding-top: 1.5rem; }
  .beas-landing .lg\:text-right { text-align: right; }
  .beas-landing .lg\:text-\[19px\] { font-size: 19px; }
  .beas-landing .lg\:text-\[44px\] { font-size: 44px; }

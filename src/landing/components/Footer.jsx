@@ -13,7 +13,7 @@ export default function Footer() {
 
   return (
     <>
-      <footer className="mt-24 bg-navy pb-8 pt-16 text-slate-300">
+      <footer className="mt-14 bg-navy pb-8 pt-16 text-slate-300">
         <div className="container-x">
           <div className="grid grid-cols-2 gap-10 md:grid-cols-3 lg:grid-cols-[1.6fr_repeat(4,1fr)]">
             <div className="col-span-2 md:col-span-3 lg:col-span-1">

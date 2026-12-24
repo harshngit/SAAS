@@ -58,8 +58,8 @@ export default function MobileApp() {
   const right = mobileScreens.slice(half)
 
   return (
-    <section id="mobile-app" className="relative isolate scroll-mt-20 overflow-hidden bg-gradient-to-b from-sidebar via-white to-white py-20 lg:py-28">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(#047857_1px,transparent_1px)] opacity-[0.06] [background-size:22px_22px]" />
+    <section id="mobile-app" className="relative isolate scroll-mt-20 overflow-hidden bg-gradient-to-b from-sidebar via-white to-white py-12 lg:py-16">
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(#e11d48_1px,transparent_1px)] opacity-[0.06] [background-size:22px_22px]" />
       <div className="container-x">
         <SectionHead eyebrow="Mobile app"
           title={<>Your field team gets a <GradText>powerful mobile app</GradText></>}

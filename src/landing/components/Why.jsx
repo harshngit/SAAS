@@ -56,7 +56,7 @@ export default function Why() {
   }, [active, paused])
 
   return (
-    <section id="why" className="relative isolate scroll-mt-20 overflow-hidden bg-gradient-to-b from-white via-page to-white py-20 lg:py-28">
+    <section id="why" className="relative isolate scroll-mt-20 overflow-hidden bg-gradient-to-b from-white via-page to-white py-12 lg:py-16">
       <div className="pointer-events-none absolute -left-40 top-24 -z-10 h-[420px] w-[420px] rounded-full bg-emerald-200/40 blur-3xl" />
       <div className="container-x">
         <div className="max-w-3xl">
@@ -79,7 +79,7 @@ export default function Why() {
                   className={`group relative block w-full overflow-hidden rounded-2xl border text-left transition duration-300 ${on ? 'border-line bg-white shadow-card' : 'border-transparent hover:bg-white/70'}`}>
                   <span className={`absolute inset-y-0 left-0 w-1 theme-line transition-opacity ${on ? 'opacity-100' : 'opacity-0'}`} />
                   <div className="flex items-start gap-4 p-5 sm:gap-5 sm:p-6">
-                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg font-black tabular-nums transition ${on ? 'bg-gradient-to-br from-brand to-brand-light text-white shadow-[0_10px_20px_-8px_rgba(4,120,87,.7)]' : 'bg-slate-100 text-slate-400 group-hover:text-navy'}`}>
+                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg font-black tabular-nums transition ${on ? 'bg-gradient-to-br from-brand to-brand-light text-white shadow-[0_10px_20px_-8px_rgba(225,29,72,.7)]' : 'bg-slate-100 text-slate-400 group-hover:text-navy'}`}>
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <div className="min-w-0 flex-1">

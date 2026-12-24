@@ -35,7 +35,7 @@ export function StaggerItem({ className = '', children, ...rest }) {
 
 export function Eyebrow({ children, dark = false }) {
   return (
-    <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[.08em] ${dark ? 'bg-emerald-400/15 text-emerald-300' : 'bg-brand-soft text-brand'}`}>
+    <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[.08em] ${dark ? 'bg-[#34d399]/15 text-[#6ee7b7]' : 'bg-[#e2f7ee] text-[#047857]'}`}>
       {children}
     </span>
   )
@@ -57,7 +57,7 @@ export function SectionHead({ eyebrow, title, text, dark = false }) {
 
 const btnStyles = {
   navy: 'bg-navy text-white shadow-[0_10px_24px_-10px_rgba(11,20,55,.6)] hover:bg-brand',
-  brand: 'bg-gradient-to-br from-brand to-brand-light text-white shadow-[0_10px_24px_-8px_rgba(4,120,87,.6)] hover:shadow-[0_16px_30px_-8px_rgba(4,120,87,.7)]',
+  brand: 'bg-gradient-to-br from-navy to-navy-2 text-white shadow-[0_10px_24px_-8px_rgba(11,20,55,.6)] hover:shadow-[0_16px_30px_-8px_rgba(11,20,55,.7)]',
   ghost: 'border-2 border-line bg-white text-navy hover:border-brand hover:text-brand',
   white: 'bg-white text-navy',
   outline: 'border-2 border-white/60 text-white hover:bg-white/10',

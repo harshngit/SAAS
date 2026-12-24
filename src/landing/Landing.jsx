@@ -31,7 +31,7 @@ function useLandingDocument() {
 
     // The favicon is the same on every page and is set once in index.html - nothing to swap here.
     const added = [
-      addToHead('meta', { name: 'theme-color', content: '#047857' }),
+      addToHead('meta', { name: 'theme-color', content: '#e11d48' }),
       addToHead('link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }),
       addToHead('link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }),
       addToHead('link', {

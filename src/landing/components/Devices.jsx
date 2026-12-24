@@ -23,7 +23,7 @@ function Laptop() {
 
 export default function Devices() {
   return (
-    <section className="relative overflow-hidden py-20 lg:py-24">
+    <section className="relative overflow-hidden py-12 lg:py-14">
       <div className="pointer-events-none absolute -right-40 top-10 -z-10 h-[420px] w-[420px] rounded-full bg-emerald-200/40 blur-3xl" />
       <div className="container-x grid items-center gap-14 lg:grid-cols-[0.85fr_1.15fr]">
         <div>
@@ -36,7 +36,7 @@ export default function Devices() {
           </Reveal>
           <Reveal delay={180} className="mt-8 inline-flex max-w-full items-center gap-3.5 rounded-2xl border border-line bg-white px-4 py-3.5 shadow-card sm:gap-4 sm:px-5 sm:py-4">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name="devices" className="h-6 w-6" /></span>
-            <span className="min-w-0 text-base font-bold text-navy sm:text-lg">Available on <span className="text-brand">PC, Web, Android &amp; iOS</span></span>
+            <span className="min-w-0 text-base font-bold text-navy sm:text-lg">Available on <span className="hero-word-red">PC, Web, Android &amp; iOS</span></span>
           </Reveal>
           <Reveal delay={240} className="mt-8">
             <Button href={SIGNUP_URL} variant="navy" arrow>Sign up for free</Button>
