@@ -1,9 +1,10 @@
 import LegalPageLayout from './LegalPageLayout'
+import RemoteLegalGate from './RemoteLegalPage'
 import LegalSection from './LegalSection'
 
 const LAST_UPDATED = '[LAST UPDATED DATE]'
 
-export default function RefundPolicy() {
+function BuiltInRefundPolicy() {
   return (
     <LegalPageLayout title="Subscription, Cancellation & Refund Policy" description={`Last updated: ${LAST_UPDATED}`}>
       <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-700">
@@ -64,5 +65,14 @@ export default function RefundPolicy() {
         </p>
       </LegalSection>
     </LegalPageLayout>
+  )
+}
+
+// The text comes from the backend when a Super Admin has saved it; otherwise the built-in text above is shown.
+export default function RefundPolicy() {
+  return (
+    <RemoteLegalGate slug="subscription-refund-policy">
+      <BuiltInRefundPolicy />
+    </RemoteLegalGate>
   )
 }

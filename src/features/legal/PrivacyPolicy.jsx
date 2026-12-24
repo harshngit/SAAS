@@ -1,9 +1,10 @@
 import LegalPageLayout from './LegalPageLayout'
+import RemoteLegalGate from './RemoteLegalPage'
 import LegalSection from './LegalSection'
 
 const LAST_UPDATED = '[LAST UPDATED DATE]'
 
-export default function PrivacyPolicy({ embedded = false }) {
+function BuiltInPrivacyPolicy({ embedded = false }) {
   return (
     <LegalPageLayout title="Privacy Policy" description={`Last updated: ${LAST_UPDATED}`} embedded={embedded}>
       <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-700">
@@ -101,5 +102,14 @@ export default function PrivacyPolicy({ embedded = false }) {
         </p>
       </LegalSection>
     </LegalPageLayout>
+  )
+}
+
+// The text comes from the backend when a Super Admin has saved it; otherwise the built-in text above is shown.
+export default function PrivacyPolicy({ embedded = false }) {
+  return (
+    <RemoteLegalGate slug="privacy-policy" embedded={embedded}>
+      <BuiltInPrivacyPolicy embedded={embedded} />
+    </RemoteLegalGate>
   )
 }

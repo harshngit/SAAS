@@ -1,9 +1,10 @@
 import LegalPageLayout from './LegalPageLayout'
+import RemoteLegalGate from './RemoteLegalPage'
 import LegalSection from './LegalSection'
 
 const LAST_UPDATED = '[LAST UPDATED DATE]'
 
-export default function TermsOfService({ embedded = false }) {
+function BuiltInTermsOfService({ embedded = false }) {
   return (
     <LegalPageLayout title="Terms of Service" description={`Last updated: ${LAST_UPDATED}`} embedded={embedded}>
       <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-700">
@@ -94,5 +95,14 @@ export default function TermsOfService({ embedded = false }) {
         </p>
       </LegalSection>
     </LegalPageLayout>
+  )
+}
+
+// The text comes from the backend when a Super Admin has saved it; otherwise the built-in text above is shown.
+export default function TermsOfService({ embedded = false }) {
+  return (
+    <RemoteLegalGate slug="terms-of-service" embedded={embedded}>
+      <BuiltInTermsOfService embedded={embedded} />
+    </RemoteLegalGate>
   )
 }

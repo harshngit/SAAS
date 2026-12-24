@@ -1,5 +1,6 @@
 import { Clock, CreditCard, Mail } from 'lucide-react'
 import LegalPageLayout from './LegalPageLayout'
+import RemoteLegalGate from './RemoteLegalPage'
 
 function ContactRow({ icon: Icon, label, value }) {
   return (
@@ -15,7 +16,7 @@ function ContactRow({ icon: Icon, label, value }) {
   )
 }
 
-export default function ContactSupport() {
+function BuiltInContactSupport() {
   return (
     <LegalPageLayout title="Contact & Support" description="Beas Suite Support">
       <p>
@@ -33,5 +34,14 @@ export default function ContactSupport() {
         quickly.
       </p>
     </LegalPageLayout>
+  )
+}
+
+// The text comes from the backend when a Super Admin has saved it; otherwise the built-in text above is shown.
+export default function ContactSupport() {
+  return (
+    <RemoteLegalGate slug="contact-support">
+      <BuiltInContactSupport />
+    </RemoteLegalGate>
   )
 }

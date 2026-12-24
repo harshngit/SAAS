@@ -28,6 +28,12 @@ function formatDateLabel(value) {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+// A plan that costs Rs 0 for the chosen billing cycle needs no payment (the server refuses an order for it).
+function isFreeForCycle(plan, billingCycle) {
+  const price = billingCycle === 'monthly' ? plan?.price_monthly : plan?.price_yearly
+  return price !== null && price !== undefined && price !== '' && Number(price) === 0
+}
+
 export default function AdminPlans() {
   const navigate = useNavigate()
   const { refreshEntitlements } = useEntitlements()
@@ -55,6 +61,8 @@ export default function AdminPlans() {
   const { theme } = useTheme()
   const [payingPlanId, setPayingPlanId] = useState(null)
   const [payError, setPayError] = useState('')
+  // Set when Razorpay could not be reached (502): the plan to offer a "Try again" for. Nothing was charged.
+  const [retryPlan, setRetryPlan] = useState(null)
   const [onlinePaymentUnavailable, setOnlinePaymentUnavailable] = useState(false)
   // Known only once an order has actually been created (the key_id only comes back from that
   // call) - stays visible for the rest of this page's session once discovered, since the
@@ -128,6 +136,13 @@ export default function AdminPlans() {
   useEffect(() => {
     loadStorageUsage()
   }, [])
+
+  // Re-read the plan prices and the organization after the server said a plan needs no payment.
+  const refreshPlans = async () => {
+    const [organizationResult, plansResult] = await Promise.all([getCurrentOrganizationState(), listActivePlans()])
+    if (plansResult.success) setPlans(plansResult.plans)
+    if (organizationResult.success) setOrganizationState(organizationResult.organization)
+  }
 
   const currentPlanId = organizationState?.plan_id || organizationState?.plan?.id
   const currentPlanName = organizationState?.plan?.name
@@ -204,8 +219,11 @@ export default function AdminPlans() {
   // orders for the same plan.
   const handlePayForPlan = async (plan) => {
     if (payingPlanId) return
+    // A Rs 0 plan needs no payment - never open Razorpay for it.
+    if (isFreeForCycle(plan, billingCycle)) return
 
     setPayError('')
+    setRetryPlan(null)
     setPayingPlanId(plan.id)
 
     const result = await payForPlan({
@@ -228,6 +246,21 @@ export default function AdminPlans() {
 
     if (result.notConfigured) {
       setOnlinePaymentUnavailable(true)
+      return
+    }
+
+    // 400 "This plan needs no payment": the price on screen was out of date. Say so and reload the plans.
+    if (result.noPaymentNeeded) {
+      setPayError('This plan needs no payment, so there is nothing to pay. The plans have been refreshed.')
+      refreshPlans()
+      return
+    }
+
+    // 502: show the server's message with a Try again button. Nothing was charged.
+    if (result.retryable) {
+      setPayError(result.error)
+      setRetryPlan(plan)
+      showToast({ title: 'Could not start payment', message: result.error, variant: 'error' })
       return
     }
 
@@ -411,7 +444,14 @@ export default function AdminPlans() {
       )}
 
       {payError && (
-        <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{payError}</div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <span>{payError}</span>
+          {retryPlan && (
+            <Button variant="outline" size="sm" disabled={Boolean(payingPlanId)} onClick={() => handlePayForPlan(retryPlan)}>
+              Try again
+            </Button>
+          )}
+        </div>
       )}
 
       {requestError && (
@@ -448,6 +488,7 @@ export default function AdminPlans() {
               const originalPrice = billingCycle === 'monthly' ? plan.original_price_monthly : plan.original_price_yearly
               const cycleLabel = billingCycle === 'monthly' ? 'month' : 'year'
               const isPaying = payingPlanId === plan.id
+              const isFree = isFreeForCycle(plan, billingCycle)
 
               return (
                 <div
@@ -556,7 +597,12 @@ export default function AdminPlans() {
 
                       {/* same height whether the card shows Pay + Request upgrade or Current Plan, so the prices and buttons line up across all three plans */}
                       <div className="min-h-[6.75rem]">
-                      {!isCurrent && !onlinePaymentUnavailable && (
+                      {!isCurrent && isFree && (
+                        <Button variant="outline" className="mt-5 w-full disabled:opacity-100" disabled>
+                          No payment needed
+                        </Button>
+                      )}
+                      {!isCurrent && !isFree && !onlinePaymentUnavailable && (
                         <Button
                           variant="primary"
                           className="mt-5 w-full transition-transform duration-200 group-hover:scale-[1.01]"

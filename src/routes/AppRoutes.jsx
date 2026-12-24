@@ -132,6 +132,8 @@ const ContactSupport = lazy(() => import('../features/legal/ContactSupport'))
 const LegalIndex = lazy(() => import('../features/legal/LegalIndex'))
 const PlatformStaff = lazy(() => import('../features/superadmin/PlatformStaff'))
 const FeatureRequests = lazy(() => import('../features/superadmin/FeatureRequests'))
+const LegalPagesList = lazy(() => import('../features/superadmin/LegalPagesList'))
+const LegalPageEditor = lazy(() => import('../features/superadmin/LegalPageEditor'))
 const TicketDetail = lazy(() => import('../features/support/TicketDetail'))
 const PlatformSupportTickets = lazy(() => import('../features/support/PlatformSupportTickets'))
 const PlatformSupportTicketDetail = lazy(() => import('../features/support/PlatformSupportTicketDetail'))
@@ -217,6 +219,8 @@ export default function AppRoutes() {
           <Route path="/superadmin/feature-requests" element={<FeatureRequests />} />
           <Route path="/superadmin/superadmins" element={<SuperAdminsList />} />
           <Route path="/superadmin/plans" element={<SubscriptionPlans />} />
+          <Route path="/superadmin/legal-pages" element={<LegalPagesList />} />
+          <Route path="/superadmin/legal-pages/:slug" element={<LegalPageEditor />} />
           <Route path="/superadmin/analytics" element={<PlatformAnalytics />} />
           <Route path="/superadmin/admins" element={<SuperAdminsList />} />
         </Route>

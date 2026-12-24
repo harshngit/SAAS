@@ -43,6 +43,7 @@ import {
   Palette,
   UserCircle,
   Scale,
+  ScrollText,
   HelpCircle,
 } from 'lucide-react'
 
@@ -140,6 +141,7 @@ export const roleMenus = {
         { label: 'Support Tickets', path: '/superadmin/support-tickets', icon: HelpCircle },
         { label: 'Platform Staff', path: '/superadmin/staff', icon: Users },
         { label: 'Plans', path: '/superadmin/plans', icon: CreditCard },
+        { label: 'Legal Pages', path: '/superadmin/legal-pages', icon: ScrollText },
         { label: 'Platform Analytics', path: '/superadmin/analytics', icon: Activity },
         { label: 'Superadmins', path: '/superadmin/admins', icon: ShieldCheck },
       ],

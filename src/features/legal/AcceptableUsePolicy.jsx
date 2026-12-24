@@ -1,7 +1,8 @@
 import LegalPageLayout from './LegalPageLayout'
+import RemoteLegalGate from './RemoteLegalPage'
 import LegalSection from './LegalSection'
 
-export default function AcceptableUsePolicy() {
+function BuiltInAcceptableUsePolicy() {
   return (
     <LegalPageLayout title="Acceptable Use Policy" description="What you can and can't do on Beas Suite.">
       <LegalSection title="The short version">
@@ -32,5 +33,14 @@ export default function AcceptableUsePolicy() {
         <p>If you believe someone is misusing Beas Suite, contact us at [SUPPORT EMAIL].</p>
       </LegalSection>
     </LegalPageLayout>
+  )
+}
+
+// The text comes from the backend when a Super Admin has saved it; otherwise the built-in text above is shown.
+export default function AcceptableUsePolicy() {
+  return (
+    <RemoteLegalGate slug="acceptable-use-policy">
+      <BuiltInAcceptableUsePolicy />
+    </RemoteLegalGate>
   )
 }

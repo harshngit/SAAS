@@ -82,6 +82,14 @@ export async function createRazorpayOrder({ planId, billingCycle }) {
       errorData?.detail || errorData?.message || errorData?.error || errorData,
       'Unable to start payment. Please try again.',
     )
+    // 400 "This plan needs no payment": the plan costs Rs 0 for this billing cycle - Razorpay must not open.
+    if (error.response?.status === 400 && /needs no payment/i.test(message)) {
+      return { success: false, noPaymentNeeded: true, error: message }
+    }
+    // 502: Razorpay refused or could not be reached. Nothing was charged and the same call can be tried again.
+    if (error.response?.status === 502) {
+      return { success: false, retryable: true, error: message }
+    }
     return { success: false, error: message }
   }
 }

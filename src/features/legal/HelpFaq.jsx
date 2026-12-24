@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import LegalPageLayout from './LegalPageLayout'
 import FaqSection from './FaqSection'
+import RemoteLegalGate, { LegalContentView, LegalLoadingPlaceholder } from './RemoteLegalPage'
+import { lastUpdatedText, useRemoteLegalPage } from './remoteLegal'
 import Button from '../../components/ui/Button'
 import RaiseTicketModal from '../support/RaiseTicketModal'
 import TicketsTab from '../support/TicketsTab'
@@ -216,7 +218,7 @@ const SECTIONS = [
 // Ticket raising/browsing needs a signed-in org user, so it only appears in the authenticated
 // `embedded` version of this page (the /admin/settings/help alias) - the public /help route
 // (reachable while logged out) stays exactly the plain FAQ it always was.
-function TicketsPanel() {
+function TicketsPanel({ remote }) {
   // ?tab=tickets opens straight on the Tickets list (what a ticket's Back button links to), and
   // ?raise=1 also opens the Raise a Ticket form (what a closed ticket's "Raise New Ticket" links to).
   const [searchParams, setSearchParams] = useSearchParams()
@@ -248,9 +250,16 @@ function TicketsPanel() {
       <div>
         {tab === 'faq' ? (
           <div className="space-y-6 px-5 pb-5 pt-1">
-            {SECTIONS.map((section) => (
-              <FaqSection key={section.title} title={section.title} items={section.items} />
-            ))}
+            {remote.status === 'loading' ? (
+              <LegalLoadingPlaceholder />
+            ) : remote.status === 'remote' ? (
+              <>
+                {lastUpdatedText(remote.page) && <p className="text-xs text-neutral-400">{lastUpdatedText(remote.page)}</p>}
+                <LegalContentView content={remote.page.content} faq />
+              </>
+            ) : (
+              SECTIONS.map((section) => <FaqSection key={section.title} title={section.title} items={section.items} />)
+            )}
           </div>
         ) : (
           <TicketsTab reloadToken={reloadToken} />
@@ -270,15 +279,7 @@ function TicketsPanel() {
   )
 }
 
-export default function HelpFaq({ embedded = false }) {
-  if (embedded) {
-    return (
-      <LegalPageLayout title="Help & FAQ" description="Answers to common questions, or raise a support ticket." embedded flush>
-        <TicketsPanel />
-      </LegalPageLayout>
-    )
-  }
-
+function BuiltInHelpFaq() {
   return (
     <LegalPageLayout title="Help & FAQ" description="Answers to common questions about using Beas Suite.">
       <div className="space-y-6">
@@ -287,5 +288,25 @@ export default function HelpFaq({ embedded = false }) {
         ))}
       </div>
     </LegalPageLayout>
+  )
+}
+
+// Signed-in version: the FAQ tab shows the text a Super Admin saved (if any) and the Tickets tab is unchanged.
+function EmbeddedHelpFaq() {
+  const remote = useRemoteLegalPage('help-faq')
+  return (
+    <LegalPageLayout title="Help & FAQ" description="Answers to common questions, or raise a support ticket." embedded flush>
+      <TicketsPanel remote={remote} />
+    </LegalPageLayout>
+  )
+}
+
+export default function HelpFaq({ embedded = false }) {
+  if (embedded) return <EmbeddedHelpFaq />
+
+  return (
+    <RemoteLegalGate slug="help-faq">
+      <BuiltInHelpFaq />
+    </RemoteLegalGate>
   )
 }
