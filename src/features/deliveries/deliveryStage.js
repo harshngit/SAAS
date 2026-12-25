@@ -219,3 +219,15 @@ export const DELIVERY_STAGE_FILTER_OPTIONS = [
   { value: 'failed', label: 'Failed' },
   { value: 'cancelled', label: 'Cancelled' },
 ]
+
+// Date-only value at UTC midnight (e.g. "2026-11-10T00:00:00Z") - formatted off the UTC date
+// parts directly so the calendar day never shifts for a viewer whose local timezone is behind
+// UTC (a plain local-timezone format would roll it back a day for them).
+export function formatScheduledDate(value) {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  const month = date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+  return `${day} ${month} ${date.getUTCFullYear()}`
+}

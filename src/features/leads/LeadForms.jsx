@@ -11,6 +11,7 @@ import { LEAD_SEGMENT_OPTIONS, LEAD_TYPE_OPTIONS, leadInterestedProductList, man
 import { formatLeadStatus } from './leadActivity'
 import InterestedProductsField from './InterestedProductsField'
 import MapPickerModal from '../../components/ui/MapPickerModal'
+import { addressPatchFromPlace } from '../../utils/mapAddress'
 import { parseMapsCoordinates } from '../../api/customers'
 
 export const customerCategoryOptions = ['Retail', 'Wholesale', 'Corporate', 'VIP', 'Dealer', 'Distributor', 'Premium', 'Regular', 'Franchise', 'Government', 'Educational Institution', 'Non-Profit'].map((value) => ({
@@ -266,11 +267,15 @@ export function ConvertLeadForm({ lead, salespersonOptions, saving, formError, o
     setMapPickerOpen(true)
   }
 
+  // This form has only a Billing Address line (no City / State / PIN / Country fields), so the line gets the
+  // whole address from the picked point - without its Plus Code - or stays as it was when none was found.
+  // Delivery Address is not touched.
   const handleMapLocationSelected = (place) => {
+    const { fullAddress } = addressPatchFromPlace(place)
     setFormData((current) => ({
       ...current,
       googleMapsLocation: `${place.lat}, ${place.lng}`,
-      billingAddress: current.billingAddress?.trim() ? current.billingAddress : place.formattedAddress || current.billingAddress,
+      billingAddress: fullAddress || current.billingAddress,
     }))
   }
 

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { LocateFixed, MapPin, Search } from 'lucide-react'
 import Modal from './Modal'
 import Button from './Button'
-import { addressPartsFromGeocode, describeGeocodeError, loadGoogleMaps, onGoogleMapsAuthFailure } from '../../utils/googleMaps'
+import { describeGeocodeError, loadGoogleMaps, onGoogleMapsAuthFailure } from '../../utils/googleMaps'
+import { addressPartsFromGeocodeResults } from '../../utils/mapAddress'
 
 const INDIA_CENTER = { lat: 20.5937, lng: 78.9629 }
 
@@ -13,7 +14,9 @@ const round = (value) => Math.round(value * 1e6) / 1e6
  * (or searches / clicks / uses current location) until the pin sits on the right spot,
  * then presses "Use this location".
  *
- * onSelect receives: { lat, lng, formattedAddress, city, state, country, pinZipCode }
+ * onSelect receives: { lat, lng, formattedAddress, fullAddress, streetAddress, city, state, country, pinZipCode }
+ * (formattedAddress is Google's text as it is; fullAddress is the same without the Plus Code; streetAddress is
+ * only the house / street / area part. Any piece the geocoder did not give is an empty string.)
  */
 export default function MapPickerModal({ isOpen, onClose, onSelect, initialPosition }) {
   const mapElementRef = useRef(null)
@@ -38,7 +41,7 @@ export default function MapPickerModal({ isOpen, onClose, onSelect, initialPosit
       setLookingUpAddress(true)
       geocoderRef.current
         .geocode({ location: { lat, lng } })
-        .then(({ results }) => setAddressInfo(results?.[0] ? addressPartsFromGeocode(results[0]) : null))
+        .then(({ results }) => setAddressInfo(results?.length ? addressPartsFromGeocodeResults(results) : null))
         .catch(() => setAddressInfo(null))
         .finally(() => setLookingUpAddress(false))
     }, 600)

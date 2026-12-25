@@ -41,6 +41,7 @@ import Modal from "../../components/ui/Modal";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import Select from "../../components/ui/Select";
 import MapPickerModal from "../../components/ui/MapPickerModal";
+import { addressPatchFromPlace } from "../../utils/mapAddress";
 import { changePassword, getCurrentProfile } from "../../api/auth";
 import {
   clearOrganizationOtherDocuments,
@@ -2962,30 +2963,22 @@ export default function CompanySettings() {
     setCompanyData((prev) => ({ ...prev, [name]: nextValue }));
   };
 
-  // Same MapPickerModal used by Customer/Lead forms, but the organization record has no
-  // latitude/longitude field of its own to save a pin to (confirmed: no such field anywhere in
-  // api/organizations.js's payload) - so this fills the real, already-saved address fields
-  // (registeredAddress/city/state/country/pincode) from the picked location's reverse-geocoded
-  // address instead of a fabricated coordinates field. Mirrors CustomerForm.jsx's own
-  // handleMapLocationSelected exactly: only fills a field that's currently empty (never
-  // overwrites something the user already typed), and only accepts state/country when the
-  // geocoded name matches one of this form's own dropdown options, so a Select never ends up
-  // showing a value it doesn't actually have.
+  // Same MapPickerModal used by the Customer / Lead forms. The organization record has no latitude /
+  // longitude field of its own (none in api/organizations.js's payload), so nothing is saved as a pin;
+  // instead the real, already-saved address fields - Registered Address (street part), City, State, PIN
+  // and Country - are filled from the picked point. A field the geocoder gave nothing usable for is left
+  // as it was, and State / Country are only set when they match this form's own dropdown options.
+  // The values go through companyData, so Save sends them like any other edit.
   const handleAddressMapSelect = (place) => {
     setSaveError("");
-    const matchedState = stateOptions.find(
-      (option) => option.value.toLowerCase() === String(place.state || "").toLowerCase(),
-    )?.value;
-    const matchedCountry = countryOptions.find(
-      (option) => option.label.toLowerCase() === String(place.country || "").toLowerCase(),
-    )?.value;
+    const patch = addressPatchFromPlace(place, { states: stateOptions, countries: countryOptions });
     setCompanyData((prev) => ({
       ...prev,
-      registeredAddress: !prev.registeredAddress?.trim() && place.formattedAddress ? place.formattedAddress : prev.registeredAddress,
-      city: !prev.city?.trim() && place.city ? place.city : prev.city,
-      pincode: !prev.pincode?.trim() && place.pinZipCode ? place.pinZipCode : prev.pincode,
-      state: !prev.state && matchedState ? matchedState : prev.state,
-      country: !prev.country && matchedCountry ? matchedCountry : prev.country,
+      registeredAddress: patch.street || prev.registeredAddress,
+      city: patch.city || prev.city,
+      pincode: patch.pinZipCode || prev.pincode,
+      state: patch.state || prev.state,
+      country: patch.country || prev.country,
     }));
   };
 

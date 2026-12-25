@@ -67,18 +67,5 @@ export function loadGoogleMaps() {
   return loadPromise
 }
 
-// Turns a Google geocoder result into the simple address pieces our forms use.
-export function addressPartsFromGeocode(result) {
-  const parts = {}
-  for (const component of result?.address_components || []) {
-    const types = component.types || []
-    if (types.includes('locality')) parts.city = component.long_name
-    else if (!parts.city && types.includes('administrative_area_level_3')) parts.city = component.long_name
-    else if (!parts.city && types.includes('administrative_area_level_2')) parts.city = component.long_name
-    if (types.includes('administrative_area_level_1')) parts.state = component.long_name
-    if (types.includes('country')) parts.country = component.long_name
-    if (types.includes('postal_code')) parts.pinZipCode = component.long_name
-  }
-  parts.formattedAddress = result?.formatted_address || ''
-  return parts
-}
+// The address helpers (pure functions, tested without a browser) live in mapAddress.js.
+export { addressPartsFromGeocode, addressPartsFromGeocodeResults } from './mapAddress.js'

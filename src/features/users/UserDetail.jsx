@@ -43,6 +43,8 @@ import { formatTimeLabel } from '../attendance/attendanceUtils'
 import { getStaffRoleName, normalizeApiUser } from './userRoleUtils'
 import { parseDateOnly } from '../../utils/dateOnly'
 import ResetPasswordModal from './ResetPasswordModal'
+import StaffDeliveriesTab from './StaffDeliveriesTab'
+import { usePermission } from '../../auth/usePermission'
 import DeleteStaffModal from './DeleteStaffModal'
 import { SalesStaffOverviewPanels, SalesStaffStatCards } from './SalesStaffOverview'
 import { DeliveryStaffOverviewPanels, DeliveryStaffStatCards } from './DeliveryStaffOverview'
@@ -308,6 +310,7 @@ const deliveryProfileTabs = [
 export default function UserDetail() {
   const { user_id: userId } = useParams()
   const navigate = useNavigate()
+  const { can } = usePermission()
   const { showToast } = useToast()
   const currentUser = useAuthStore((state) => state.currentUser)
   const isAdmin = currentUser?.role === ROLES.ADMIN
@@ -819,17 +822,7 @@ export default function UserDetail() {
             />
           )}
 
-          {activeTab === 'deliveries' && (
-            <div className="space-y-4">
-              <EmptyPanelState
-                message="No deliveries linked to this staff member yet."
-                note="Delivery tracking isn't tied to staff accounts yet."
-              />
-              <div className="flex justify-center">
-                <Button type="button" variant="outline" size="sm" onClick={() => navigate('/admin/deliveries')}>View All Deliveries</Button>
-              </div>
-            </div>
-          )}
+          {activeTab === 'deliveries' && <StaffDeliveriesTab userId={userId} canView={can('deliveries', 'view')} />}
 
           {activeTab === 'orders' && (
             <div className="space-y-4">

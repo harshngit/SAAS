@@ -32,6 +32,7 @@ import { lowercaseValueOption, mergeOptions, plainOption } from '../../utils/opt
 import { formatCurrency } from '../../utils/format'
 import MapPickerModal from '../../components/ui/MapPickerModal'
 import { parseMapsCoordinates } from '../../api/customers'
+import { addressPatchFromPlace } from '../../utils/mapAddress'
 
 const documentTypeByField = {
   gstCertificate: 'gst_certificate',
@@ -1093,21 +1094,34 @@ export default function CustomerForm({
   }
 
   // Called when the user presses "Use this location" in the map popup.
-  // Saves the coordinates and fills empty address fields from the map.
+  // Saves the coordinates and fills Billing Address (the street part), City, State, PIN and Country from the
+  // picked point. A field the geocoder gave nothing usable for is left as it was (never blanked); State and
+  // Country are only set when they match the dropdown. Shipping follows billing only while "Same as billing"
+  // is ticked; otherwise it is not touched. Everything goes through formData, so it is saved with the form.
   const handleMapLocationSelected = (place) => {
+    const patch = addressPatchFromPlace(place, { states: optionValues.state, countries: optionValues.country })
     setFormData((current) => {
       const next = { ...current, googleMapsLocation: `${place.lat}, ${place.lng}` }
-      if (!current.billingAddress?.trim() && place.formattedAddress) {
-        next.billingAddress = place.formattedAddress
-        if (current.sameAsBilling) next.shippingAddress = place.formattedAddress
+      if (patch.street) {
+        next.billingAddress = patch.street
+        if (current.sameAsBilling) next.shippingAddress = patch.street
       }
-      if (!current.city?.trim() && place.city) next.city = place.city
-      if (!current.pinZipCode?.trim() && place.pinZipCode) next.pinZipCode = place.pinZipCode
-      if (!current.state && optionValues.state.includes(place.state)) next.state = place.state
-      if (optionValues.country.includes(place.country)) next.country = place.country
+      if (patch.city) next.city = patch.city
+      if (patch.state) next.state = patch.state
+      if (patch.pinZipCode) next.pinZipCode = patch.pinZipCode
+      if (patch.country) next.country = patch.country
       return next
     })
-    setErrors((current) => ({ ...current, googleMapsLocation: '', billingAddress: '' }))
+    setErrors((current) => ({
+      ...current,
+      googleMapsLocation: '',
+      ...(patch.street ? { billingAddress: '' } : {}),
+      ...(patch.city ? { city: '' } : {}),
+      ...(patch.state ? { state: '' } : {}),
+      ...(patch.pinZipCode ? { pinZipCode: '' } : {}),
+      ...(patch.country ? { country: '' } : {}),
+    }))
+    setSubmitError('')
   }
 
   const renderField = (field) => {
