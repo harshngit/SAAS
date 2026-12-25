@@ -9,7 +9,7 @@ import Select from '../../components/ui/Select'
 import DateRangeFilter from '../../components/ui/DateRangeFilter'
 import ListFilterPanel, { FilterDateRange } from '../../components/ui/ListFilterPanel'
 import { listDeliveries, listDeliveryPartners, getDeliverySummary } from '../../api/deliveries'
-import { DELIVERY_STAGE_FILTER_OPTIONS, getDeliveryStage } from './deliveryStage'
+import { DELIVERY_STAGE_FILTER_OPTIONS, formatScheduledDate, getDeliveryStage } from './deliveryStage'
 import { formatCurrency } from '../../utils/format'
 import { isWithinDateRange, resolveDateRange } from '../../utils/dateRange'
 import { uniqueOptions } from '../../utils/filterOptions'
@@ -34,18 +34,6 @@ const STATUS_FILTER_TO_BACKEND = {
   partially_delivered: 'partially_delivered',
   failed: 'returned',
   cancelled: 'cancelled',
-}
-
-// Date-only value at UTC midnight (e.g. "2026-11-10T00:00:00Z") - formatted off the UTC date
-// parts directly so the calendar day never shifts for a viewer whose local timezone is behind
-// UTC (a plain local-timezone format would roll it back a day for them).
-function formatScheduledDate(value) {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  const day = String(date.getUTCDate()).padStart(2, '0')
-  const month = date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
-  return `${day} ${month} ${date.getUTCFullYear()}`
 }
 
 export default function AdminDeliveries() {
